@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.main import app  # noqa: E402
 
-CONTRACT = Path(__file__).resolve().parent.parent / "contracts" / "ask.json"
+ROOT = Path(__file__).resolve().parent.parent
+CONTRACT = ROOT / "contracts" / "ask.json"
 REQUIRED = json.loads(CONTRACT.read_text(encoding="utf-8"))["response"]["required"]
 
 
@@ -37,6 +38,22 @@ class AskRouteTest(unittest.TestCase):
                 self.assertIsInstance(body["reply_text"], str)
                 self.assertIsInstance(body["memory_updated"], bool)
                 self.assertNotIn("error", body)
+
+    def test_audio_rejects_paths_outside_the_audio_folder(self):
+        client = TestClient(app)
+        for name in ("..%2F.env", "..%2F..%2Fetc%2Fpasswd", "x.txt", ".env"):
+            with self.subTest(name=name):
+                self.assertEqual(client.get(f"/audio/{name}").status_code, 404)
+
+    @unittest.skipUnless((ROOT / "fixtures" / "demo" / "tts.mp3").is_file(), "needs the fixtures from setup/mock-fixtures")
+    def test_audio_serves_mock_reply(self):
+        r = TestClient(app).get("/audio/abc-mock.mp3")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers["content-type"], "audio/mpeg")
+
+    def test_cors_allows_dashboard_origin(self):
+        r = TestClient(app).get("/health", headers={"Origin": "http://192.168.1.20:5500"})
+        self.assertEqual(r.headers.get("access-control-allow-origin"), "*")
 
     def test_health(self):
         self.assertEqual(TestClient(app).get("/health").json(), {"ok": True, "mocks": True})
