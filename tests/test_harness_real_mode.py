@@ -76,6 +76,19 @@ class RealModeTest(unittest.TestCase):
         self.assertNotIn("error", body)
         self.assertEqual(memory.get_records("s1"), [])
 
+    def test_correct_without_concept_says_looks_right(self):
+        memory.seed({"student_id": "s1", "records": [
+            {"concept": "derivatives", "mistake_type": "product rule forgotten", "count": 1,
+             "last_seen": "2026-12-11T17:30:00Z", "mastered": False}]})
+        before = memory.get_records("s1")
+        self.use_real(fake_real({"concept": None, "mistake": None, "step": None,
+                                 "correct": True, "explanation": ""}))
+        body = self.ask("check")
+        self.assertEqual(body["reply_text"], flow.LOOKS_RIGHT)
+        self.assertFalse(body["memory_updated"])
+        self.assertNotIn("error", body)
+        self.assertEqual(memory.get_records("s1"), before)
+
     def test_exercise_answer_stays_on_server_and_blocks_leaking_hints(self):
         leaky = fake_real({"concept": "derivatives", "mistake": "product rule forgotten",
                            "step": "2", "correct": False, "explanation": ""})

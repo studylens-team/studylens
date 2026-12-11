@@ -21,6 +21,7 @@ MODES = ("hint", "check", "exercise")
 FALLBACK = "I couldn't see the page clearly, can you hold it closer?"
 UNCLEAR_MISTAKE = ("Something in your work doesn't look right, but I couldn't tell which step. "
                    "Can you point at the step you're unsure about and ask me again?")
+LOOKS_RIGHT = "Looks right to me. Keep going."
 NO_DETECTION = {"concept": None, "mistake": None, "step": None}
 
 
@@ -73,6 +74,11 @@ def _check(tools, page, transcript, student_id, session_id):
             reply = (f"Correct, well done. {state['streak']} in a row on {concept}, "
                      f"{memory.MASTERY_STREAK - state['streak']} more to master it.")
         return reply, detected, True
+
+    if found.get("correct"):
+        # Correct but no concept named: we can't count it toward mastery,
+        # so just say it's right and leave memory alone.
+        return LOOKS_RIGHT, detected, False
 
     if not concept or not found.get("mistake"):
         # The model says the work is wrong but can't name the concept or the mistake:
