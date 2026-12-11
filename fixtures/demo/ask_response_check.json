@@ -1,0 +1,7 @@
+{
+  "transcript": "Can you check my answer?",
+  "reply_text": "Step 2 has a mistake: you multiplied the two derivatives. That's the same slip as yesterday, the product rule. Try it again with u'v + uv'.",
+  "reply_audio_url": "/audio/demo-check.mp3",
+  "detected": { "concept": "derivatives", "mistake": "product rule forgotten", "step": "2" },
+  "memory_updated": true
+}

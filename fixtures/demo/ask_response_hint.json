@@ -1,0 +1,7 @@
+{
+  "transcript": "I don't get where I went wrong in step 2, can you help me?",
+  "reply_text": "Look at step 2 again: f is a product of two functions. Which rule do you need for the derivative of a product?",
+  "reply_audio_url": "/audio/demo-hint.mp3",
+  "detected": { "concept": "derivatives", "mistake": "product rule forgotten", "step": "2" },
+  "memory_updated": true
+}
