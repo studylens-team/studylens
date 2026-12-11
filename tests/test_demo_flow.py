@@ -19,6 +19,7 @@ from backend.main import app  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 REQUIRED = json.loads((ROOT / "contracts" / "ask.json").read_text(encoding="utf-8"))["response"]["required"]
 SEED = json.loads((ROOT / "fixtures" / "demo" / "memory_seed.json").read_text(encoding="utf-8"))
+EXPECTED = json.loads((ROOT / "fixtures" / "demo" / "codex_exercise.json").read_text(encoding="utf-8"))["expected_answer"]
 FILES = {"photo": ("page.jpg", b"fake-jpeg", "image/jpeg"), "audio": ("q.m4a", b"fake-audio", "audio/m4a")}
 
 
@@ -63,6 +64,7 @@ class DemoFlowTest(unittest.TestCase):
 
         # 2. Check: the mistake is caught and linked to yesterday's.
         check = self.ask("check")
+        self.assertNotIn("explanation", json.dumps(check))
         self.assertTrue(check["memory_updated"])
         self.assertIn("same slip as last time", check["reply_text"])
         rec = self.records()[0]
@@ -70,11 +72,16 @@ class DemoFlowTest(unittest.TestCase):
                          ("product rule forgotten", 2, False))
 
         # 3. A targeted exercise on that weak spot, by /ask and by /exercises.
-        self.assertIn("derivative", self.ask("exercise")["reply_text"])
+        exercise_reply = self.ask("exercise")
+        self.assertIn("derivative", exercise_reply["reply_text"])
+        self.assertNotIn(EXPECTED, json.dumps(exercise_reply))
         ex = self.client.post("/exercises", json={"student_id": self.student}).json()
         self.assertEqual(ex["target_mistake"], "product rule forgotten")
         self.assertTrue(ex["exercise"])
-        self.assertEqual(set(ex), {"student_id", "concept", "target_mistake", "exercise"})
+        self.assertEqual(set(ex), {"student_id", "concept", "target_mistake", "exercise",
+                                   "hint", "reply_text", "reply_audio_url"})
+        self.assertNotIn("expected_answer", json.dumps(ex))
+        self.assertNotIn(EXPECTED, json.dumps(ex))
 
         # 4. Three correct answers in a row: the concept is mastered.
         for streak in (1, 2, 3):
@@ -96,6 +103,7 @@ class DemoFlowTest(unittest.TestCase):
     def test_exercise_with_no_weak_spots(self):
         body = self.client.post("/exercises", json={"student_id": "nobody"}).json()
         self.assertIsNone(body["exercise"])
+        self.assertIsNone(body["reply_audio_url"])
 
 
 if __name__ == "__main__":
