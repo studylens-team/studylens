@@ -1,0 +1,10 @@
+{
+  "student_id": "demo",
+  "records": [
+    { "concept": "product rule", "mistake_type": "product rule forgotten", "count": 3, "last_seen": "2026-12-12T10:42:00Z", "mastered": false },
+    { "concept": "product rule", "mistake_type": "sign error", "count": 1, "last_seen": "2026-12-11T18:05:00Z", "mastered": false },
+    { "concept": "chain rule", "mistake_type": "chain rule forgotten", "count": 2, "last_seen": "2026-12-11T17:30:00Z", "mastered": false },
+    { "concept": "derivative of sin and cos", "mistake_type": "wrong derivative of sin/cos", "count": 1, "last_seen": "2026-12-10T16:20:00Z", "mastered": true },
+    { "concept": "power rule", "mistake_type": "algebra slip", "count": 1, "last_seen": "2026-12-09T15:00:00Z", "mastered": true }
+  ]
+}

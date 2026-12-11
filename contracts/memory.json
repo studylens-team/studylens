@@ -1,0 +1,31 @@
+{
+  "$comment": "Contract for GET /student/{id}/memory. Agreed in the Slack DM on Dec 11; to revisit at 9:00 Dec 12. Never change this file alone: announce it in the Slack DM first.",
+  "endpoint": "GET /student/{id}/memory",
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["student_id", "records"],
+    "properties": {
+      "student_id": { "type": "string" },
+      "records": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["concept", "mistake_type", "count", "last_seen", "mastered"],
+          "properties": {
+            "concept": { "type": "string" },
+            "mistake_type": { "type": "string" },
+            "count": { "type": "integer" },
+            "last_seen": { "type": "string", "format": "date-time" },
+            "mastered": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  },
+  "behaviour": {
+    "unknown_student": "200 with an empty records list",
+    "mastery_rule": "mastered after 3 correct in a row; resets on a new mistake",
+    "concept_names": "one fixed list of concepts and mistake types for derivatives, to agree at 9:00"
+  }
+}
