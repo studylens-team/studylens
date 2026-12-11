@@ -25,26 +25,25 @@ def read_photo(photo: bytes) -> str:
     return _load("vision")["text"]
 
 
-def check_work(page_text: str, question: str) -> dict:
-    """{"concept", "mistake", "step"}; mistake is None when the work is correct."""
-    found = _load("codex_check")
-    return {k: found[k] for k in ("concept", "mistake", "step")}
+def check_work(page_text: str, question: str, attempt: int = 0) -> dict:
+    """First check in a session finds the demo mistake; later ones see the fixed work."""
+    result = dict(_load("codex_check"))
+    if attempt > 0:
+        result.update(correct=True, mistake=None, step=None,
+                      explanation="The product rule is applied correctly this time.")
+    return result
 
 
 def write_hint(page_text: str, question: str, detected: dict) -> str:
     return _load("hint")["reply_text"]
 
 
-def new_exercise(detected: dict) -> str:
-    return _load("codex_exercise")["exercise"]
+def new_exercise(concept: str, mistake: str) -> dict:
+    exercise = dict(_load("codex_exercise"))
+    exercise.update(concept=concept, target_mistake=mistake)
+    return exercise
 
 
 def speak(text: str, session_id: str) -> str:
     """Return the URL of the spoken reply. /audio serves the silent demo file."""
     return f"/audio/{session_id}-mock.mp3"
-
-
-# Demo script only, not one of the six tool functions: after the first check in a
-# session, the mock "sees" the corrected work so the demo can reach mastery.
-def check_fixed_work() -> dict:
-    return {"concept": _load("codex_check")["concept"], "mistake": None, "step": None}
