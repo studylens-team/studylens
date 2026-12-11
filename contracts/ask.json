@@ -1,0 +1,51 @@
+{
+  "$comment": "Contract for POST /ask. A proposal to revisit at 9:00 Dec 12. Never change this file alone: announce it in the Slack DM first.",
+  "endpoint": "POST /ask",
+  "request": {
+    "content_type": "multipart/form-data",
+    "files": {
+      "photo": "image/jpeg",
+      "audio": "audio/m4a"
+    },
+    "fields": {
+      "student_id": "string",
+      "session_id": "string",
+      "mode": { "enum": ["hint", "check", "exercise"] }
+    }
+  },
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["transcript", "reply_text", "reply_audio_url", "detected", "memory_updated"],
+    "properties": {
+      "transcript": { "type": "string" },
+      "reply_text": { "type": "string" },
+      "reply_audio_url": { "type": ["string", "null"] },
+      "detected": {
+        "type": "object",
+        "properties": {
+          "concept": { "type": ["string", "null"] },
+          "mistake": { "type": ["string", "null"] },
+          "step": { "type": ["string", "null"] }
+        }
+      },
+      "memory_updated": { "type": "boolean" },
+      "error": { "type": "string" }
+    }
+  },
+  "behaviour": {
+    "status": "Always 200. If a tool fails or times out (~8 s), reply_text is a fallback and error says what failed.",
+    "mocks": "USE_MOCKS=1 makes every tool return fixed sample output."
+  },
+  "other_routes": [
+    "GET /student/{id}/memory",
+    "POST /exercises",
+    "POST /courses/upload",
+    "GET /audio/{file}"
+  ],
+  "memory_record": {
+    "table": "SQLite",
+    "fields": ["student_id", "concept", "mistake_type", "count", "last_seen", "mastered"],
+    "mastery_rule": "mastered after 3 correct in a row; resets on a new mistake"
+  }
+}
