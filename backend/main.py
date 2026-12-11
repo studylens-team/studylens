@@ -14,8 +14,10 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
-from backend.harness.flow import handle_ask
+from backend.harness import memory
+from backend.harness.flow import handle_ask, new_exercise
 
 ROOT = Path(__file__).resolve().parent.parent
 MOCK_AUDIO = ROOT / "fixtures" / "demo" / "tts.mp3"
@@ -62,3 +64,19 @@ def audio(file: str) -> FileResponse:
     if use_mocks() and MOCK_AUDIO.is_file():
         return FileResponse(MOCK_AUDIO, media_type="audio/mpeg")
     raise HTTPException(status_code=404)
+
+
+@app.get("/student/{student_id}/memory")
+def student_memory(student_id: str) -> dict:
+    """Weak spots for the dashboard: {"student_id", "records": [...]}."""
+    return {"student_id": student_id, "records": memory.get_records(student_id)}
+
+
+class ExerciseRequest(BaseModel):
+    student_id: str
+
+
+@app.post("/exercises")
+def exercises(req: ExerciseRequest) -> dict:
+    """A new exercise on the student's weakest concept."""
+    return new_exercise(req.student_id)

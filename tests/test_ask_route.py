@@ -5,7 +5,10 @@ import os
 import unittest
 from pathlib import Path
 
+import tempfile
+
 os.environ["USE_MOCKS"] = "1"
+os.environ["DATABASE_PATH"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
 from fastapi.testclient import TestClient  # noqa: E402
 

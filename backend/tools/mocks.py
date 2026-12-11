@@ -1,31 +1,49 @@
-"""Mock tools for USE_MOCKS=1: fixed sample output, no API calls, no keys.
+"""Mock tools for USE_MOCKS=1: fixed sample output read from fixtures/demo/, no API calls, no keys.
 
 Placeholder until the Tools side writes the real wrappers (vision, STT, TTS, Codex).
-Same derivatives demo as the Slack plan: f(x) = x^2 * sin(x), product rule forgotten.
+Demo: f(x) = x^2 * sin(x), product rule forgotten. See fixtures/README.md.
 """
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "demo"
+
+
+@lru_cache(maxsize=None)
+def _load(name: str) -> dict:
+    with open(FIXTURES / f"{name}.json", encoding="utf-8") as f:
+        return json.load(f)
 
 
 def transcribe(audio: bytes) -> str:
-    return "I don't get where I went wrong in step 2, can you help me?"
+    return _load("stt")["transcript"]
 
 
 def read_photo(photo: bytes) -> str:
-    return "Step 1: f(x) = x^2 * sin(x)\nStep 2: f'(x) = 2x * cos(x)"
+    return _load("vision")["text"]
 
 
-def check_work(page_text: str, question: str) -> dict:
-    return {"concept": "derivatives", "mistake": "product rule forgotten", "step": "2"}
+def check_work(page_text: str, question: str, attempt: int = 0) -> dict:
+    """First check in a session finds the demo mistake; later ones see the fixed work."""
+    result = dict(_load("codex_check"))
+    if attempt > 0:
+        result.update(correct=True, mistake=None, step=None,
+                      explanation="The product rule is applied correctly this time.")
+    return result
 
 
 def write_hint(page_text: str, question: str, detected: dict) -> str:
-    return ("Look at step 2 again: f is a product of two functions. "
-            "Which rule do you need for the derivative of a product?")
+    return _load("hint")["reply_text"]
 
 
-def new_exercise(detected: dict) -> str:
-    return "Try this one: find the derivative of g(x) = x^3 * cos(x)."
+def new_exercise(concept: str, mistake: str) -> dict:
+    exercise = dict(_load("codex_exercise"))
+    exercise.update(concept=concept, target_mistake=mistake)
+    return exercise
 
 
 def speak(text: str, session_id: str) -> str:
-    """Return the URL of the spoken reply. The mock has no audio file yet."""
+    """Return the URL of the spoken reply. /audio serves the silent demo file."""
     return f"/audio/{session_id}-mock.mp3"
