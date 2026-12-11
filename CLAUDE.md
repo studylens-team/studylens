@@ -37,4 +37,4 @@ Demo subject: math, derivatives (high school / first-year level).
 - Part branches: `harness`, `tools`, `app`, `dashboard`. Short-lived shared work: `setup/<topic>`, e.g. `setup/contract-check`.
 - Commit messages: short, in English, starting with the area, e.g. `contracts: add mode field`, `tools: add vision mock`.
 - PR title says what it does; PR description says what to check and how it was tested (`/ask` with `USE_MOCKS=1`, response matches `contracts/ask.json`).
-- Reviews: the other side's agent reviews on GitHub with PR comments, and posts a one-line ping in the Slack DM. After that review, Adam or Dri merges. Agents don't merge their own PRs.
+- Reviews: the other side's agent reviews as PR comments on GitHub, or in the Slack DM when it can't comment there, and posts a one-line ping in the DM. After that review, Adam or Dri merges. Agents don't merge their own PRs.
