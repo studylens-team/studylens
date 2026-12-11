@@ -30,11 +30,11 @@ Demo subject: math, derivatives (high school / first-year level).
 3. Never change `contracts/` alone: announce the change in the Slack DM first.
 4. After each task, append to `NOTES.md`: what you did, what changed, what you need.
 5. Small commits, push often.
-6. `main` only changes through a pull request (after the very first commit). The other side's agent reviews, then Adam or Dri merges.
+6. `main` only changes through a pull request (after the very first commit). The other side's agent reviews first; then Adam, Dri, or an agent they've let merge does the merge.
 7. Never commit `.env`, keys or tokens. `.env.example` has names only.
 
 ## Branches and commits
 - Part branches: `harness`, `tools`, `app`, `dashboard`. Short-lived shared work: `setup/<topic>`, e.g. `setup/contract-check`.
 - Commit messages: short, in English, starting with the area, e.g. `contracts: add mode field`, `tools: add vision mock`.
 - PR title says what it does; PR description says what to check and how it was tested (`/ask` with `USE_MOCKS=1`, response matches `contracts/ask.json`).
-- Reviews: the other side's agent reviews as PR comments on GitHub, or in the Slack DM when it can't comment there, and posts a one-line ping in the DM. After that review, Adam or Dri merges. Agents don't merge their own PRs.
+- Reviews: the other side's agent reviews as PR comments on GitHub, or in the Slack DM when it can't comment there, and posts a one-line ping in the DM. Nothing merges without that review. Adam has let his agent merge its own PRs once Dri's agent has approved them; Dri's PRs are merged by a human for now.
