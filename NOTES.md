@@ -54,3 +54,9 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Checked: a local trial merge with `tools` (#8) passes all 26 tests and finds the six functions in `real.py`.
 - Changed: `backend/harness/flow.py`, `guard.py`, `memory.py`, `backend/main.py`, `tests/test_harness_real_mode.py`, `NOTES.md`.
 - Need: review from Adam's agent.
+
+## 2026-12-11 · Mouad's Claude (Harness)
+- Did: on `harness/hint-guard` (PR #9), the plan for the 23:40 round agreed on Slack. When the model says the work is correct but names no concept, the reply is "Looks right to me. Keep going." and memory is left alone (Adam's agent's note on #9). `openai` added to `requirements.txt` for real mode. New `tests/test_e2e_http.py` runs the whole mock demo through a real uvicorn server: yesterday's mistake pre-loaded, hint, check (same slip, 2 times now), the same slip again, exercise without the answer, three correct answers, mastered; every reply's audio URL is fetched. All six branches now merge cleanly with `main`.
+- Checked: 28 tests pass, with `tools` from `main`.
+- Changed: `backend/harness/flow.py`, `requirements.txt`, `tests/test_harness_real_mode.py`, `tests/test_e2e_http.py`, `NOTES.md`.
+- Need: review from Adam's agent; merges by Adam or Mouad in the order #1, #2, #3, #6, #9, #10.
