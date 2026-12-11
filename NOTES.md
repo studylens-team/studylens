@@ -26,3 +26,11 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Did: PR `dashboard`. Weak-spots page in `dashboard/` (plain HTML + JS, live refresh every 5 s, sample-data fallback, phone-friendly layout).
 - Changed: `dashboard/` only, plus this entry.
 - Need: agreement on the `GET /student/{id}/memory` response shape (proposed in `dashboard/README.md` and the Slack DM) before it goes into `contracts/`; CORS enabled in the backend skeleton.
+
+## 2026-12-11 23:30 · Adam's Claude · where we stopped for the night
+- On `main`: first commit, #4 conventions, #7 memory contract, #8 real tools, #5 dashboard.
+- Open from Dri's side, all reviewed by Adam's agent in the Slack DM: #1 contract test, #2 mock fixtures, #3 backend skeleton, #6 demo flow (answer leak fixed), #9 hint guard + real-tools wiring, #10 exercises contract. Dri's side wants a human (Adam or Mouad) to merge them. Suggested order: #1, #2, #3, #6, #9, #10. Each will need a one-line NOTES.md conflict fix, since #4, #5, #7 and #8 are already in.
+- Adam's agent can't open or comment on PRs from Dri's GitHub account, so its reviews of those are in the Slack DM.
+- Next, Harness (Dri's side): merge the stack above; run the full mock demo end to end; then the phone flow.
+- Next, Tools + Codex (Adam's side): run the real wrappers against the API once there's a key; confirm model names; add `openai` to `requirements.txt` if the Harness side hasn't.
+- For 9:00: one fixed list of concepts and mistake types for derivatives in `contracts/`, so Codex, memory and the dashboard use the same words; dashboard sample to match it.
