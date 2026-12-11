@@ -1,0 +1,7 @@
+{
+  "concept": "derivatives",
+  "mistake": "product rule forgotten",
+  "step": "2",
+  "correct": false,
+  "explanation": "The student differentiated each factor separately and multiplied the results instead of using (uv)' = u'v + uv'."
+}
