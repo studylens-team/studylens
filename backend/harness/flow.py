@@ -89,15 +89,23 @@ def _exercise(tools, student_id):
 def new_exercise(student_id: str) -> dict:
     """POST /exercises: a targeted exercise on the weakest concept (mocked tools).
 
-    Never sends the expected answer or the tool's hint: the app only gets the exercise.
+    Shape agreed on Slack (contracts/exercises.json): student_id, concept, target_mistake,
+    exercise, hint, reply_text, reply_audio_url (nullable). The expected answer stays on the
+    server and is never sent to the app.
     """
     weak = memory.weakest(student_id)
     if weak is None:
         return {"student_id": student_id, "concept": None, "target_mistake": None,
-                "exercise": None}
-    ex = mocks.new_exercise(weak["concept"], weak["mistake_type"])
+                "exercise": None, "hint": None,
+                "reply_text": "No weak spots yet. Ask me to check your work first.",
+                "reply_audio_url": None}
+    tools = mocks
+    ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+    reply = f"Here's one to practise {ex['target_mistake']}: {ex['exercise']}"
     return {"student_id": student_id, "concept": ex["concept"],
-            "target_mistake": ex["target_mistake"], "exercise": ex["exercise"]}
+            "target_mistake": ex["target_mistake"], "exercise": ex["exercise"],
+            "hint": ex.get("hint"), "reply_text": reply,
+            "reply_audio_url": tools.speak(reply, student_id)}
 
 
 def _fallback(error: str) -> dict:
