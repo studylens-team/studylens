@@ -74,6 +74,7 @@ class DemoFlowTest(unittest.TestCase):
         ex = self.client.post("/exercises", json={"student_id": self.student}).json()
         self.assertEqual(ex["target_mistake"], "product rule forgotten")
         self.assertTrue(ex["exercise"])
+        self.assertEqual(set(ex), {"student_id", "concept", "target_mistake", "exercise"})
 
         # 4. Three correct answers in a row: the concept is mastered.
         for streak in (1, 2, 3):

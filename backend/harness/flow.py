@@ -33,7 +33,8 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         else:
             page = tools.read_photo(photo)
             if mode == "check":
-                reply, detected, updated = _check(tools, page, transcript, student_id, session_id)
+                reply, detected, updated = _check(tools, page, transcript, student_id, session_id,
+                                                  use_mocks)
             else:
                 found = tools.check_work(page, transcript)
                 detected = {k: found.get(k) for k in NO_DETECTION}
@@ -51,13 +52,16 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
     }
 
 
-def _check(tools, page, transcript, student_id, session_id):
+def _check(tools, page, transcript, student_id, session_id, use_mocks):
     attempt = memory.next_check_attempt(session_id)
-    found = tools.check_work(page, transcript, attempt)
+    if use_mocks and attempt > 0:
+        found = mocks.check_fixed_work()  # demo script: the student fixed the step
+    else:
+        found = tools.check_work(page, transcript)
     concept = found.get("concept")
     detected = {k: found.get(k) for k in NO_DETECTION}
 
-    if found.get("correct"):
+    if found.get("mistake") is None:
         state = memory.record_correct(student_id, concept)
         if state["mastered"]:
             reply = f"Correct! That's {state['streak']} in a row, you've mastered {concept}."
@@ -80,19 +84,23 @@ def _exercise(tools, student_id):
     weak = memory.weakest(student_id)
     if weak is None:
         return "No weak spots yet. Ask me to check your work first.", dict(NO_DETECTION), False
-    ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
-    reply = f"Here's one to practise {weak['mistake_type']}: {ex['exercise']}"
     detected = {"concept": weak["concept"], "mistake": weak["mistake_type"], "step": None}
+    reply = f"Here's one to practise {weak['mistake_type']}: {tools.new_exercise(detected)}"
     return reply, detected, False
 
 
 def new_exercise(student_id: str) -> dict:
-    """POST /exercises: a targeted exercise on the weakest concept (mocked tools)."""
+    """POST /exercises: a targeted exercise on the weakest concept (mocked tools).
+
+    Never includes the expected answer: the app only gets the exercise itself.
+    """
     weak = memory.weakest(student_id)
     if weak is None:
-        return {"student_id": student_id, "exercise": None, "reason": "no_weak_spots"}
-    ex = mocks.new_exercise(weak["concept"], weak["mistake_type"])
-    return {"student_id": student_id, **ex}
+        return {"student_id": student_id, "concept": None, "target_mistake": None,
+                "exercise": None}
+    detected = {"concept": weak["concept"], "mistake": weak["mistake_type"], "step": None}
+    return {"student_id": student_id, "concept": weak["concept"],
+            "target_mistake": weak["mistake_type"], "exercise": mocks.new_exercise(detected)}
 
 
 def _fallback(error: str) -> dict:
