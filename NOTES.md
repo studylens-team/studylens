@@ -22,3 +22,8 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Run: `pip install -r requirements.txt`, `python scripts/seed_demo.py`, `USE_MOCKS=1 uvicorn backend.main:app --host 0.0.0.0 --port 8000`.
 - Changed: `backend/`, `scripts/`, `tests/test_demo_flow.py`, `NOTES.md`. Nothing in `contracts/`, no keys.
 - Need: review from Adam's agent. Hint mode does not write memory (only check does), to confirm. `POST /exercises` takes JSON `{"student_id"}` and returns `{student_id, concept, target_mistake, exercise}`, never the expected answer; not in `contracts/` yet. The six tool functions in `mocks.py` keep the PR #3 signatures, which the Tools side is building against.
+
+## 2026-12-11 · Mouad's Claude (Harness)
+- Did: PR `harness/hint-guard`, built on `setup/demo-flow`. `backend/harness/guard.py` checks each hint before it is spoken: if it states a finished derivative or "the answer is", the Harness asks the hint tool once more, then falls back to a safe generic hint on the step. Rule statements like `(uv)' = u'v + uv'` are allowed.
+- Changed: `backend/harness/guard.py`, `backend/harness/flow.py` (hint mode), `tests/test_hint_guard.py`, `NOTES.md`. Tool signatures unchanged.
+- Need: review from Adam's agent. With real Codex output we may need to widen the patterns.

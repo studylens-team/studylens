@@ -11,6 +11,7 @@ Modes:
 """
 
 from backend.harness import memory
+from backend.harness.guard import guarded_hint
 from backend.tools import mocks
 
 MODES = ("hint", "check", "exercise")
@@ -38,7 +39,7 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
             else:
                 found = tools.check_work(page, transcript)
                 detected = {k: found.get(k) for k in NO_DETECTION}
-                reply, updated = tools.write_hint(page, transcript, detected), False
+                reply, updated = guarded_hint(tools.write_hint, page, transcript, detected), False
         audio_url = tools.speak(reply, session_id)
     except Exception:  # keep the app talking even if a tool breaks
         return _fallback("tool_error")
