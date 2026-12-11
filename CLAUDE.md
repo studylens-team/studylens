@@ -34,6 +34,7 @@ Demo subject: math, derivatives (high school / first-year level).
 7. Never commit `.env`, keys or tokens. `.env.example` has names only.
 
 ## Branches and commits
-- Work branches: `harness`, `tools`, `app`, `dashboard`. For a short side task: `<side>/<short-topic>`, e.g. `tools/codex-mock`.
-- Commit messages: short imperative subject line, e.g. `Add mock for vision tool`. Optional body for the why.
+- Part branches: `harness`, `tools`, `app`, `dashboard`. Short-lived shared work: `setup/<topic>`, e.g. `setup/contract-check`.
+- Commit messages: short, in English, starting with the area, e.g. `contracts: add mode field`, `tools: add vision mock`.
 - PR title says what it does; PR description says what to check and how it was tested (`/ask` with `USE_MOCKS=1`, response matches `contracts/ask.json`).
+- Reviews: the other side's agent reviews on GitHub with PR comments, and posts a one-line ping in the Slack DM. A human merges.
