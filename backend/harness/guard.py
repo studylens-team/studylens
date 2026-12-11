@@ -13,7 +13,16 @@ _GIVEAWAY = re.compile(r"\b(the (final |correct )?answer is|the result is|it equ
 _RULE = re.compile(r"\(\s*uv\s*\)'\s*=\s*u'\s*v\s*\+\s*u\s*v'", re.I)
 
 
-def leaks_answer(text: str) -> bool:
+def _plain(text: str) -> str:
+    return re.sub(r"[\s*·^]", "", (text or "").lower())
+
+
+def leaks_answer(text: str, expected_answer: str = None) -> bool:
+    """True if the hint states a finished result, or contains the expected answer we hold."""
+    if expected_answer:
+        rhs = expected_answer.split("=", 1)[-1]
+        if len(_plain(rhs)) >= 3 and _plain(rhs) in _plain(text):
+            return True
     text = _RULE.sub("", text or "")
     return bool(_DERIVATIVE_RESULT.search(text) or _GIVEAWAY.search(text))
 
@@ -27,10 +36,11 @@ def safe_hint(detected: dict) -> str:
     return f"Look again at {where}. What rule do you need, and what does each part give you?"
 
 
-def guarded_hint(write_hint, page_text: str, question: str, detected: dict, tries: int = 2) -> str:
+def guarded_hint(write_hint, page_text: str, question: str, detected: dict,
+                 expected_answer: str = None, tries: int = 2) -> str:
     """Ask for a hint, retry once if it leaks the answer, then fall back to a safe hint."""
     for _ in range(tries):
         hint = write_hint(page_text, question, detected)
-        if not leaks_answer(hint):
+        if hint and not leaks_answer(hint, expected_answer):
             return hint
     return safe_hint(detected)

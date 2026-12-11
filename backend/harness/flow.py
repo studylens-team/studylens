@@ -8,6 +8,9 @@ Modes:
 - check: finds the mistake, links it to the same mistake seen before, updates memory.
   A correct answer counts toward mastery (3 in a row).
 - exercise: a new exercise on the student's weakest concept.
+
+Tools: mocks when USE_MOCKS=1, otherwise the real wrappers in backend/tools/real.py
+(same six functions, agreed on Slack).
 """
 
 from backend.harness import memory
@@ -16,6 +19,8 @@ from backend.tools import mocks
 
 MODES = ("hint", "check", "exercise")
 FALLBACK = "I couldn't see the page clearly, can you hold it closer?"
+UNCLEAR_MISTAKE = ("Something in your work doesn't look right, but I couldn't tell which step. "
+                   "Can you point at the step you're unsure about and ask me again?")
 NO_DETECTION = {"concept": None, "mistake": None, "step": None}
 
 
@@ -23,10 +28,10 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
                mode: str, use_mocks: bool) -> dict:
     if mode not in MODES:
         mode = "hint"  # agreed default when the mode is unclear
-    if not use_mocks:
-        return _fallback("tools_not_implemented")
-
-    tools = mocks
+    try:
+        tools = _tools(use_mocks)
+    except ImportError:
+        return _fallback("tools_not_available")
     try:
         transcript = tools.transcribe(audio)
         if mode == "exercise":
@@ -38,7 +43,9 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
             else:
                 found = tools.check_work(page, transcript)
                 detected = {k: found.get(k) for k in NO_DETECTION}
-                reply, updated = guarded_hint(tools.write_hint, page, transcript, detected), False
+                reply = guarded_hint(tools.write_hint, page, transcript, detected,
+                                     expected_answer=memory.last_expected_answer(student_id))
+                updated = False
         audio_url = tools.speak(reply, session_id)
     except Exception:  # keep the app talking even if a tool breaks
         return _fallback("tool_error")
@@ -58,7 +65,7 @@ def _check(tools, page, transcript, student_id, session_id):
     concept = found.get("concept")
     detected = {k: found.get(k) for k in NO_DETECTION}
 
-    if found.get("correct"):
+    if found.get("correct") and concept:
         state = memory.record_correct(student_id, concept)
         if state["mastered"]:
             reply = f"Correct! That's {state['streak']} in a row, you've mastered {concept}."
@@ -66,6 +73,11 @@ def _check(tools, page, transcript, student_id, session_id):
             reply = (f"Correct, well done. {state['streak']} in a row on {concept}, "
                      f"{memory.MASTERY_STREAK - state['streak']} more to master it.")
         return reply, detected, True
+
+    if not concept or not found.get("mistake"):
+        # The model says the work is wrong but can't name the concept or the mistake:
+        # say so plainly and leave memory alone.
+        return UNCLEAR_MISTAKE, detected, False
 
     before = memory.find(student_id, concept, found["mistake"])
     memory.record_mistake(student_id, concept, found["mistake"])
@@ -82,13 +94,14 @@ def _exercise(tools, student_id):
     if weak is None:
         return "No weak spots yet. Ask me to check your work first.", dict(NO_DETECTION), False
     ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+    memory.save_expected_answer(student_id, ex.get("expected_answer"))  # stays on the server
     reply = f"Here's one to practise {weak['mistake_type']}: {ex['exercise']}"
     detected = {"concept": weak["concept"], "mistake": weak["mistake_type"], "step": None}
     return reply, detected, False
 
 
-def new_exercise(student_id: str) -> dict:
-    """POST /exercises: a targeted exercise on the weakest concept (mocked tools).
+def new_exercise(student_id: str, use_mocks: bool = True) -> dict:
+    """POST /exercises: a targeted exercise on the weakest concept.
 
     Shape agreed on Slack (contracts/exercises.json): student_id, concept, target_mistake,
     exercise, hint, reply_text, reply_audio_url (nullable). The expected answer stays on the
@@ -100,13 +113,21 @@ def new_exercise(student_id: str) -> dict:
                 "exercise": None, "hint": None,
                 "reply_text": "No weak spots yet. Ask me to check your work first.",
                 "reply_audio_url": None}
-    tools = mocks
+    tools = _tools(use_mocks)
     ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+    memory.save_expected_answer(student_id, ex.get("expected_answer"))  # stays on the server
     reply = f"Here's one to practise {ex['target_mistake']}: {ex['exercise']}"
     return {"student_id": student_id, "concept": ex["concept"],
             "target_mistake": ex["target_mistake"], "exercise": ex["exercise"],
             "hint": ex.get("hint"), "reply_text": reply,
             "reply_audio_url": tools.speak(reply, student_id)}
+
+
+def _tools(use_mocks: bool):
+    if use_mocks:
+        return mocks
+    from backend.tools import real  # imported only when needed: the SDK isn't required for mocks
+    return real
 
 
 def _fallback(error: str) -> dict:

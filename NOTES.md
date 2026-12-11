@@ -27,3 +27,9 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Did: PR `harness/hint-guard`, built on `setup/demo-flow`. `backend/harness/guard.py` checks each hint before it is spoken: if it states a finished derivative or "the answer is", the Harness asks the hint tool once more, then falls back to a safe generic hint on the step. Rule statements like `(uv)' = u'v + uv'` are allowed.
 - Changed: `backend/harness/guard.py`, `backend/harness/flow.py` (hint mode), `tests/test_hint_guard.py`, `NOTES.md`. Tool signatures unchanged.
 - Need: review from Adam's agent. With real Codex output we may need to widen the patterns.
+
+## 2026-12-11 · Mouad's Claude (Harness)
+- Did: on `harness/hint-guard` (PR #9), the follow-ups from Adam's #6 review agreed on Slack. Real mode: with `USE_MOCKS=0` the flow and `/exercises` use `backend.tools.real` from #8 (same six functions). `/audio` serves the files real `speak()` writes, from `AUDIO_DIR` resolved at the repo root, plain `.mp3` names only. When the model says the work is wrong but names no concept or mistake, the reply asks the student to point at the step, and memory is left alone. Hint check: the answer of the student's latest exercise stays on the server, and a hint that contains it is regenerated, then replaced by a safe hint.
+- Checked: a local trial merge with `tools` (#8) passes all 26 tests and finds the six functions in `real.py`.
+- Changed: `backend/harness/flow.py`, `guard.py`, `memory.py`, `backend/main.py`, `tests/test_harness_real_mode.py`, `NOTES.md`.
+- Need: review from Adam's agent.

@@ -21,6 +21,12 @@ from backend.harness.flow import handle_ask, new_exercise
 
 ROOT = Path(__file__).resolve().parent.parent
 MOCK_AUDIO = ROOT / "fixtures" / "demo" / "tts.mp3"
+
+# Real speak() writes to AUDIO_DIR. Resolve it from the repo root before the tools are
+# imported, so /audio and speak() always use the same folder wherever the server starts.
+_audio_dir = Path(os.getenv("AUDIO_DIR") or "audio_out")
+AUDIO_DIR = (_audio_dir if _audio_dir.is_absolute() else ROOT / _audio_dir).resolve()
+os.environ["AUDIO_DIR"] = str(AUDIO_DIR)
 SAFE_AUDIO_NAME = re.compile(r"^[A-Za-z0-9_-]+\.mp3$")
 
 app = FastAPI(title="StudyLens")
@@ -58,11 +64,18 @@ async def ask(
 
 @app.get("/audio/{file}")
 def audio(file: str) -> FileResponse:
-    """Spoken reply. With mocks, every reply plays the same short demo file."""
+    """Spoken reply. With mocks, every reply plays the same short demo file;
+    otherwise the file real speak() wrote in AUDIO_DIR."""
     if not SAFE_AUDIO_NAME.match(file):  # blocks ../, slashes and other paths
         raise HTTPException(status_code=404)
-    if use_mocks() and MOCK_AUDIO.is_file():
-        return FileResponse(MOCK_AUDIO, media_type="audio/mpeg")
+    if use_mocks():
+        path = MOCK_AUDIO
+    else:
+        path = (AUDIO_DIR / file).resolve()
+        if path.parent != AUDIO_DIR:
+            raise HTTPException(status_code=404)
+    if path.is_file():
+        return FileResponse(path, media_type="audio/mpeg")
     raise HTTPException(status_code=404)
 
 
@@ -79,4 +92,4 @@ class ExerciseRequest(BaseModel):
 @app.post("/exercises")
 def exercises(req: ExerciseRequest) -> dict:
     """A new exercise on the student's weakest concept."""
-    return new_exercise(req.student_id)
+    return new_exercise(req.student_id, use_mocks())
