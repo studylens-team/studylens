@@ -13,3 +13,4 @@ build/
 local.properties
 .idea/
 *.iml
+audio_out/
