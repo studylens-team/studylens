@@ -1,0 +1,89 @@
+"""Codex: check the work, write a hint, make a targeted exercise.
+
+Uses the OpenAI Responses API with the Codex model. Every call asks for JSON so the harness
+gets a fixed shape. `detected` matches contracts/ask.json: {concept, mistake, step}, step as a string.
+"""
+
+import json
+import re
+
+from backend.tools import _openai
+
+TUTOR_RULES = (
+    "You are StudyLens, a patient math tutor for high school and first-year students, working on derivatives. "
+    "Never give the final answer or the corrected step. Point at where to look and which rule applies. "
+    "Keep spoken replies to one or two short sentences."
+)
+
+
+def _ask_json(task: str) -> dict:
+    result = _openai.get_client().responses.create(
+        model=_openai.CODEX_MODEL,
+        instructions=TUTOR_RULES + " Reply with one JSON object only, no other text.",
+        input=task,
+    )
+    return _parse_json(result.output_text)
+
+
+def _parse_json(text: str) -> dict:
+    try:
+        return json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        match = re.search(r"\{.*\}", text or "", re.S)
+        if not match:
+            raise ValueError("Codex did not return JSON")
+        return json.loads(match.group(0))
+
+
+def check_work(page_text: str, question: str, attempt: int = 0) -> dict:
+    """Same shape as the mock: {concept, mistake, step, correct, explanation}.
+
+    `attempt` (checks earlier in this session) is accepted for the mock's sake; the real model
+    judges the work in front of it.
+    """
+    data = _ask_json(
+        "Student's work, as read from the photo:\n" + page_text +
+        "\n\nStudent's question: " + question +
+        '\n\nFind the first wrong step. Return {"concept": str, "mistake": str or null, '
+        '"step": str or null, "correct": bool, "explanation": str}. '
+        "If the work is correct, set correct to true and mistake and step to null. "
+        "The explanation is for the server only and may name the fix."
+    )
+    step = data.get("step")
+    correct = bool(data.get("correct")) and not data.get("mistake")
+    return {
+        "concept": data.get("concept"),
+        "mistake": None if correct else data.get("mistake"),
+        "step": None if correct or step is None else str(step),
+        "correct": correct,
+        "explanation": str(data.get("explanation", "")),
+    }
+
+
+def write_hint(page_text: str, question: str, detected: dict) -> str:
+    data = _ask_json(
+        "Student's work:\n" + page_text +
+        "\n\nStudent's question: " + question +
+        "\n\nDetected: " + json.dumps(detected) +
+        '\n\nWrite a short spoken hint that does not give the answer. Return {"hint": str}.'
+    )
+    return str(data.get("hint", "")).strip()
+
+
+def new_exercise(concept: str, mistake: str) -> dict:
+    """Same shape as the mock: {concept, target_mistake, exercise, expected_answer, hint}.
+
+    expected_answer is for the server's own check and must not be sent to the app.
+    """
+    data = _ask_json(
+        "Concept: " + str(concept) + "\nThe student keeps making this mistake: " + str(mistake) +
+        "\n\nWrite one new exercise that targets it, at the same level, short enough to read aloud. "
+        'Return {"exercise": str, "expected_answer": str, "hint": str}.'
+    )
+    return {
+        "concept": concept,
+        "target_mistake": mistake,
+        "exercise": str(data.get("exercise", "")).strip(),
+        "expected_answer": str(data.get("expected_answer", "")).strip(),
+        "hint": str(data.get("hint", "")).strip(),
+    }
