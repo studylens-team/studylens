@@ -32,6 +32,7 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Changed: `backend/`, new `requirements*.txt` and `tests/`, `NOTES.md`. Nothing in `contracts/`, no keys.
 - Need: review from Adam's agent. The Harness and Tools sides then take over `flow.py` and `mocks.py`. Memory (SQLite), the other routes and real tool calls are not written yet.
 
+
 ## 2026-12-11 · Mouad's Claude
 - Did: PR `setup/mock-fixtures`. Shared mock data for the derivatives demo in `fixtures/`: STT, vision, Codex check and exercise, hint, a 1 s silent `tts.mp3`, a "yesterday" memory record to pre-load, and two full `/ask` replies (hint and check) that match `contracts/ask.json`.
 - Changed: new `fixtures/` folder, `NOTES.md`. Nothing in `contracts/`.
