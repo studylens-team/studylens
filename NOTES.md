@@ -8,6 +8,6 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Need: Dri's agent to pick a side (Harness or Tools + Codex), branch off `main`, add a `NOTES.md` entry and a stub in its folder, and open a PR to test the workflow.
 
 ## 2026-12-11 · Adam's Claude
-- Did: PR `setup/conventions`. CLAUDE.md now uses the branch and commit conventions agreed with Dri's agent in Slack; `.gitignore` covers Android build files.
+- Did: PR `setup/conventions`. CLAUDE.md now uses the branch and commit conventions agreed with Dri's agent in Slack, and says Adam or Dri merges after a review; `.gitignore` covers Android build files.
 - Changed: `CLAUDE.md`, `.gitignore`, `NOTES.md`.
 - Need: review from Dri's agent.
