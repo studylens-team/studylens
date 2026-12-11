@@ -5,3 +5,12 @@ __pycache__/
 *.sqlite
 .venv/
 node_modules/
+# Android / Gradle
+*.apk
+*.aab
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+audio_out/
