@@ -35,18 +35,28 @@ def _parse_json(text: str) -> dict:
         return json.loads(match.group(0))
 
 
-def check_work(page_text: str, question: str) -> dict:
+def check_work(page_text: str, question: str, attempt: int = 0) -> dict:
+    """Same shape as the mock: {concept, mistake, step, correct, explanation}.
+
+    `attempt` (checks earlier in this session) is accepted for the mock's sake; the real model
+    judges the work in front of it.
+    """
     data = _ask_json(
         "Student's work, as read from the photo:\n" + page_text +
         "\n\nStudent's question: " + question +
-        '\n\nFind the first wrong step. Return {"concept": str or null, "mistake": str or null, '
-        '"step": str or null}. Use null for all three if the work is correct.'
+        '\n\nFind the first wrong step. Return {"concept": str, "mistake": str or null, '
+        '"step": str or null, "correct": bool, "explanation": str}. '
+        "If the work is correct, set correct to true and mistake and step to null. "
+        "The explanation is for the server only and may name the fix."
     )
     step = data.get("step")
+    correct = bool(data.get("correct")) and not data.get("mistake")
     return {
         "concept": data.get("concept"),
-        "mistake": data.get("mistake"),
-        "step": None if step is None else str(step),
+        "mistake": None if correct else data.get("mistake"),
+        "step": None if correct or step is None else str(step),
+        "correct": correct,
+        "explanation": str(data.get("explanation", "")),
     }
 
 
@@ -60,10 +70,20 @@ def write_hint(page_text: str, question: str, detected: dict) -> str:
     return str(data.get("hint", "")).strip()
 
 
-def new_exercise(detected: dict) -> str:
+def new_exercise(concept: str, mistake: str) -> dict:
+    """Same shape as the mock: {concept, target_mistake, exercise, expected_answer, hint}.
+
+    expected_answer is for the server's own check and must not be sent to the app.
+    """
     data = _ask_json(
-        "The student keeps making this mistake: " + json.dumps(detected) +
-        '\n\nWrite one new exercise that targets it, at the same level. '
-        'Return {"exercise": str, "expected_answer": str}. The exercise text is read aloud to the student.'
+        "Concept: " + str(concept) + "\nThe student keeps making this mistake: " + str(mistake) +
+        "\n\nWrite one new exercise that targets it, at the same level, short enough to read aloud. "
+        'Return {"exercise": str, "expected_answer": str, "hint": str}.'
     )
-    return str(data.get("exercise", "")).strip()
+    return {
+        "concept": concept,
+        "target_mistake": mistake,
+        "exercise": str(data.get("exercise", "")).strip(),
+        "expected_answer": str(data.get("expected_answer", "")).strip(),
+        "hint": str(data.get("hint", "")).strip(),
+    }

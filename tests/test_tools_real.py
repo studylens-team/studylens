@@ -40,9 +40,25 @@ class RealToolsTest(unittest.TestCase):
         self.assertIn("Step 2:", real.read_photo(b"\xff\xd8jpeg"))
 
     def test_check_work_matches_contract_shape(self):
-        self.use(FakeClient('{"concept": "derivatives", "mistake": "product rule forgotten", "step": 2}'))
-        self.assertEqual(real.check_work("page", "q"),
-                         {"concept": "derivatives", "mistake": "product rule forgotten", "step": "2"})
+        self.use(FakeClient('{"concept": "derivatives", "mistake": "product rule forgotten", "step": 2, '
+                            '"correct": false, "explanation": "used (uv)\' = u\'v\'"}'))
+        found = real.check_work("page", "q", 0)
+        self.assertEqual({k: found[k] for k in ("concept", "mistake", "step", "correct")},
+                         {"concept": "derivatives", "mistake": "product rule forgotten",
+                          "step": "2", "correct": False})
+
+    def test_check_work_correct_clears_mistake_and_step(self):
+        self.use(FakeClient('{"concept": "derivatives", "mistake": null, "step": null, "correct": true}'))
+        found = real.check_work("page", "q", 1)
+        self.assertTrue(found["correct"])
+        self.assertIsNone(found["mistake"])
+        self.assertIsNone(found["step"])
+
+    def test_new_exercise_matches_mock_shape(self):
+        self.use(FakeClient('{"exercise": "Differentiate x^3 * cos(x).", "expected_answer": "a", "hint": "h"}'))
+        ex = real.new_exercise("derivatives", "product rule forgotten")
+        self.assertEqual(set(ex), {"concept", "target_mistake", "exercise", "expected_answer", "hint"})
+        self.assertEqual(ex["target_mistake"], "product rule forgotten")
 
     def test_codex_json_wrapped_in_text_is_parsed(self):
         self.use(FakeClient('Sure: {"hint": "Which rule do you use for a product?"} '))
@@ -51,7 +67,7 @@ class RealToolsTest(unittest.TestCase):
     def test_codex_without_json_raises(self):
         self.use(FakeClient("no json here"))
         with self.assertRaises(ValueError):
-            real.new_exercise({})
+            real.new_exercise("derivatives", "product rule forgotten")
 
     def test_speak_writes_mp3_and_returns_audio_url(self):
         self.use(FakeClient())
