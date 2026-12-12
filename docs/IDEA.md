@@ -17,40 +17,56 @@ StudyLens est un tuteur qui voit et entend l'élève en direct : l'élève filme
 C'est le cœur du projet.
 
 - L'élève appuie une seule fois sur « Live ».
-- Le micro reste ouvert et la caméra (téléphone ou lunettes) filme sa feuille en continu.
+- Le micro reste ouvert et la caméra (lunettes ou téléphone) filme sa feuille en continu.
 - Il parle naturellement : « Je ne comprends pas pourquoi j'ai mis moins ici. »
 - Quand il s'arrête de parler, le tuteur répond à voix haute, en tenant compte de ce qu'il voit sur la feuille.
+- **Le tuteur intervient aussi de lui-même** quand il voit une erreur sur la feuille, sans attendre une question. Il ne coupe jamais l'élève au milieu d'une phrase.
 - Si l'élève reprend la parole, le tuteur se tait et l'écoute.
 - Pas de bouton par question, pas de photo à prendre : on filme et on parle en même temps.
+- **Le tuteur parle la langue de l'élève** (français, darija, arabe, anglais…).
 
 Les anciens boutons (Indice, Vérifier mon travail, Exercice) restent seulement en secours si le live ne marche pas.
 
 ## 4. Ce que fait le tuteur
 
-- **Il guide sans donner la réponse :** il donne un indice, pose une question, pointe l'erreur.
-- **Il vérifie le travail :** il regarde la feuille et dit où l'élève s'est trompé.
-- **Il propose un exercice** sur la notion où l'élève bloque.
-- **Il se souvient :** il garde en mémoire les notions maîtrisées et les erreurs fréquentes de l'élève.
+- **Pour qui :** tout niveau (collège, lycée, université). Matière de la démo : les mathématiques.
+- **Il guide d'abord :** jusqu'à trois indices sur le même exercice, sans donner la réponse. Si l'élève est toujours bloqué après le troisième indice, il lui donne la solution, étape par étape.
+- **Il vérifie le travail sur la feuille filmée :** il dit où l'élève s'est trompé et pourquoi (voir la grille ci-dessous). Il travaille sur la feuille filmée, pas sur des exercices inventés.
+- **Il suit la méthode du professeur :** l'élève envoie le cours de son professeur, et le tuteur reprend ses méthodes, son vocabulaire et ses notations.
+- **Il se souvient :** il garde en mémoire, séance après séance, les notions maîtrisées et les erreurs de l'élève. C'est ce qui lui permet de dire « c'est le même piège qu'hier ».
 
-## 5. Pour qui
+## 5. La grille de diagnostic des erreurs
 
-- **L'élève :** il est aidé sur le moment, à son rythme.
-- **Le professeur :** un tableau de bord montre, par élève, les notions comprises et les erreurs qui reviennent.
+Pour paraître vraiment intelligent, le tuteur ne dit pas juste « c'est faux » : il identifie pourquoi l'élève s'est trompé. Le serveur (« Harness ») sait distinguer trois catégories d'erreurs, et les garde en mémoire par élève et par notion.
 
-## 6. Deux versions (choix A/B le 12 à 13h)
+| Catégorie | Exemples | Ce que fait le tuteur |
+|---|---|---|
+| **Erreur d'inattention** | un signe oublié, une faute de calcul rapide | Il la signale brièvement, pour ne pas casser le rythme. |
+| **Erreur de méthode** | mauvaise formule appliquée, étape logique sautée | Il fait une pause et réexplique le principe. |
+| **Erreur d'habitude** | une faute déjà commise lors d'une séance précédente | Il fait le lien à voix haute : « Attention, tu refais exactement le même piège qu'hier. » |
 
-- **A, lunettes Ray-Ban Meta :** l'élève a les mains libres, la caméra voit ce qu'il voit. Le jeton d'accès est donné sur place par les organisateurs.
-- **B, téléphone :** l'app Android filme la feuille. C'est la version qui marche déjà.
+## 6. Pour qui
 
-Adam veut d'abord le téléphone, mais aussi la version lunettes. Le choix de 13h, fait à deux, décide laquelle sert à la démo en direct.
+- **L'élève d'abord :** il est aidé sur le moment, à son rythme. C'est le centre de la démo.
+- **Le professeur ensuite :** un tableau de bord montre, par élève, les notions comprises et les erreurs qui reviennent. Il existe, mais ce n'est pas le cœur du pitch.
 
-## 7. Comment ça marche (technique)
+## 7. Deux versions
+
+- **Version principale, lunettes Ray-Ban Meta :** l'élève a les mains libres, la caméra voit ce qu'il voit. Le jeton d'accès est donné sur place par les organisateurs.
+- **Version alternative, téléphone :** pour ceux qui n'ont pas de lunettes, l'app Android filme la feuille. C'est la version qui marche déjà.
+
+On présente les deux : les lunettes comme produit principal, le téléphone comme alternative.
+
+## 8. Comment ça marche (technique)
 
 ### Serveur (côté Mouad, « Harness »)
 - Serveur FastAPI avec une route `/live`.
 - **API Realtime d'OpenAI :** écoute en continu (audio brut 24 kHz), détecte la fin de parole au silence, répond à la voix, peut être coupée.
-- **Images :** environ une image par seconde pendant que l'élève parle, seulement si la page a changé, puis une dernière quand il se tait. Seules les 3 dernières images restent dans la conversation.
+- **Images :** environ une image par seconde pendant que l'élève parle, puis une dernière quand il se tait. Seules les 3 dernières images restent dans la conversation.
+- **Intervention spontanée :** quand l'élève est silencieux depuis quelques secondes et que personne ne parle, le serveur regarde la dernière image (au plus toutes les 15 secondes). S'il voit une nouvelle erreur, le tuteur prend la parole.
 - **Outils branchés comme fonctions :** vérifier, indice, exercice, mémoire. La mémoire et le tableau de bord se mettent donc à jour pendant le live.
+- **Règle des trois indices, grille d'erreurs et habitudes :** gérées par le serveur et gardées en mémoire.
+- **Cours du professeur :** envoyé par l'élève (route `POST /courses/upload`, format proposé dans `contracts/courses.json`), puis ajouté aux instructions du tuteur.
 - **Mémoire de l'élève :** SQLite.
 - **Mode démo :** tout marche sans clé, avec des données de démo.
 - Clé et nom du modèle lus dans `.env`. La clé OpenAI est donnée sur place par les organisateurs.
@@ -58,34 +74,42 @@ Adam veut d'abord le téléphone, mais aussi la version lunettes. Le choix de 13
 ### App (côté Adam, « Tools + Codex »)
 - App Android native, compilée dans Android Studio et testée sur un vrai téléphone (Infinix, Android 12).
 - Écran Live : micro ouvert, une image de la caméra par seconde vers `/live`, lecture de la voix du tuteur.
+- Lunettes Meta comme source de caméra principale.
 - Conseil : tester avec des écouteurs pour éviter que le micro capte le haut-parleur.
 
 ### Hugging Face
 - FastRTC peut gérer le flux audio et vidéo en direct et fournir une page de test gratuite.
 - Plan de secours open source si besoin : Whisper (voix vers texte), un petit modèle vision-langage (Qwen2.5-VL ou SmolVLM), Kokoro (synthèse vocale).
 
-## 8. Où on en est (12 décembre, 10h)
+## 9. Scénario de démo proposé
 
-- Toute la base est dans `main` : serveur, outils, mémoire, mode démo, app Android, tableau de bord.
-- L'app marche sur un vrai téléphone en mode démo : Indice, Vérifier et Exercice fonctionnent.
-- **PR #24 :** route `/live` sur le serveur, 73 tests passent. Pas encore essayée avec une vraie clé.
-- **PR #25 :** brouillon de l'écran Live de l'app, pas encore compilé. Le côté d'Adam le reprend.
-- Les deux PR attendent la relecture d'Adam.
+Un exercice que tout le jury comprend : **résoudre l'équation 3(x − 4) + 2 = 5x − 6** (solution : x = −2). La veille, l'élève a déjà oublié de changer le signe d'un terme qui passe de l'autre côté du signe égal : cette erreur est déjà dans sa mémoire.
 
-## 9. Ce qui reste
+1. **Inattention.** L'élève écrit `3x − 12 + 2 = 5x − 6`, puis `3x − 14 = 5x − 6`. Le tuteur intervient tout seul, en une phrase : « Petite erreur de calcul à la ligne 2 : regarde −12 + 2. » L'élève corrige en `3x − 10`.
+2. **Habitude.** L'élève écrit `3x − 5x = −6 − 10`. Le tuteur fait le lien : « Attention, tu refais exactement le même piège qu'hier : quand un terme change de côté, il change de signe. »
+3. **Méthode.** L'élève écrit `−2x = 4`, puis `x = 4 + 2`. Le tuteur fait une pause et réexplique le principe : pour isoler x, on divise les deux côtés par le nombre devant x.
+4. **Trois indices.** Si l'élève demande encore de l'aide, le tuteur donne jusqu'à trois indices, puis la solution.
+5. **Fin.** L'élève trouve x = −2. Le tableau de bord montre les trois erreurs, rangées par catégorie.
 
-1. Relire et fusionner les PR #24 et #25.
-2. Compiler l'écran Live dans Android Studio et le tester.
+Ce scénario marche en mode démo sans clé (données de démo dans `fixtures/demo/`), puis en vrai avec la clé.
+
+## 10. Ce que le jury doit retenir
+
+Tout compte : la vitesse de réponse, la qualité pédagogique et l'effet « waouh » du live.
+
+## 11. Ce qui reste
+
+1. Relire et fusionner l'écran Live de l'app (PR #25), le compiler dans Android Studio et le tester.
+2. Relire et fusionner la grille d'erreurs, les trois indices, l'intervention spontanée et l'envoi du cours (côté serveur).
 3. Brancher la clé OpenAI reçue sur place et tester le live en vrai.
-4. Fixer la liste des notions et des erreurs.
-5. Choisir les noms de modèles.
-6. Préparer la vraie photo et la vraie question de démo.
-7. Définir le format et le responsable de l'envoi de cours (`POST /courses/upload`).
-8. Accepter les conditions Meta pour les lunettes, si on choisit la version A.
-9. Préparer le pitch du 13 décembre à 16h.
+4. Brancher les lunettes Meta (accepter les conditions Meta et utiliser le jeton donné sur place).
+5. Ajouter l'envoi du cours du professeur dans l'app.
+6. Choisir les noms de modèles.
+7. Répéter le scénario de démo et préparer le pitch du 13 décembre à 16h.
 
-## 10. Risques
+## 12. Risques
 
 - **Écho :** le micro peut capter la voix du tuteur. Solution : écouteurs.
 - **Wi-Fi sur place :** le live a besoin d'une connexion stable. Solution : mode démo et boutons de secours.
-- **Filtre d'indices :** en live, la voix ne passe pas par notre filtre qui empêche de donner la réponse. Il faut le rappeler dans les instructions du tuteur.
+- **Filtre d'indices :** en live, la voix ne passe pas par notre filtre qui empêche de donner la réponse avant le troisième indice. La règle est donc aussi dans les instructions du tuteur.
+- **Intervention spontanée trop bavarde :** limitée à une fois toutes les 15 secondes, seulement quand personne ne parle, et jamais deux fois pour la même erreur.
