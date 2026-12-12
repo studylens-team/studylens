@@ -43,6 +43,7 @@ import time
 from collections import deque
 
 from backend.harness import memory, wording
+from backend.harness import flow
 from backend.harness.flow import ASK_PHOTO, live_turn
 from backend.tools import mocks_scenario
 
@@ -82,6 +83,9 @@ LIVE_RULES = (
 COURSE_RULES = ("The student uploaded their teacher's course, below. Follow its method, vocabulary "
                 "and notation when you explain.\n---\n{course}\n---")
 COURSE_MAX_CHARS = 6000
+MEMORY_RULES = ("Memory from an earlier session (this student's real record): {when}, they made this "
+                "mistake: {mistake} ({concept}). Mention it once, briefly, early in the session, when "
+                "their work touches it, in the spirit of 'careful, same trap as {when}'. Never repeat it.")
 PHOTO_ASK_NOTE = ("You can't read the student's page from the live camera. Ask them now, briefly, {lang}, "
                   "to send one clear photo of their page.")
 PHOTO_NOTE = ("The student sent the clear photo of their page you asked for (the latest image). Carry "
@@ -243,10 +247,12 @@ def family_rules(settings: dict = None) -> str:
     return FAMILY_RULES_HEAD + "\n" + "\n".join(lines) if lines else ""
 
 
-def instructions(course: str = None, settings: dict = None) -> str:
+def instructions(course: str = None, settings: dict = None, reminder: dict = None) -> str:
     """The tutor's rules, plus the parent or teacher settings when they differ from the defaults,
-    plus the teacher's course when the student uploaded one."""
+    plus the teacher's course when the student uploaded one, plus the past mistake to recall."""
     parts = [LIVE_RULES]
+    if reminder:
+        parts.append(MEMORY_RULES.format(**reminder))
     family = family_rules(settings)
     if family:
         parts.append(family)
@@ -256,13 +262,14 @@ def instructions(course: str = None, settings: dict = None) -> str:
     return "\n\n".join(parts)
 
 
-def session_config(voice: str, transcribe_model: str, course: str = None, settings: dict = None) -> dict:
+def session_config(voice: str, transcribe_model: str, course: str = None, settings: dict = None,
+                   reminder: dict = None) -> dict:
     """The Realtime session: audio in and out at 24 kHz, server voice detection that does not
     answer by itself (we add the frame first), talking over the tutor interrupts it."""
     return {
         "type": "realtime",
         "output_modalities": ["audio"],
-        "instructions": instructions(course, settings),
+        "instructions": instructions(course, settings, reminder),
         "audio": {
             "input": {
                 "format": {"type": "audio/pcm", "rate": SAMPLE_RATE},
@@ -310,6 +317,26 @@ class LiveSession:
         self.photo_at = None
         self.photo_requested = False  # a photo_request is out and no photo came back yet
         self.pending = None  # (tool, arguments) of the turn that waits for the photo
+
+    def load_recall(self):
+        """The past mistake to recall at the start of this session, or None (flow.session_recall)."""
+        try:
+            return flow.session_recall(self.student_id, self.session_id)
+        except Exception:
+            log.warning("live: memory recall failed", exc_info=True)
+            return None
+
+    async def show_recall(self, reminder) -> None:
+        """Show the recall on screen: a `detected` message with tool "memory_recall"."""
+        if not reminder:
+            return
+        settings = memory.get_settings(self.student_id)
+        await self.send({"type": "detected", "tool": "memory_recall",
+                         "detected": {"concept": reminder["concept"], "mistake": reminder["mistake"], "step": None},
+                         "memory_updated": False, "proactive": False,
+                         "max_hints": settings.get("max_hints", memory.MAX_HINTS),
+                         "caption": reminder["caption"],
+                         "reminder": {k: reminder[k] for k in ("concept", "mistake", "when", "count")}})
 
     def page(self) -> bytes:
         """What the tools read: the clear photo for PHOTO_KEEP_S after it arrives, else the live frame."""
@@ -388,6 +415,9 @@ class MockLive(LiveSession):
 
     async def start(self) -> None:
         await self.send({"type": "ready", "mocks": True, "sample_rate": SAMPLE_RATE})
+        reminder = self.load_recall()
+        self.recall_say = reminder["say"] if reminder else ""  # said once, with the first reply
+        await self.show_recall(reminder)
 
     async def on_message(self, msg: dict) -> None:
         kind = msg.get("type")
@@ -464,7 +494,8 @@ class MockLive(LiveSession):
         self.turns += 1
         result = await self.run_tool(tool, {"question": self.transcript}, use_mocks=True)
         self.quiet_s = 0.0
-        await self.send({"type": "reply_text", "text": result["reply_text"]})
+        text, self.recall_say = getattr(self, "recall_say", "") + result["reply_text"], ""
+        await self.send({"type": "reply_text", "text": text})
         await self.send({"type": "reply_done"})
 
 
@@ -498,11 +529,13 @@ class RealtimeLive(LiveSession):
     async def start(self) -> None:
         settings = realtime_settings()
         course = memory.latest_course(self.student_id)
+        reminder = self.load_recall()
         await self.conn.send({"type": "session.update",
                               "session": session_config(settings["voice"], settings["transcribe"],
                                                         course["text"] if course else None,
-                                                        memory.get_settings(self.student_id))})
+                                                        memory.get_settings(self.student_id), reminder)})
         await self.send({"type": "ready", "mocks": False, "sample_rate": SAMPLE_RATE})
+        await self.show_recall(reminder)
 
     async def on_message(self, msg: dict) -> None:
         kind = msg.get("type")

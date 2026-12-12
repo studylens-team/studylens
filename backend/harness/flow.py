@@ -369,6 +369,37 @@ def classify(found: dict) -> str:
     return "inattention" if any(w in text for w in INATTENTION_WORDS) else "method"
 
 
+def session_recall(student_id: str, session_id: str):
+    """Start of a live session (vote item 5, visible memory): the student's latest mistake from an
+    earlier session that isn't mastered yet, read from SQLite. None when memory has nothing, so a
+    new student sees and hears nothing. Noted in the trace as a "memory_recall" step.
+
+    Returns {"concept", "mistake", "when", "count", "caption", "say"}: the first four go to the app
+    (contracts/live_harness_visible.json); "caption" is the on-screen line, "say" what the tutor
+    says once, early."""
+    records = [r for r in memory.get_records(student_id) if not r["mastered"]]
+    if not records:
+        return None
+    r = max(records, key=lambda r: r["last_seen"])
+    lang = wording.lang_of(memory.get_settings(student_id))
+    token = wording.LANG.set(lang)
+    try:
+        when = _when(r["last_seen"])
+        reminder = {"concept": r["concept"], "mistake": r["mistake_type"], "when": when, "count": r["count"]}
+        reminder["caption"] = t("recall_caption", mistake=r["mistake_type"], when=when)
+        reminder["say"] = t("recall_say", mistake=r["mistake_type"], when=when)
+    finally:
+        wording.LANG.reset(token)
+    trace = tracing.Trace(student_id, session_id, "live", "recall", lang)
+    trace.add("memory_recall", 0, True,
+              f'past mistake loaded: "{tracing._short(r["mistake_type"])}" ({r["concept"]}, {when}, {r["count"]} time(s))',
+              f'erreur passée chargée : « {tracing._short(r["mistake_type"])} » ({r["concept"]}, {when}, {r["count"]} fois)')
+    trace.decision = (f"rappeler une fois, au début, l'erreur de {when}" if lang == "fr"
+                      else f"recall the mistake from {when} once, early")
+    _save_trace(trace, reminder["say"])
+    return reminder
+
+
 def _when(last_seen) -> str:
     """How to name the earlier session: yesterday, earlier today, or last time."""
     try:
