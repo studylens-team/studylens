@@ -27,7 +27,9 @@ from difflib import SequenceMatcher
 from datetime import datetime, timezone
 
 from backend.harness import memory
+from backend.harness import trace as tracing
 from backend.harness.guard import guarded_hint
+from backend.harness.trace import decide
 from backend.tools import mocks
 
 log = logging.getLogger("studylens.ask")
@@ -48,15 +50,24 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         tools = _tools(use_mocks)
     except ImportError:
         return _fallback("tools_not_available")
+    trace = tracing.Trace(student_id, session_id, "ask", mode)
+    token = tracing.CURRENT.set(trace)
+    tools = tracing.TracedTools(tools, trace)
+    reply = FALLBACK
     try:
-        transcript = tools.transcribe(audio)
-        reply, detected, updated, _ = _run(tools, mode, photo, transcript, student_id, session_id)
-    except Exception:  # keep the app talking even if a tool breaks
-        log.exception("ask: tool failed")  # the traceback only: no key, no photo or audio bytes
-        return _fallback("tool_error")
-    # The reply is ready: if only text-to-speech fails, keep it with no audio URL
-    # (the contract allows null, and the app then reads reply_text aloud itself).
-    audio_url = _speak_or_none(tools, reply, session_id)
+        try:
+            transcript = tools.transcribe(audio)
+            reply, detected, updated, _ = _run(tools, mode, photo, transcript, student_id, session_id)
+        except Exception:  # keep the app talking even if a tool breaks
+            log.exception("ask: tool failed")  # the traceback only: no key, no photo or audio bytes
+            decide("fallback reply: a tool failed")
+            return _fallback("tool_error")
+        # The reply is ready: if only text-to-speech fails, keep it with no audio URL
+        # (the contract allows null, and the app then reads reply_text aloud itself).
+        audio_url = _speak_or_none(tools, reply, session_id)
+    finally:
+        tracing.CURRENT.reset(token)
+        _save_trace(trace, reply)
 
     return {
         "transcript": transcript,
@@ -174,9 +185,14 @@ def _hint(tools, page, transcript, student_id, session_id):
         # without the hint guard.
         explanation = (found.get("explanation") or "").strip()
         reply = solution_intro(limit) + (explanation or SOLUTION_FALLBACK)
+        decide(f"give the full solution: {limit} hints already given on this exercise")
         return reply, detected, False, {"hints_given": limit, "give_solution": True}
     reply = guarded_hint(tools.write_hint, page, transcript, detected,
                          expected_answer=memory.last_expected_answer(student_id))
+    if not settings["allow_solution"]:
+        decide(f"hint {given} (the solution is turned off by a parent or teacher)")
+    else:
+        decide(f"hint {min(given, limit)} of {limit}, no answer given")
     if given == limit and settings["allow_solution"]:
         reply += last_hint_note(limit)
     # With the solution turned off, the tutor keeps giving hints and never the answer.
@@ -207,17 +223,28 @@ def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
     if not photo and mode != "exercise":
         return {"reply_text": NO_PAGE, "detected": dict(NO_DETECTION), "memory_updated": False,
                 "error": "no_frame", "speak": not proactive}
+    trace = tracing.Trace(student_id, session_id, "live (on its own)" if proactive else "live", mode)
+    token = tracing.CURRENT.set(trace)
+    reply = ""
     try:
-        tools = tools or _tools(use_mocks)
+        tools = tracing.TracedTools(tools or _tools(use_mocks), trace)
         reply, detected, updated, extra = _run(tools, mode, photo, question, student_id, session_id,
                                                proactive)
     except PageUnreadable:
         # Live mode asks for one high-quality photo (the `photo` message in contracts/live.json).
+        decide("ask for one sharp photo: the camera image can't be read")
+        reply = ASK_PHOTO
         return {"reply_text": ASK_PHOTO, "detected": dict(NO_DETECTION), "memory_updated": False,
                 "error": "unreadable_page", "need_photo": True, "speak": True}
     except Exception:
+        decide("fallback reply: a tool failed")
+        reply = FALLBACK
         return {"reply_text": FALLBACK, "detected": dict(NO_DETECTION), "memory_updated": False,
                 "error": "tool_error", "speak": not proactive}
+    finally:
+        tracing.CURRENT.reset(token)
+        if not (proactive and not reply):  # a check on its own that stays quiet isn't worth a line
+            _save_trace(trace, reply)
     result = {"reply_text": reply, "detected": detected, "memory_updated": updated,
               "speak": bool(reply)}
     result.update(extra)
@@ -289,6 +316,8 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
         if proactive:  # the page looks right: say nothing, and don't count it toward mastery
             return SILENT, detected, False, quiet
         state = memory.record_correct(student_id, concept)
+        decide(f"confirm: correct, {state['streak']} in a row on {concept}"
+               + (", mastered" if state["mastered"] else ""))
         if state["mastered"]:
             reply = f"Correct! That's {state['streak']} in a row, you've mastered {concept}."
         else:
@@ -296,14 +325,19 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
                      f"{memory.MASTERY_STREAK - state['streak']} more to master it.")
         return reply, detected, True, {}
 
+    if found.get("correct") and proactive:
+        decide("stay quiet: the page looks right")
     if found.get("correct"):
         # Correct but no concept named: we can't count it toward mastery,
         # so just say it's right and leave memory alone.
+        if not proactive:
+            decide("confirm: looks right (no concept named, memory unchanged)")
         return (SILENT, detected, False, quiet) if proactive else (LOOKS_RIGHT, detected, False, {})
 
     if not concept or not found.get("mistake"):
         # The model says the work is wrong but can't name the concept or the mistake:
         # say so plainly and leave memory alone (and on its own, stay quiet).
+        decide("stay quiet: unsure what's wrong" if proactive else "ask which step: the mistake is unclear")
         return (SILENT, detected, False, quiet) if proactive else (UNCLEAR_MISTAKE, detected, False, {})
 
     mistake = found["mistake"]
@@ -311,13 +345,19 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
         # Already raised in this session: on its own the tutor doesn't repeat itself; asked, it
         # answers again without counting the same mistake twice.
         if proactive:
+            decide("stay quiet: this mistake was already raised")
             return SILENT, detected, False, quiet
         kind = classify(found)
+        decide(f"correct the {kind} mistake again (already counted this session)")
         reply = _diagnosis(tools, kind, page, transcript, detected, student_id)
         return reply, detected, False, {"error_type": kind}
 
     before = memory.find(student_id, concept, mistake)  # seen before, so in an earlier session
     kind = "habit" if before else classify(found)
+    decide({"inattention": "point out a quick slip, keep the rhythm",
+            "method": "pause and re-explain the method",
+            "habit": "name the habit: same mistake as in an earlier session"}.get(kind, kind)
+           + (" (the tutor stepped in on its own)" if proactive else "") + "; saved to memory")
     reply = _diagnosis(tools, kind, page, transcript, detected, student_id, before)
     memory.record_mistake(student_id, concept, mistake)
     memory.log_mistake(student_id, concept, mistake, kind, session_id)
@@ -327,7 +367,10 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
 def _exercise(tools, student_id):
     weak = memory.weakest(student_id)
     if weak is None:
+        decide("no weak spot in memory yet: ask for a check first")
         return "No weak spots yet. Ask me to check your work first.", dict(NO_DETECTION), False
+    decide(f"new exercise on the weakest spot in memory: {weak['mistake_type']} "
+           f"({weak['concept']}, {weak['count']} time(s))")
     ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
     if not _has_exercise(ex):
         raise ValueError("empty exercise")  # handled as a tool error by handle_ask
@@ -384,6 +427,14 @@ def _tools(use_mocks: bool):
         return mocks
     from backend.tools import real  # imported only when needed: the SDK isn't required for mocks
     return real
+
+
+def _save_trace(trace, reply: str) -> None:
+    """Keep the turn's trace; a failure here must never cost the student their reply."""
+    try:
+        memory.save_trace(trace, reply)
+    except Exception:
+        log.warning("trace: could not save", exc_info=True)
 
 
 def _fallback(error: str) -> dict:

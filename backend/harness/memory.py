@@ -11,6 +11,7 @@ Also kept here (Harness only, not in contracts/memory.json):
 - hints: how many hints a student has had on one exercise (3 hints, then the solution).
 - courses: the teacher's course a student uploaded (POST /courses/upload).
 - settings: the rules a parent or teacher set for the tutor (contracts/settings.json).
+- traces: what the Harness did on each turn, tool by tool (contracts/trace.json, backend/harness/trace.py).
 """
 
 import json
@@ -44,7 +45,13 @@ CREATE TABLE IF NOT EXISTS courses (
     student_id TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, uploaded_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (
     student_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS traces (
+    student_id TEXT NOT NULL, session_id TEXT NOT NULL, at TEXT NOT NULL, route TEXT NOT NULL,
+    mode TEXT NOT NULL, decision TEXT NOT NULL, reply TEXT NOT NULL, total_ms INTEGER NOT NULL,
+    steps TEXT NOT NULL);
 """
+
+TRACES_KEPT = 100  # per student: the dashboard shows the latest few
 
 MAX_HINTS = 3  # hints on one exercise before the tutor gives the solution
 ERROR_TYPES = ("inattention", "method", "habit")
@@ -313,3 +320,23 @@ def save_settings(student_id: str, data: dict) -> dict:
         con.execute("INSERT OR REPLACE INTO settings VALUES (?, ?, ?)",
                     (student_id, json.dumps(settings), when))
     return dict(settings, updated_at=when)
+
+
+def save_trace(trace, reply: str) -> None:
+    """Keep one turn's trace (backend/harness/trace.py) and drop the oldest past TRACES_KEPT."""
+    with _db() as con:
+        con.execute("INSERT INTO traces VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (trace.student_id, trace.session_id, _now(), trace.route, trace.mode,
+                     trace.decision or "", reply or "", trace.total_ms(), json.dumps(trace.steps)))
+        con.execute("""DELETE FROM traces WHERE student_id = ? AND rowid NOT IN (
+                         SELECT rowid FROM traces WHERE student_id = ? ORDER BY rowid DESC LIMIT ?)""",
+                    (trace.student_id, trace.student_id, TRACES_KEPT))
+
+
+def get_traces(student_id: str, limit: int = 10) -> list:
+    """The latest turns first, as contracts/trace.json describes them."""
+    with _db() as con:
+        rows = con.execute("""SELECT session_id, at, route, mode, decision, reply, total_ms, steps
+                              FROM traces WHERE student_id = ? ORDER BY rowid DESC LIMIT ?""",
+                           (student_id, max(1, min(int(limit), 50)))).fetchall()
+    return [dict(r, steps=json.loads(r["steps"])) for r in rows]
