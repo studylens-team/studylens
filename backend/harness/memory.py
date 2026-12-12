@@ -192,6 +192,14 @@ def log_mistake(student_id: str, concept: str, mistake_type: str, error_type: st
                     (student_id, concept, mistake_type, error_type, session_id, when or _now()))
 
 
+def session_mistakes(student_id: str, session_id: str) -> list:
+    """[(concept, mistake_type)] logged in this session (for a reworded repeat, backend/harness/similar.py)."""
+    with _db() as con:
+        rows = con.execute("""SELECT DISTINCT concept, mistake_type FROM mistake_log
+                              WHERE student_id = ? AND session_id = ?""", (student_id, session_id)).fetchall()
+    return [(r["concept"], r["mistake_type"]) for r in rows]
+
+
 def seen_in_session(student_id: str, concept: str, mistake_type: str, session_id: str) -> bool:
     with _db() as con:
         row = con.execute(
