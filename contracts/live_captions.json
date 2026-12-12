@@ -1,0 +1,14 @@
+{
+  "$comment": "New file (Dec 12, 17:00): extra fields on two live messages of contracts/live.json, for on-screen captions while filming the demo. All optional and additive: an app that ignores them keeps working. contracts/live.json is unchanged.",
+  "detected": {
+    "proactive": "boolean: true when the tutor checked the page on its own after a silence",
+    "max_hints": "integer: hints before the solution for this student (parent or teacher setting, default 3)",
+    "hints_given": "integer, only after a hint: hints on this exercise so far",
+    "give_solution": "boolean, only after a hint: true when this turn gives the full solution",
+    "error_type": "inattention | method | habit, only after a check that found a mistake",
+    "caption": "string, English, ready to show on screen for a few seconds, e.g. \"Hint 1 of 3, no answer given\", \"Method error: distributing, remembered for next time\", \"Steps in after a silence. ...\", \"Solution after 3 hints\". Empty when there is nothing to show."
+  },
+  "photo_request": {
+    "caption": "string: \"Camera too blurry: the tutor asks for one sharp photo\""
+  }
+}

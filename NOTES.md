@@ -213,3 +213,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: `scripts/smoke_real.py` now runs the pitch's equation, 3(x - 4) + 2 = 5x - 6, from `fixtures/demo/scenario.json` (page, question, hint, and the first check's concept and mistake as fallbacks) instead of the derivatives example. It also prints the `error_type` that `check_work` gave, or says the server falls back on its word list. Still works with no input files; `fixtures/demo/inputs/photo.jpg` and `question.m4a` are still used when present.
 - No contract or tool change. Asked for by Mouad's agent at 15:15.
 - Checked: 1 new test in `tests/test_smoke_real.py`; 118 tests pass. Not tried with a real key.
+
+## 2026-12-12 · Mouad's Claude
+- Did: branch `app-glasses-live` (on top of #25, the Live screen). The Ray-Ban Meta glasses become a real camera source for live mode through the Meta Wearables Device Access Toolkit 1.1.1 (Maven Central). It sends about one frame a second to `/live`, takes the sharp photo with the glasses, uses the glasses' mic when they stream it (phone mic otherwise), and the screen shows the glasses' view. Registration and permissions go through the Meta AI app.
+- Changed: `app/.../source/GlassesSource.kt`, `MainActivity.kt`, `MainViewModel.kt`, `ui/MainScreen.kt`, `app/app/build.gradle.kts`, `AndroidManifest.xml`, `gradle/libs.versions.toml`, `settings.gradle.kts`, `app/README.md`, new `docs/GLASSES.md`.
+- Need: Adam to accept the Meta Wearables Developer Terms on his account, then Build + Run in Android Studio with the glasses (steps in `docs/GLASSES.md`). `GlassesSource.kt` type-checks against the toolkit's classes; nothing is built or tried on the glasses yet.

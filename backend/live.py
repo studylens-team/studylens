@@ -84,6 +84,7 @@ PHOTO_NOTE = ("The student sent the clear photo of their page you asked for (the
               "on from where you were: answer their last question from this photo, calling a tool as usual.")
 PHOTO_UNASKED_NOTE = ("The student sent a clear photo of their page (the latest image). Check it with "
                       "check_work and tell them briefly what you see.")
+PHOTO_CAPTION = "Camera too blurry: the tutor asks for one sharp photo"
 PHOTO_KEEP_S = 45.0  # how long the tools read the photo instead of the live frames
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
 PROACTIVE_NOTE = ("You noticed this on the student's page yourself (error_type: {error_type}). "
@@ -113,6 +114,57 @@ TOOLS = [
 TOOL_MODES = {"check_work": "check", "give_hint": "hint", "new_exercise": "exercise"}
 
 
+ERROR_LABELS = {"inattention": "Inattention slip", "method": "Method error",
+                "habit": "Same trap as before (habit)"}
+
+
+def caption(tool: str, result: dict, proactive: bool = False, settings: dict = None) -> str:
+    """One short English line that shows the tutor's rules on screen (contracts/live_captions.json),
+    for the demo video: "Hint 1 of 3, no answer given", "Method error: distributing", "Steps in
+    after a silence: ...". "" when there is nothing to show."""
+    settings = settings or memory.DEFAULT_SETTINGS
+    limit = settings.get("max_hints", memory.MAX_HINTS)
+    detected = result.get("detected") or {}
+    concept = (detected.get("concept") or "").strip()
+    if tool == "new_exercise":
+        text = "New exercise on the weakest topic"
+    elif result.get("give_solution"):
+        text = f"Solution after {limit} hints"
+    elif "hints_given" in result:
+        n = result["hints_given"]
+        if settings.get("allow_solution", True):
+            text = f"Hint {n} of {limit}, no answer given"
+        else:
+            text = f"Hint {n}, no answer given (solution off by parent setting)"
+    elif result.get("error_type") in ERROR_LABELS:
+        text = ERROR_LABELS[result["error_type"]] + (f": {concept}" if concept else "")
+        if result.get("memory_updated"):
+            text += ", remembered for next time"
+    elif detected.get("mistake"):
+        text = "Mistake found" + (f": {concept}" if concept else "")
+    elif tool == "check_work":
+        text = "No mistake on this step"
+    else:
+        text = ""
+    if proactive and text:
+        text = "Steps in after a silence. " + text
+    return text
+
+
+def detected_message(tool: str, result: dict, proactive: bool = False, settings: dict = None) -> dict:
+    """The `detected` message for the app, with the extra fields of contracts/live_captions.json
+    (all optional, so an app that ignores them still works)."""
+    settings = settings or memory.DEFAULT_SETTINGS
+    msg = {"type": "detected", "tool": tool, "detected": result["detected"],
+           "memory_updated": result["memory_updated"], "proactive": bool(proactive),
+           "max_hints": settings.get("max_hints", memory.MAX_HINTS),
+           "caption": caption(tool, result, proactive, settings)}
+    for key in ("error_type", "hints_given", "give_solution"):
+        if key in result:
+            msg[key] = result[key]
+    return msg
+
+
 def realtime_settings() -> dict:
     """Model and voice from .env, with defaults when unset or blank (same rule as the tools)."""
     return {
@@ -122,21 +174,55 @@ def realtime_settings() -> dict:
     }
 
 
-def instructions(course: str = None) -> str:
-    """The tutor's rules, plus the teacher's course when the student uploaded one."""
+FAMILY_RULES_HEAD = ("Rules set by the student's parent or teacher. Where they differ from the rules "
+                     "above, follow these:")
+
+
+def family_rules(settings: dict = None) -> str:
+    """The parent or teacher settings (contracts/settings.json) as tutor rules, or "" when they
+    are all the defaults."""
+    s = settings or {}
+    lines = []
+    hints = s.get("max_hints", memory.MAX_HINTS)
+    allow = s.get("allow_solution", True)
+    if not allow:
+        lines.append("- Never give the final answer or the full solution, even after many hints. "
+                     "Keep giving hints, one step at a time. If they insist, say kindly that their "
+                     "parent or teacher asked you to help them find it themselves.")
+    elif hints != memory.MAX_HINTS:
+        lines.append(f"- The full solution comes after {hints} hints on one exercise, not three: "
+                     f"give_solution true in a tool result means they have had {hints}.")
+    subjects = [x for x in (s.get("subjects") or []) if x]
+    if subjects:
+        lines.append("- Only help with these subjects: " + ", ".join(subjects) + ". If the student "
+                     "asks about another subject, say kindly, in one sentence, that their parent or "
+                     "teacher set you up for " + ", ".join(subjects) + " only.")
+    language = (s.get("language") or "").strip()
+    if language:
+        lines.append(f"- Always speak {language}, whatever language the student speaks.")
+    return FAMILY_RULES_HEAD + "\n" + "\n".join(lines) if lines else ""
+
+
+def instructions(course: str = None, settings: dict = None) -> str:
+    """The tutor's rules, plus the parent or teacher settings when they differ from the defaults,
+    plus the teacher's course when the student uploaded one."""
+    parts = [LIVE_RULES]
+    family = family_rules(settings)
+    if family:
+        parts.append(family)
     course = (course or "").strip()
-    if not course:
-        return LIVE_RULES
-    return LIVE_RULES + "\n\n" + COURSE_RULES.format(course=course[:COURSE_MAX_CHARS])
+    if course:
+        parts.append(COURSE_RULES.format(course=course[:COURSE_MAX_CHARS]))
+    return "\n\n".join(parts)
 
 
-def session_config(voice: str, transcribe_model: str, course: str = None) -> dict:
+def session_config(voice: str, transcribe_model: str, course: str = None, settings: dict = None) -> dict:
     """The Realtime session: audio in and out at 24 kHz, server voice detection that does not
     answer by itself (we add the frame first), talking over the tutor interrupts it."""
     return {
         "type": "realtime",
         "output_modalities": ["audio"],
-        "instructions": instructions(course),
+        "instructions": instructions(course, settings),
         "audio": {
             "input": {
                 "format": {"type": "audio/pcm", "rate": SAMPLE_RATE},
@@ -209,7 +295,8 @@ class LiveSession:
         if proactive and self.photo_requested:
             return False
         self.photo_requested = True
-        await self.send({"type": "photo_request", "reason": "unreadable_page", "text": ASK_PHOTO})
+        await self.send({"type": "photo_request", "reason": "unreadable_page", "text": ASK_PHOTO,
+                         "caption": PHOTO_CAPTION})
         return True
 
     def on_frame(self, msg: dict) -> None:
@@ -235,8 +322,8 @@ class LiveSession:
             result["speak"] = await self.request_photo(proactive)
             return result
         if not proactive or result.get("speak"):
-            await self.send({"type": "detected", "tool": name, "detected": result["detected"],
-                             "memory_updated": result["memory_updated"]})
+            await self.send(detected_message(name, result, proactive,
+                                             memory.get_settings(self.student_id)))
         return result
 
 
@@ -371,7 +458,8 @@ class RealtimeLive(LiveSession):
         course = memory.latest_course(self.student_id)
         await self.conn.send({"type": "session.update",
                               "session": session_config(settings["voice"], settings["transcribe"],
-                                                        course["text"] if course else None)})
+                                                        course["text"] if course else None,
+                                                        memory.get_settings(self.student_id))})
         await self.send({"type": "ready", "mocks": False, "sample_rate": SAMPLE_RATE})
 
     async def on_message(self, msg: dict) -> None:

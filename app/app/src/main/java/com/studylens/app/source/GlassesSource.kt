@@ -1,20 +1,259 @@
 package com.studylens.app.source
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageFormat
+import android.graphics.Rect
+import android.graphics.YuvImage
+import android.util.Log
 import androidx.camera.view.PreviewView
 import androidx.lifecycle.LifecycleOwner
+import com.meta.wearable.dat.camera.Camera
+import com.meta.wearable.dat.camera.addCamera
+import com.meta.wearable.dat.camera.types.AudioCodec
+import com.meta.wearable.dat.camera.types.AudioSampleRate
+import com.meta.wearable.dat.camera.types.PhotoData
+import com.meta.wearable.dat.camera.types.StreamConfiguration
+import com.meta.wearable.dat.camera.types.VideoFrame
+import com.meta.wearable.dat.camera.types.VideoQuality
+import com.meta.wearable.dat.core.Wearables
+import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
+import com.meta.wearable.dat.core.session.DeviceSession
+import com.meta.wearable.dat.core.session.DeviceSessionState
+import com.meta.wearable.dat.core.types.Permission
+import com.meta.wearable.dat.core.types.PermissionStatus
+import com.meta.wearable.dat.core.types.RegistrationState
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Ray-Ban Meta glasses, not wired in yet.
+ * Ray-Ban Meta glasses through the Meta Wearables Device Access Toolkit (mwdat 1.1.1).
  *
- * To add them: accept the Meta Wearables Developer Terms (Adam or Mouad), add the mwdat
- * repository and a GitHub token to local.properties, add mwdat-core and mwdat-camera, then
- * fill in start/stop/grabJpeg here with the glasses' photo capture. Nothing else changes.
+ * NOT BUILT OR TRIED YET: written without the Android SDK, against the toolkit's published classes.
+ * The app must be registered in the Meta AI app and have the glasses' camera permission first
+ * ([prepareGlasses], called when the student taps "Glasses"; see docs/GLASSES.md).
+ *
+ * - Live frames: the glasses stream video (720 x 1280, 7 fps); [grabJpeg] turns the latest frame
+ *   into a JPEG, so live mode keeps sending about one a second, exactly as with the phone.
+ * - Sharp photo: [grabJpeg] at [FrameSource.PHOTO_SIDE] asks the glasses for a real photo
+ *   (capturePhoto), and falls back to the latest frame.
+ * - Microphone: the same stream can carry the glasses' mic (PCM 48 kHz mono). [audioSink] gets it
+ *   down-sampled to the 24 kHz the server wants. When the glasses send no audio, MainViewModel
+ *   uses the phone's mic instead (headphones advised).
  */
 class GlassesSource : FrameSource {
   override val label = "Glasses"
-  override val available = false
+  override val available = true
 
-  override fun start(owner: LifecycleOwner, preview: PreviewView) = Unit
-  override fun stop() = Unit
-  override suspend fun grabJpeg(maxSide: Int, quality: Int): ByteArray = error("Glasses aren't connected in this build")
+  // A failure inside one flow (a missing audio track, a bad frame) is logged, never a crash.
+  private val scope = CoroutineScope(
+    SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> Log.w(TAG, "glasses: $e") },
+  )
+  private var session: DeviceSession? = null
+  private var camera: Camera? = null
+  @Volatile private var latest: VideoFrame? = null
+  @Volatile private var lastAudioAt = 0L
+
+  /** Live mode sets this to receive the glasses' mic (PCM 16-bit, 24 kHz, mono); null drops it. */
+  @Volatile var audioSink: ((ByteArray) -> Unit)? = null
+
+  private val _status = MutableStateFlow("Glasses: not connected")
+  /** Short text for the screen: connecting, streaming, or what went wrong. */
+  val status: StateFlow<String> = _status
+
+  private val _preview = MutableStateFlow<Bitmap?>(null)
+  /** What the glasses see, about twice a second, shown on the phone instead of its own camera. */
+  val preview: StateFlow<Bitmap?> = _preview
+
+  /** True while the glasses' mic sent audio in the last 2 seconds. */
+  val hasAudio: Boolean get() = System.currentTimeMillis() - lastAudioAt < 2000
+
+  override fun start(owner: LifecycleOwner, preview: PreviewView) {
+    if (session != null) return
+    _status.value = "Glasses: connecting…"
+    val created = Wearables.createSession(AutoDeviceSelector()).getOrNull()
+    if (created == null) {
+      _status.value = "Glasses: none found. Check they are on and connected in the Meta AI app."
+      return
+    }
+    session = created
+    scope.launch { created.errors.collect { Log.w(TAG, "session error: $it") } }
+    scope.launch {
+      created.state.collect { state ->
+        Log.i(TAG, "session state: $state")
+        if (state == DeviceSessionState.STARTED && camera == null) openCamera(created)
+        if (state == DeviceSessionState.STOPPED) _status.value = "Glasses: disconnected"
+      }
+    }
+    created.start()  // returns at once and connects in the background
+  }
+
+  private fun openCamera(session: DeviceSession) {
+    // Ask for the mic too; if the glasses refuse that configuration, stream video only.
+    val withMic = StreamConfiguration(
+      audioCodec = AudioCodec.PCM(AudioSampleRate.RATE_48000, 1),
+      videoQuality = VideoQuality.HIGH,
+      frameRate = FRAME_RATE,
+    )
+    val cam = session.addCamera(withMic).getOrNull()
+      ?: session.addCamera(StreamConfiguration(videoQuality = VideoQuality.HIGH, frameRate = FRAME_RATE)).getOrNull()
+    if (cam == null) {
+      _status.value = "Glasses: camera refused. Check the camera permission in the Meta AI app."
+      return
+    }
+    camera = cam
+    val stream = cam.stream
+    scope.launch { stream.errorStream.collect { Log.w(TAG, "stream error: $it") } }
+    scope.launch {
+      var lastPreview = 0L
+      stream.videoStream.collect { frame ->
+        if (frame.isCompressed || frame.isCodecConfig) return@collect
+        latest = frame
+        val now = System.currentTimeMillis()
+        if (now - lastPreview > 500) {
+          lastPreview = now
+          runCatching { _preview.value = frameToBitmap(frame, PREVIEW_SIDE) }
+        }
+      }
+    }
+    scope.launch {
+      stream.audioStream.collect { frame ->
+        lastAudioAt = System.currentTimeMillis()
+        audioSink?.invoke(downsample48to24(frame.buffer))
+      }
+    }
+    scope.launch { stream.state.collect { _status.value = "Glasses: ${it.name.lowercase()}" } }
+    stream.start().onFailure { error, _ ->
+      _status.value = "Glasses: the video didn't start (${error.description})."
+    }
+  }
+
+  override fun stop() {
+    scope.coroutineContext.cancelChildren()
+    camera?.stop()
+    camera = null
+    session?.stop()  // a stopped session can't restart: start() makes a new one
+    session = null
+    latest = null
+    _preview.value = null
+    _status.value = "Glasses: not connected"
+  }
+
+  override suspend fun grabJpeg(maxSide: Int, quality: Int): ByteArray {
+    if (maxSide >= FrameSource.PHOTO_SIDE) capturePhoto(maxSide, quality)?.let { return it }
+    val frame = latest ?: withTimeoutOrNull(3000) {
+      while (latest == null) delay(100)
+      latest
+    } ?: error("The glasses aren't streaming yet")
+    return withContext(Dispatchers.Default) { toJpeg(frameToBitmap(frame, maxSide), quality) }
+  }
+
+  /** A real photo from the glasses' camera, sharper than a video frame. Null if it fails. */
+  private suspend fun capturePhoto(maxSide: Int, quality: Int): ByteArray? {
+    val stream = camera?.stream ?: return null
+    val photo = withTimeoutOrNull(8000) { stream.capturePhoto() }?.getOrNull() ?: return null
+    return withContext(Dispatchers.Default) {
+      val bitmap = when (photo) {
+        is PhotoData.Bitmap -> photo.bitmap
+        is PhotoData.HEIC -> {
+          val data = photo.data.duplicate()
+          val bytes = ByteArray(data.remaining()).also { data.get(it) }
+          BitmapFactory.decodeByteArray(bytes, 0, bytes.size)  // Android reads HEIC since API 28
+        }
+      } ?: return@withContext null
+      toJpeg(scaleDown(bitmap, maxSide), quality)
+    }
+  }
+
+  companion object {
+    private const val TAG = "StudyLensGlasses"
+    private const val FRAME_RATE = 7  // allowed: 2, 7, 15, 24, 30; live mode keeps about one a second
+    private const val PREVIEW_SIDE = 640
+
+    /** The toolkit decodes video to I420 (YUV 4:2:0 planar): to NV21, JPEG, then a Bitmap. */
+    fun frameToBitmap(frame: VideoFrame, maxSide: Int): Bitmap {
+      val w = frame.width
+      val h = frame.height
+      val ySize = w * h
+      val cSize = ySize / 4
+      val src = frame.buffer.duplicate()
+      require(src.remaining() >= ySize + 2 * cSize) { "Short video frame" }
+      val i420 = ByteArray(ySize + 2 * cSize).also { src.get(it) }
+      val nv21 = ByteArray(ySize + 2 * cSize)
+      System.arraycopy(i420, 0, nv21, 0, ySize)
+      for (i in 0 until cSize) {
+        nv21[ySize + 2 * i] = i420[ySize + cSize + i]  // V
+        nv21[ySize + 2 * i + 1] = i420[ySize + i]  // U
+      }
+      val jpeg = ByteArrayOutputStream().use { out ->
+        YuvImage(nv21, ImageFormat.NV21, w, h, null).compressToJpeg(Rect(0, 0, w, h), 95, out)
+        out.toByteArray()
+      }
+      return scaleDown(BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size), maxSide)
+    }
+
+    fun scaleDown(bitmap: Bitmap, maxSide: Int): Bitmap {
+      val scale = maxSide.toFloat() / maxOf(bitmap.width, bitmap.height)
+      if (scale >= 1f) return bitmap
+      return Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
+    }
+
+    fun toJpeg(bitmap: Bitmap, quality: Int): ByteArray = ByteArrayOutputStream().use { out ->
+      bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+      out.toByteArray()
+    }
+
+    /** 16-bit PCM, 48 kHz mono to 24 kHz: the mean of each pair of samples. */
+    fun downsample48to24(buffer: ByteBuffer): ByteArray {
+      val src = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+      val pairs = src.remaining() / 4
+      val out = ByteBuffer.allocate(pairs * 2).order(ByteOrder.LITTLE_ENDIAN)
+      repeat(pairs) {
+        val a = src.short.toInt()
+        val b = src.short.toInt()
+        out.putShort(((a + b) / 2).toShort())
+      }
+      return out.array()
+    }
+  }
 }
+
+/** Glasses steps that need the Activity: registration with the Meta AI app and permissions. */
+interface GlassesHost {
+  /** Opens the Meta AI app so the student approves StudyLens once. */
+  fun startRegistration()
+
+  /** Asks for a glasses permission through the Meta AI app; true when granted. */
+  suspend fun requestPermission(permission: Permission): Boolean
+}
+
+/** Registration and camera permission before the glasses can stream. Null when ready, else what to do. */
+suspend fun prepareGlasses(host: GlassesHost): String? {
+  if (Wearables.registrationState.value != RegistrationState.REGISTERED) {
+    host.startRegistration()
+    withTimeoutOrNull(60_000) { Wearables.registrationState.first { it == RegistrationState.REGISTERED } }
+      ?: return "Approve StudyLens in the Meta AI app, then tap Glasses again."
+  }
+  if (!granted(Permission.CAMERA) && !host.requestPermission(Permission.CAMERA)) {
+    return "StudyLens needs the glasses' camera. Allow it in the Meta AI app, then tap Glasses again."
+  }
+  // The mic is optional: without it the phone's mic is used.
+  if (!granted(Permission.MICROPHONE)) runCatching { host.requestPermission(Permission.MICROPHONE) }
+  return null
+}
+
+private suspend fun granted(permission: Permission): Boolean =
+  Wearables.checkPermissionStatus(permission).getOrNull() == PermissionStatus.Granted

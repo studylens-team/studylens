@@ -20,6 +20,8 @@ interface LiveListener {
   fun onReplyText(text: String)
   /** The tutor can't read the page from the live frames: ask the student for a sharp photo. */
   fun onPhotoRequest(text: String)
+  /** A short line to show on screen for a few seconds (contracts/live_captions.json), e.g. "Hint 1 of 3". */
+  fun onCaption(text: String) {}
   fun onError(message: String)
   fun onClosed()
 }
@@ -82,11 +84,15 @@ class LiveClient(baseUrl: String, studentId: String, sessionId: String, private 
       "detected" -> {
         val d = msg.optJSONObject("detected") ?: JSONObject()
         listener.onDetected(d.nullable("concept"), d.nullable("mistake"), d.nullable("step"))
+        msg.optString("caption").takeIf { it.isNotBlank() }?.let(listener::onCaption)
       }
       "audio" -> runCatching { Base64.decode(msg.optString("data"), Base64.DEFAULT) }
         .getOrNull()?.let(listener::onAudio)
       "reply_text" -> listener.onReplyText(msg.optString("text"))
-      "photo_request" -> listener.onPhotoRequest(msg.optString("text"))
+      "photo_request" -> {
+        listener.onPhotoRequest(msg.optString("text"))
+        msg.optString("caption").takeIf { it.isNotBlank() }?.let(listener::onCaption)
+      }
       "error" -> listener.onError(msg.optString("message", "Live error."))
     }
   }

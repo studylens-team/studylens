@@ -1,11 +1,17 @@
 // StudyLens dashboard: shows a student's weak spots from GET /student/{id}/memory.
 // Open index.html?api=http://LAPTOP_IP:8000&student=s1
+// Served by the backend at /dashboard/, it calls that same server (no ?api= needed).
 // Without ?api, or if the backend can't be reached, it shows sample-memory.json.
+// Also shows the error grid (GET /student/{id}/errors) and the rules parents and teachers set
+// (GET /settings/{id}, changed on the /settings page).
 (function () {
   "use strict";
 
   var params = new URLSearchParams(location.search);
   var api = (params.get("api") || "").replace(/\/+$/, "");
+  if (!api && /^https?:$/.test(location.protocol) && location.pathname.indexOf("/dashboard") === 0) {
+    api = location.origin; // served by the backend itself
+  }
   var student = params.get("student") || "s1";
   var REFRESH_MS = 5000;
 
@@ -104,6 +110,55 @@
       .catch(function () { return loadSample("backend not reachable"); });
   }
 
-  load();
-  setInterval(load, REFRESH_MS); // live refresh during the demo
+  var ERROR_NAMES = { inattention: "inattention slips", method: "method errors", habit: "habits (same trap again)" };
+
+  function renderErrors(data) {
+    var box = document.getElementById("errors");
+    box.replaceChildren();
+    var totals = (data && data.totals) || {};
+    var any = Object.keys(totals).some(function (k) { return totals[k] > 0; });
+    box.hidden = !any;
+    if (!any) return;
+    box.appendChild(el("h2", null, "How they make mistakes"));
+    var grid = el("div", "grid3");
+    ["inattention", "method", "habit"].forEach(function (k) {
+      var s = el("div", "stat");
+      s.appendChild(el("b", null, String(totals[k] || 0)));
+      s.appendChild(el("span", null, ERROR_NAMES[k]));
+      grid.appendChild(s);
+    });
+    box.appendChild(grid);
+  }
+
+  function renderRules(s) {
+    var box = document.getElementById("rules");
+    box.replaceChildren();
+    box.hidden = !s;
+    if (!s) return;
+    box.appendChild(el("h2", null, "Tutor rules set by parents and teachers"));
+    var ul = el("ul");
+    ul.appendChild(el("li", null, s.allow_solution ? "Full solution after " + s.max_hints + " hints"
+                                                   : "Hints only, never the full solution"));
+    ul.appendChild(el("li", null, "Subjects: " + ((s.subjects && s.subjects.length) ? s.subjects.join(", ") : "all")));
+    ul.appendChild(el("li", null, "Language: " + (s.language || "the student's own")));
+    box.appendChild(ul);
+    var a = el("a", null, "Change the rules");
+    a.href = api + "/settings";
+    box.appendChild(a);
+  }
+
+  function loadExtras() {
+    if (!api) { renderErrors(null); renderRules(null); return; }
+    var id = encodeURIComponent(student);
+    fetch(api + "/student/" + id + "/errors", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(renderErrors).catch(function () { renderErrors(null); });
+    fetch(api + "/settings/" + id, { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(renderRules).catch(function () { renderRules(null); });
+  }
+
+  function refresh() { load(); loadExtras(); }
+  refresh();
+  setInterval(refresh, REFRESH_MS); // live refresh during the demo
 })();

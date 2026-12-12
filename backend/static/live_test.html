@@ -30,6 +30,11 @@
   .info { opacity: .65; font-size: .85rem; }
   .warn { color: var(--warn); font-weight: 600; }
   .err { color: #c0392b; }
+  .stage { position: relative; }
+  /* On-screen caption for filming the demo: the tutor's rule at work (contracts/live_captions.json). */
+  #caption { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 92%;
+             background: rgba(0,0,0,.72); color: #fff; padding: 8px 14px; border-radius: 8px;
+             font-size: 1.05rem; font-weight: 600; text-align: center; }
 </style>
 </head>
 <body>
@@ -39,7 +44,10 @@ Sur l'ordinateur, ouvre cette page en <code>http://localhost:8000/live/test</cod
 
 <div class="grid">
   <div>
-    <video id="video" autoplay playsinline muted></video>
+    <div class="stage">
+      <video id="video" autoplay playsinline muted></video>
+      <div id="caption" hidden></div>
+    </div>
     <div class="row">
       <button id="start" class="primary">Démarrer</button>
       <button id="stop" disabled>Arrêter</button>
@@ -179,6 +187,16 @@ function say(text) {
   speechSynthesis.speak(u);
 }
 
+let captionTimer = null;
+function showCaption(text) {
+  if (!text) return;
+  const box = $("caption");
+  box.textContent = text;
+  box.hidden = false;
+  clearTimeout(captionTimer);
+  captionTimer = setTimeout(() => { box.hidden = true; }, 6000);
+}
+
 function onMessage(msg) {
   switch (msg.type) {
     case "ready":
@@ -193,6 +211,7 @@ function onMessage(msg) {
       const d = msg.detected || {};
       const parts = [msg.tool, d.concept, d.step && "étape " + d.step, d.mistake].filter(Boolean);
       log("Détecté : " + parts.join(" · ") + (msg.memory_updated ? " (mémoire mise à jour)" : ""));
+      showCaption(msg.caption);
       break;
     }
     case "audio": playPcm(msg.data); break;
@@ -200,6 +219,7 @@ function onMessage(msg) {
     case "reply_done": status(mocks ? "En direct · mode démo" : "En direct"); break;
     case "photo_request":
       $("photo").classList.add("ask");
+      showCaption(msg.caption);
       log("Le tuteur ne lit pas bien la feuille : envoie une photo nette.", "warn");
       break;
     case "error": log("Erreur (" + msg.error + ") : " + (msg.message || ""), "err"); break;
