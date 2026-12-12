@@ -441,13 +441,36 @@ def _exercise(tools, student_id):
         return t("no_weak"), dict(NO_DETECTION), False
     decide(f"new exercise on the weakest spot in memory: {weak['mistake_type']} "
            f"({weak['concept']}, {weak['count']} time(s))")
-    ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+    ex = _exercise_for(tools, student_id, weak)
     if not _has_exercise(ex):
         raise ValueError("empty exercise")  # handled as a tool error by handle_ask
     memory.save_expected_answer(student_id, ex.get("expected_answer"))  # stays on the server
     reply = t("practise", mistake=weak["mistake_type"], exercise=ex["exercise"])
     detected = {"concept": weak["concept"], "mistake": weak["mistake_type"], "step": None}
     return reply, detected, False
+
+
+def _exercise_for(tools, student_id, weak):
+    """new_exercise on the weakest spot, with the passages of the student's course that fit it and
+    the tutor's language (backend/harness/wording.py). The tool echoes the concept it was given,
+    so concept and target_mistake are set back to the plain values from memory."""
+    concept = weak["concept"]
+    saved = memory.latest_course(student_id)
+    if saved:
+        start = time.monotonic()
+        found = course.find(saved["text"], f'{weak["concept"]} {weak["mistake_type"]}')
+        trace = tracing.CURRENT.get()
+        if trace is not None:
+            title = saved["title"]
+            summary = (f'{len(found)} passage(s) from "{title}" for the exercise: '
+                       f'"{tracing._short(found[0])}"' if found
+                       else f'nothing in "{title}" fits this exercise')
+            trace.add("course", int((time.monotonic() - start) * 1000), True, summary)
+        concept = course.for_exercise(concept, found, saved["title"])
+    ex = tools.new_exercise(wording.for_tools(concept), weak["mistake_type"])
+    if isinstance(ex, dict):
+        ex = dict(ex, concept=weak["concept"], target_mistake=weak["mistake_type"])
+    return ex
 
 
 def new_exercise(student_id: str, use_mocks: bool = True) -> dict:
@@ -474,7 +497,7 @@ def _new_exercise(student_id: str, use_mocks: bool = True) -> dict:
                 "reply_audio_url": None}
     try:
         tools = _tools(use_mocks)
-        ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+        ex = _exercise_for(tools, student_id, weak)
     except Exception:  # a failing tool gets the same fallback as an empty exercise, never a 500
         ex = None
     if not _has_exercise(ex):

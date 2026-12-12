@@ -70,12 +70,44 @@ class AskUsesTheCourseTest(TempDb):
         step = next(s for s in memory.get_traces("s1")[0]["steps"] if s["tool"] == "course")
         self.assertIn("Cours de Mme Alami", step["summary"])
 
-    def test_exercise_mode_does_not_look_up_the_course(self):
+    def test_exercise_mode_writes_the_exercise_from_the_course(self):
         self.upload()
         self.ask("check")
-        self.ask("exercise")
-        steps = [s["tool"] for s in memory.get_traces("s1")[0]["steps"]]
-        self.assertNotIn("course", steps)
+        with mock.patch.object(mocks, "new_exercise", wraps=mocks.new_exercise) as ex:
+            body = self.ask("exercise")
+        concept = ex.call_args.args[0]
+        self.assertIn("Cours de Mme Alami", concept)
+        self.assertIn("Dérivées", concept)
+        self.assertNotIn("Never give the answer", concept)  # the exercise needs its expected answer
+        self.assertNotIn("Context", body["reply_text"])
+        step = next(s for s in memory.get_traces("s1")[0]["steps"] if s["tool"] == "course")
+        self.assertIn("for the exercise", step["summary"])
+
+    def test_exercises_route_uses_the_course_and_keeps_plain_fields(self):
+        self.upload()
+        self.ask("check")
+        with mock.patch.object(mocks, "new_exercise", wraps=mocks.new_exercise) as ex:
+            r = self.client.post("/exercises", json={"student_id": "s1"})
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertIn("Cours de Mme Alami", ex.call_args.args[0])
+        weak = memory.weakest("s1")
+        self.assertEqual(body["concept"], weak["concept"])  # not the long text the tool got
+        self.assertEqual(body["target_mistake"], weak["mistake_type"])
+        self.assertNotIn("expected_answer", body)
+
+    def test_exercise_without_a_course_gets_the_plain_concept(self):
+        self.ask("check")
+        with mock.patch.object(mocks, "new_exercise", wraps=mocks.new_exercise) as ex:
+            self.ask("exercise")
+        self.assertEqual(ex.call_args.args[0], memory.weakest("s1")["concept"])
+
+    def test_french_exercise_tells_the_tool_to_write_in_french(self):
+        self.ask("check")
+        with mock.patch.dict(memory.DEFAULT_SETTINGS, {"language": "French"}), \
+                mock.patch.object(mocks, "new_exercise", wraps=mocks.new_exercise) as ex:
+            self.ask("exercise")
+        self.assertIn("French", ex.call_args.args[0])
 
     def test_live_turn_uses_the_course_too(self):
         self.upload()

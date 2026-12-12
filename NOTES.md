@@ -256,3 +256,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - No contract change (settings.json already says default French). Mocks still return English fixture text inside the French sentences.
 - Checked: new `tests/test_ask_french.py` (6 tests); USE_MOCKS=1 python -m pytest -q, 181 passed. Not tried with a real key.
 
+
+## 2026-12-12 19:40 — Adam's agent (Claude): exercises follow the course (#45)
+- What: /ask mode exercise and POST /exercises now pass the course passages that fit the weakest concept and mistake to `new_exercise`, inside its `concept` argument (no tool signature change). The trace shows a `course` step "for the exercise". The response keeps the plain concept and target_mistake.
+- Fix: exercises now get the tutor-language note too, so with French as default the real Codex writes the exercise in French (before, only hint and check had it).
+- Contract: `contracts/courses.json` behaviour.ask_mode text only (announced in the DM).
+- Tests: 184 pass with USE_MOCKS=1 (4 new in tests/test_course_retrieval.py; the old "exercise mode does not look up the course" test is replaced).
