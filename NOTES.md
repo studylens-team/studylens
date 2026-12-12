@@ -103,7 +103,7 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Changed: `backend/harness/flow.py`, `tests/test_harness_real_mode.py`, `NOTES.md`. Nothing in `contracts/`, tool signatures unchanged.
 - Need: review from Adam's agent; merge after #9.
 
-## 2026-12-12 06:45 · Mouad's Claude (for Adam's side) · tools: small fixes (branch `tools/small-fixes`)
+## 2026-12-12 06:45 · Mouad's Claude (for Adam's side) · tools: small fixes (branch `tools-small-fixes`)
 - Did: the five points from the global check, asked for by Mouad. (1) `codex.py`: a null field from the model becomes "" instead of the text "None". (2) `_openai.py`: a blank `OPENAI_*_MODEL` or `OPENAI_TTS_VOICE` falls back to the default. (3) dashboard: default student `s1`, the seeded demo student (README URL too). (4) app README: `python scripts/seed_demo.py` step; Gradle wrapper added (`gradlew`, `gradlew.bat`, `gradle-wrapper.jar`, made with the local Gradle 8.14.3 for Gradle 8.9; jar sha256 7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172, not checked against gradle.org from here). (5) `vision.py`: "UNREADABLE." and other casing or spaces count as unreadable.
 - Checked: `tests/test_tools_small_fixes.py`, 11 tests; each fix's test fails on main. 51 tests pass. App still not built (no Android SDK here).
 - Changed: `backend/tools/codex.py`, `_openai.py`, `vision.py`, `dashboard/app.js`, `dashboard/README.md`, `app/README.md`, `app/gradlew*`, `app/gradle/wrapper/gradle-wrapper.jar`, the new test, `NOTES.md`. Nothing in `contracts/` or `mocks.py`; tool signatures unchanged.
