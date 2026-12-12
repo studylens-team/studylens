@@ -223,7 +223,7 @@ class RealtimeTest(TempDb):
             asyncio.run(scenario())
         self.assertEqual(turn.call_count, 2)
         self.assertEqual([m["type"] for m in self.to_app].count("photo_request"), 1)
-        self.assertEqual(self.system_notes(), [live.PHOTO_ASK_NOTE.format(lang="in French")])
+        self.assertEqual(self.system_notes(), [live.PHOTO_ASK_NOTE.format(lang=live.speak_in(memory.DEFAULT_SETTINGS))])
 
     def test_events_match_the_realtime_api(self):
         from pydantic import TypeAdapter

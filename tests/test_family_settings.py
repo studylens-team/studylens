@@ -51,7 +51,7 @@ class TempDb(unittest.TestCase):
 class StoreTest(TempDb):
     def test_defaults_then_partial_changes_keep_the_rest(self):
         s = self.client.get("/settings/s1").json()
-        self.assertEqual((s["max_hints"], s["allow_solution"], s["subjects"], s["language"]), (3, True, [], "French"))  # French by default (Adam, Dec 12 18:18)
+        self.assertEqual((s["max_hints"], s["allow_solution"], s["subjects"], s["language"]), (3, True, [], memory.DEFAULT_LANGUAGE))  # English in tests, French shipped (see below)
         self.assertFalse(s["pin_required"])
         r = self.client.post("/settings/s1", json={"max_hints": 5, "subjects": "maths, Maths , physique"})
         self.assertEqual(r.status_code, 200)
@@ -105,8 +105,14 @@ class HarnessTest(TempDb):
 
 
 class LiveRulesTest(TempDb):
+    def test_shipped_default_is_french(self):
+        self.assertEqual(memory.default_language({}), "French")
+        self.assertEqual(memory.default_language({"TUTOR_LANGUAGE": " "}), "French")
+        self.assertEqual(memory.default_language({"TUTOR_LANGUAGE": "Arabic"}), "Arabic")
+
     def test_defaults_add_only_french(self):
-        rules = live.instructions(None, memory.get_settings("s1"))
+        with mock.patch.dict(memory.DEFAULT_SETTINGS, {"language": "French"}):
+            rules = live.instructions(None, memory.get_settings("s1"))
         self.assertTrue(rules.startswith(live.LIVE_RULES))
         self.assertIn("- Always speak French, whatever language the student speaks.", rules)
         self.assertEqual(live.family_rules(None), "")
@@ -115,7 +121,7 @@ class LiveRulesTest(TempDb):
         memory.save_settings("s1", {"language": ""})
         self.assertEqual(live.instructions(None, memory.get_settings("s1")), live.LIVE_RULES)
         self.assertEqual(live.speak_in(memory.get_settings("s1")), "in the student's language")
-        self.assertEqual(live.speak_in(memory.DEFAULT_SETTINGS), "in French")
+        self.assertEqual(live.speak_in({"language": "French"}), "in French")
 
     def test_live_session_carries_the_settings(self):
         memory.save_settings("s1", {"max_hints": 4, "subjects": ["maths"], "language": "Arabic"})

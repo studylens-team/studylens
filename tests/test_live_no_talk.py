@@ -34,6 +34,9 @@ class NoTalkTest(TempDb):
         self.session = live.RealtimeLive(send, "s1", "nt-1", Conn())
         self.session.clock = lambda: self.now
         self.session.last_activity = self.now  # the session just opened: nobody has said anything
+        french = mock.patch.dict(memory.DEFAULT_SETTINGS, {"language": "French"})  # the shipped default
+        french.start()
+        self.addCleanup(french.stop)
 
     def frame(self, n):
         return {"type": "frame", "data": base64.b64encode(b"\xff\xd8sheet-%d" % n).decode()}

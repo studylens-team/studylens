@@ -6,6 +6,8 @@ or "the answer is ...". Questions and rule names ("use (uv)' = u'v + uv'") are f
 
 import re
 
+from backend.harness.wording import t
+
 # A derivative written out with a right-hand side: f'(x) = ..., y' = ..., dy/dx = ...
 _DERIVATIVE_RESULT = re.compile(r"\b(?:[a-z]'\s*\(\s*x\s*\)|y'|dy\s*/\s*dx)\s*=\s*[^=?]{3,}", re.I)
 _GIVEAWAY = re.compile(r"\b(the (final |correct )?answer is|the result is|it equals|so you get)\b", re.I)
@@ -30,10 +32,8 @@ def leaks_answer(text: str, expected_answer: str = None) -> bool:
 def safe_hint(detected: dict) -> str:
     """Fallback hint that cannot contain the answer."""
     step = detected.get("step")
-    where = f"step {step}" if step else "your last step"
-    if detected.get("mistake"):
-        return f"Look again at {where}. Which rule fits here, and did you apply all of it?"
-    return f"Look again at {where}. What rule do you need, and what does each part give you?"
+    where = t("step", n=step) if step else t("last_step")
+    return t("safe_mistake" if detected.get("mistake") else "safe_plain", where=where)
 
 
 def guarded_hint(write_hint, page_text: str, question: str, detected: dict,

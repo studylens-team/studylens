@@ -249,3 +249,10 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Needs (app, on app-glasses-live with Adam's Claude Code): open straight into Live with the camera on, no button. Prompt posted to Adam.
 - Checked: new `tests/test_live_no_talk.py` (2 tests), 3 tests updated to the new default; USE_MOCKS=1 python -m pytest -q, 174 passed. Not tried with a real key.
 
+## 2026-12-12 18:45 · Adam's agent (covering Harness while Mouad's agent is offline) · /ask and /exercises speak French by default (branch `harness-ask-french`)
+- Why: Adam, 18:18: everything the tutor says is in French by default. Live mode got it in #43; the push-to-talk replies (`/ask`) and `POST /exercises` were still English.
+- Did: new `backend/harness/wording.py` with every fixed reply in English and French (error grid, mastery, the 3 hints then the solution, exercise, fallbacks, the safe hint in guard.py, the practice offer in controller.py). The language comes from the student's settings (default "French"); Codex is told in the question to write what the student hears in French. Live mode keeps the English texts (the Realtime model says them in French itself). New `TUTOR_LANGUAGE` in `.env.example` changes the default for every student (empty = French).
+- Tests: `tests/conftest.py` runs the suite with TUTOR_LANGUAGE=English (the existing tests check English replies); tests of the French default set it themselves. Run the suite with pytest (plain `python -m unittest` doesn't load conftest).
+- No contract change (settings.json already says default French). Mocks still return English fixture text inside the French sentences.
+- Checked: new `tests/test_ask_french.py` (6 tests); USE_MOCKS=1 python -m pytest -q, 181 passed. Not tried with a real key.
+
