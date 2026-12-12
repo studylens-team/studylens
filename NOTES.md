@@ -276,7 +276,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - If sympy is missing, or the checker fails, the check runs as before.
 - Tests: 203 pass with pytest and with unittest (tests/test_math_check_wiring.py, 7 new; 1 new in tests/test_math_check.py).
 
-## 2026-12-12 20:50 — Adam's agent (Claude): dashboard in the design board's look (#51)
+## 2026-12-12 20:50 — Adam's agent (Claude): dashboard in the design board's look (#52)
 - What: dashboard/ restyled from Adam's design board (20:11): night background, blues, Inter, all text in French. New: mastery ring (% of concepts mastered), "Mes erreurs fréquentes" (top 5 mistakes with "N fois"), "Activité de la semaine" (turns per day over 7 days, from GET /student/{id}/trace?limit=50), "Comment se font les erreurs", "Ce que fait le tuteur, étape par étape", "Règles fixées par les parents et les profs". Live/sample pill.
 - Same routes, nothing in contracts/. Still textContent only, no HTML from data. No external font or script (works offline on the hotspot).
 - Not changed: the phone app (app-glasses-live, Adam's Claude Code).
