@@ -119,6 +119,14 @@ stops it. Push-to-talk with `POST /ask` stays as the fallback.
   logged on the server as a `live:` line.
 - Not tried with a real key yet. The app's live screen is in PR #25, not compiled yet. Demo runbook: `DEMO.md`.
 
+## Parent and teacher settings (`/settings`)
+
+Parents and teachers set the tutor's rules for a student on `http://localhost:8000/settings`: hints before
+the full solution (default 3), whether the full solution is given at all, allowed subjects and the
+tutor's language. The Harness applies the hint rules on `/ask` and in live mode, and `/live` adds all
+four to the tutor's instructions. The app never calls these endpoints, so a student can't change them;
+set `SETTINGS_PIN` in `.env` to ask for a PIN too. Contract: `contracts/settings.json`.
+
 ## Tests
 
 ```

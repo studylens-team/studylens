@@ -10,8 +10,10 @@ Also kept here (Harness only, not in contracts/memory.json):
   student and per concept. A mistake already logged in an earlier session makes a habit.
 - hints: how many hints a student has had on one exercise (3 hints, then the solution).
 - courses: the teacher's course a student uploaded (POST /courses/upload).
+- settings: the rules a parent or teacher set for the tutor (contracts/settings.json).
 """
 
+import json
 import os
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -40,6 +42,8 @@ CREATE TABLE IF NOT EXISTS hints (
     PRIMARY KEY (student_id, exercise_key));
 CREATE TABLE IF NOT EXISTS courses (
     student_id TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, uploaded_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS settings (
+    student_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);
 """
 
 MAX_HINTS = 3  # hints on one exercise before the tutor gives the solution
@@ -235,3 +239,77 @@ def latest_course(student_id: str):
             """SELECT title, text, uploaded_at FROM courses WHERE student_id = ?
                ORDER BY uploaded_at DESC, rowid DESC LIMIT 1""", (student_id,)).fetchone()
     return dict(row) if row else None
+
+
+# Parent and teacher settings (contracts/settings.json). The pitch says parents set the rules:
+# how many hints before the solution, whether the full solution is given at all, which subjects
+# the tutor helps with, and the language it speaks. Only the /settings page changes them; the
+# app has no call for it.
+DEFAULT_SETTINGS = {"max_hints": MAX_HINTS, "allow_solution": True, "subjects": [], "language": ""}
+HINTS_RANGE = (1, 10)
+
+
+def clean_settings(data: dict, base: dict = None) -> dict:
+    """Merge `data` over `base` (the defaults when None), keeping only known keys with sane values.
+    Raises ValueError with a short reason for a value that can't be used."""
+    out = dict(base or DEFAULT_SETTINGS)
+    data = data or {}
+    if "max_hints" in data:
+        try:
+            n = int(data["max_hints"])
+        except (TypeError, ValueError):
+            raise ValueError("max_hints must be a whole number")
+        if not HINTS_RANGE[0] <= n <= HINTS_RANGE[1]:
+            raise ValueError(f"max_hints must be between {HINTS_RANGE[0]} and {HINTS_RANGE[1]}")
+        out["max_hints"] = n
+    if "allow_solution" in data:
+        v = data["allow_solution"]
+        if isinstance(v, str):
+            v = v.strip().lower() in ("1", "true", "yes", "on", "oui")
+        out["allow_solution"] = bool(v)
+    if "subjects" in data:
+        v = data["subjects"]
+        if isinstance(v, str):
+            v = v.split(",")
+        if not isinstance(v, (list, tuple)):
+            raise ValueError("subjects must be a list of names")
+        subjects = []
+        for item in v:
+            name = str(item).strip()[:40]
+            if name and name.lower() not in (x.lower() for x in subjects):
+                subjects.append(name)
+        out["subjects"] = subjects[:12]
+    if "language" in data:
+        out["language"] = str(data["language"] or "").strip()[:40]
+    return out
+
+
+def get_settings(student_id: str) -> dict:
+    """The student's settings, with the defaults for anything not set."""
+    with _db() as con:
+        row = con.execute("SELECT data, updated_at FROM settings WHERE student_id = ?",
+                          (student_id,)).fetchone()
+    if not row:
+        return dict(DEFAULT_SETTINGS, updated_at=None)
+    try:
+        stored = json.loads(row["data"])
+    except ValueError:
+        stored = {}
+    try:
+        settings = clean_settings(stored)
+    except ValueError:
+        settings = dict(DEFAULT_SETTINGS)
+    settings["updated_at"] = row["updated_at"]
+    return settings
+
+
+def save_settings(student_id: str, data: dict) -> dict:
+    """Change some settings (the keys sent), keep the others. Raises ValueError on a bad value."""
+    current = get_settings(student_id)
+    current.pop("updated_at", None)
+    settings = clean_settings(data, current)
+    when = _now()
+    with _db() as con:
+        con.execute("INSERT OR REPLACE INTO settings VALUES (?, ?, ?)",
+                    (student_id, json.dumps(settings), when))
+    return dict(settings, updated_at=when)

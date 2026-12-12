@@ -100,6 +100,11 @@ ASK_PHOTO = ("I can't read your sheet well from the live camera. Take one clear 
 NO_PAGE = "I can't see your page yet. Point the camera at your work and ask again."
 THIRD_HINT = " That was your third hint. If you're still stuck, ask me again and I'll show you the solution."
 SOLUTION_INTRO = "You've had three hints, so let's go through it together. "
+# Same texts for the hint count a parent or teacher set (memory settings), and the one used when
+# they chose that the tutor never gives the full solution.
+LAST_HINT = " That was your last hint ({n} of {n}). If you're still stuck, ask me again and I'll show you the solution."
+SOLUTION_INTRO_N = "You've had {n} hints, so let's go through it together. "
+NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}
 SOLUTION_FALLBACK = "Tell me which step you're on, and I'll show you how to do it, one step at a time."
 SILENT = ""  # a check made on its own that found nothing new: the tutor stays quiet
 
@@ -156,18 +161,32 @@ def _hint(tools, page, transcript, student_id, session_id):
     found = tools.check_work(page, transcript)
     detected = {k: found.get(k) for k in NO_DETECTION}
     key = match_exercise(student_id, session_id, exercise_key(page, session_id))
+    settings = memory.get_settings(student_id)
+    limit = settings["max_hints"]
     given = memory.add_hint(student_id, key, session_id)
-    if given > memory.MAX_HINTS:
-        # Mouad's rule: three hints, then the solution. The explanation is the server-only
-        # account of the fix, so it is spoken here on purpose, without the hint guard.
+    if given > limit and settings["allow_solution"]:
+        # Mouad's rule: three hints (or the number a parent set), then the solution. The
+        # explanation is the server-only account of the fix, so it is spoken here on purpose,
+        # without the hint guard.
         explanation = (found.get("explanation") or "").strip()
-        reply = SOLUTION_INTRO + (explanation or SOLUTION_FALLBACK)
-        return reply, detected, False, {"hints_given": memory.MAX_HINTS, "give_solution": True}
+        reply = solution_intro(limit) + (explanation or SOLUTION_FALLBACK)
+        return reply, detected, False, {"hints_given": limit, "give_solution": True}
     reply = guarded_hint(tools.write_hint, page, transcript, detected,
                          expected_answer=memory.last_expected_answer(student_id))
-    if given == memory.MAX_HINTS:
-        reply += THIRD_HINT
+    if given == limit and settings["allow_solution"]:
+        reply += last_hint_note(limit)
+    # With the solution turned off, the tutor keeps giving hints and never the answer.
     return reply, detected, False, {"hints_given": given, "give_solution": False}
+
+
+def last_hint_note(limit: int) -> str:
+    return THIRD_HINT if limit == 3 else LAST_HINT.format(n=limit)
+
+
+def solution_intro(limit: int) -> str:
+    if limit == 3:
+        return SOLUTION_INTRO
+    return SOLUTION_INTRO_N.format(n=NUMBER_WORDS.get(limit, str(limit)))
 
 
 def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,

@@ -169,6 +169,46 @@ def courses_latest(student_id: str) -> dict:
         "preview": course["text"][:300]}}
 
 
+SETTINGS_PAGE = ROOT / "backend" / "static" / "settings.html"
+
+
+def _settings_pin_ok(pin) -> bool:
+    """SETTINGS_PIN in .env, when set, guards changes: the parent or teacher types it on the
+    /settings page. Unset (the demo), anyone on the laptop's network can change them. The app
+    never calls this endpoint either way."""
+    expected = (os.getenv("SETTINGS_PIN") or "").strip()
+    return not expected or str(pin or "").strip() == expected
+
+
+@app.get("/settings", response_class=HTMLResponse)
+def settings_page() -> HTMLResponse:
+    """The parent and teacher page: hints before the solution, solution on or off, subjects,
+    language. Open http://localhost:8000/settings on the laptop."""
+    return HTMLResponse(SETTINGS_PAGE.read_text(encoding="utf-8"))
+
+
+@app.get("/settings/{student_id}")
+def settings_get(student_id: str) -> dict:
+    """The tutor's settings for this student (contracts/settings.json), defaults included."""
+    settings = memory.get_settings(student_id)
+    return {"student_id": student_id, "pin_required": bool((os.getenv("SETTINGS_PIN") or "").strip()),
+            **settings}
+
+
+@app.post("/settings/{student_id}")
+def settings_save(student_id: str, body: dict) -> dict:
+    """Change some settings; keys not sent stay as they are. `pin` when SETTINGS_PIN is set."""
+    if not _settings_pin_ok(body.get("pin")):
+        raise HTTPException(status_code=403, detail="Wrong PIN.")
+    changes = {k: v for k, v in body.items() if k in memory.DEFAULT_SETTINGS}
+    try:
+        settings = memory.save_settings(student_id, changes)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"student_id": student_id, "pin_required": bool((os.getenv("SETTINGS_PIN") or "").strip()),
+            **settings}
+
+
 LIVE_TEST_PAGE = ROOT / "backend" / "static" / "live_test.html"
 
 
