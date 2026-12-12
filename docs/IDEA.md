@@ -97,15 +97,21 @@ Ce scénario marche en mode démo sans clé (données de démo dans `fixtures/de
 
 Tout compte : la vitesse de réponse, la qualité pédagogique et l'effet « waouh » du live.
 
-## 11. Ce qui reste
+## 11. Où on en est (12 décembre, 13h30)
 
-1. Relire et fusionner l'écran Live de l'app (PR #25), le compiler dans Android Studio et le tester.
-2. Relire et fusionner la grille d'erreurs, les trois indices, l'intervention spontanée et l'envoi du cours (côté serveur).
-3. Brancher la clé OpenAI reçue sur place et tester le live en vrai.
-4. Brancher les lunettes Meta (accepter les conditions Meta et utiliser le jeton donné sur place).
-5. Ajouter l'envoi du cours du professeur dans l'app.
-6. Choisir les noms de modèles.
-7. Répéter le scénario de démo et préparer le pitch du 13 décembre à 16h.
+**Dans `main` (113 tests passent) :**
+- Serveur live `/live` avec l'API Realtime, outils branchés comme fonctions, mode démo sans clé (PR #24).
+- Grille d'erreurs, trois indices puis la solution, intervention spontanée, langue de l'élève, cours du professeur via `POST /courses/upload` (PR #27, #28).
+- Repli photo nette quand la caméra lit mal la feuille (PR #29).
+- Page de test `http://localhost:8000/live/test` (webcam + micro du portable) pour répéter le live sans l'app (PR #30).
+- Temps de réponse affiché dans l'app (PR #23).
+- Si la clé ou la connexion Realtime échoue, le live bascule tout seul en mode démo, et `DEMO.md` donne la marche à suivre pour la démo.
+
+**Reste à faire :**
+1. Compiler l'écran Live de l'app (PR #25 : live, bouton photo nette, envoi du cours) dans Android Studio, le tester sur le téléphone, puis le fusionner.
+2. Tester le live avec la vraie clé (`scripts/smoke_real.py`, puis la page de test) et choisir les noms de modèles.
+3. Brancher les lunettes Meta (accepter les conditions Meta et utiliser le jeton donné sur place).
+4. Répéter le scénario de démo et le pitch du 13 décembre à 16h.
 
 ## 12. Risques
 
