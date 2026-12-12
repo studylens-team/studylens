@@ -1,6 +1,7 @@
 package com.studylens.app.ui
 
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -73,7 +76,10 @@ fun MainScreen(vm: MainViewModel) {
           TextButton(onClick = { showSettings = true }) { Text("Settings") }
         }
 
-        CameraPreview(vm, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp)))
+        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp))) {
+          CameraPreview(vm, Modifier.fillMaxSize())
+          if (state.source == SourceKind.GLASSES) GlassesPreview(vm, Modifier.fillMaxSize())
+        }
 
         if (!state.live) {  // in live mode the tutor picks check, hint or exercise from what the student says
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -131,6 +137,19 @@ private fun CameraPreview(vm: MainViewModel, modifier: Modifier) {
       }
     },
   )
+}
+
+/** The glasses don't feed the phone's preview: show their latest frame and their state instead. */
+@Composable
+private fun GlassesPreview(vm: MainViewModel, modifier: Modifier) {
+  val frame by vm.glassesPreview.collectAsState()
+  val status by vm.glassesStatus.collectAsState()
+  Box(modifier.background(Color.Black)) {
+    frame?.let {
+      Image(it.asImageBitmap(), contentDescription = "What the glasses see", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+    }
+    Text(status, fontSize = 12.sp, color = Color.White, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+  }
 }
 
 @Composable

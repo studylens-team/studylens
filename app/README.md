@@ -16,7 +16,7 @@ recording to `POST /ask`, then speaks the tutor's reply.
 - Shows the reply, what was detected (concept, mistake, step) and the transcript.
 - Settings: the laptop's address and the student id, saved on the phone.
 - **Phone / Glasses switch:** frame sources sit behind one interface (`source/FrameSource.kt`).
-  Glasses are a stub for now, see below.
+  Glasses use the Meta Wearables toolkit (not built yet), see below.
 
 ## Run it
 
@@ -54,13 +54,13 @@ course**. It posts to `POST /courses/upload`; the tutor follows the latest cours
 Not done yet: not built or run (no Android SDK here). In demo mode the phone's own voice may
 be picked up by the mic, so use headphones until that's handled.
 
-## Glasses later
+## Glasses
 
-`source/GlassesSource.kt` is the place for the Ray-Ban Meta glasses. The glasses toolkit (`mwdat`)
-comes with the Meta Wearables Developer Terms and needs a GitHub token in `local.properties`, so
-it isn't in this build. Accepting those terms is for Adam or Mouad. After that: add the toolkit's
-repository and token, add `mwdat-core` and `mwdat-camera`, and fill in `GlassesSource`. Nothing
-else in the app changes.
+`source/GlassesSource.kt` streams the Ray-Ban Meta glasses through the Meta Wearables Device Access
+Toolkit (`mwdat-core` and `mwdat-camera` 1.1.1, from Maven Central). In live mode it sends about one
+frame a second, takes the sharp photo with the glasses, and uses their mic when they stream it (the
+phone's mic otherwise). Setup (Meta developer terms, Developer Mode or ids in `local.properties`,
+registration in the Meta AI app) and what is untested: `docs/GLASSES.md`.
 
 This code is written for StudyLens; it copies no files from the vision-claw-codex sample.
 
@@ -71,6 +71,6 @@ This code is written for StudyLens; it copies no files from the vision-claw-code
 - The Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`) is in the repo and
   downloads Gradle 8.9 on first use.
 - Under each reply the app shows how long it took, from releasing the button to the reply arriving.
-- Not tried yet: real mode (needs the OpenAI key) and the glasses (needs the Meta terms and toolkit token).
+- Not tried yet: real mode (needs the OpenAI key) and the glasses (not built yet, see `docs/GLASSES.md`).
 
 Owner: Adam's side.

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.jetbrains.kotlin.android)
@@ -14,6 +16,16 @@ android {
     targetSdk = 34
     versionCode = 1
     versionName = "0.1"
+
+    // Glasses (Meta Wearables toolkit): ids from the Wearables Developer Center, read from
+    // app/local.properties (never committed). Left out, both are "0": Developer Mode, which works
+    // once Developer Mode is on in the Meta AI app. See docs/GLASSES.md.
+    val local = Properties().apply {
+      val file = rootProject.file("local.properties")
+      if (file.exists()) file.inputStream().use { load(it) }
+    }
+    manifestPlaceholders["mwdatApplicationId"] = local.getProperty("mwdat.application_id", "0")
+    manifestPlaceholders["mwdatClientToken"] = local.getProperty("mwdat.client_token", "0")
   }
 
   buildTypes {
@@ -44,4 +56,6 @@ dependencies {
   implementation(libs.camerax.lifecycle)
   implementation(libs.camerax.view)
   implementation(libs.okhttp)
+  implementation(libs.mwdat.core)
+  implementation(libs.mwdat.camera)
 }

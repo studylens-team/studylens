@@ -15,9 +15,11 @@ import com.studylens.app.live.LiveListener
 import com.studylens.app.net.AskClient
 import com.studylens.app.net.AskReply
 import com.studylens.app.source.FrameSource
+import com.studylens.app.source.GlassesHost
 import com.studylens.app.source.GlassesSource
 import com.studylens.app.source.PhoneCameraSource
 import com.studylens.app.source.SourceKind
+import com.studylens.app.source.prepareGlasses
 import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -58,8 +60,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val settings = Settings(app)
   private val recorder = PushToTalkRecorder(app)
   private val player = ReplyPlayer(app)
+  private val glasses = GlassesSource()
   private val sources: Map<SourceKind, FrameSource> =
-    mapOf(SourceKind.PHONE to PhoneCameraSource(app), SourceKind.GLASSES to GlassesSource())
+    mapOf(SourceKind.PHONE to PhoneCameraSource(app), SourceKind.GLASSES to glasses)
+
+  /** Set by MainActivity: registration and permissions for the glasses go through the Meta AI app. */
+  var glassesHost: GlassesHost? = null
+
+  /** What the glasses see, shown in place of the phone camera when Glasses is selected. */
+  val glassesPreview = glasses.preview
+  val glassesStatus = glasses.status
   private val sessionId = UUID.randomUUID().toString()
 
   private val _state = MutableStateFlow(UiState(settings.baseUrl, settings.studentId))
@@ -79,11 +89,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   fun selectSource(kind: SourceKind) {
-    val next = sources.getValue(kind)
-    if (!next.available) {
-      _state.update { it.copy(status = "${next.label} aren't connected in this build yet.") }
+    if (kind == _state.value.source) return
+    if (kind == SourceKind.GLASSES) {
+      val host = glassesHost ?: return
+      _state.update { it.copy(status = "Connecting the glasses…") }
+      viewModelScope.launch {
+        val problem = runCatching { prepareGlasses(host) }.getOrElse { "Glasses: ${it.message}" }
+        if (problem != null) _state.update { it.copy(status = problem) } else switchSource(kind)
+      }
       return
     }
+    switchSource(kind)
+  }
+
+  private fun switchSource(kind: SourceKind) {
+    val next = sources.getValue(kind)
     currentSource().stop()
     _state.update { it.copy(source = kind) }
     val o = owner
@@ -189,7 +209,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     viewModelScope.launch {
       val jpeg = runCatching { currentSource().grabJpeg(FrameSource.PHOTO_SIDE, FrameSource.PHOTO_QUALITY) }.getOrNull()
       if (jpeg == null) {
-        _state.update { it.copy(status = "Couldn't take the photo. Hold the phone still and try again.") }
+        _state.update { it.copy(status = "Couldn't take the photo. Hold still and try again.") }
         return@launch
       }
       client.sendPhoto(jpeg)
@@ -216,6 +236,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private fun stopLive() {
     frameJob?.cancel()
     frameJob = null
+    glasses.audioSink = null
     mic?.stop()
     mic = null
     liveClient?.close()
@@ -230,8 +251,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     override fun onReady(mocks: Boolean) {
       liveMocks = mocks
       val client = liveClient ?: return
-      mic = PcmMic { pcm -> client.sendAudio(pcm) }.also { m ->
-        runCatching { m.start() }.onFailure { onError("Couldn't open the microphone.") }
+      if (_state.value.source == SourceKind.GLASSES) {
+        // The glasses' own mic when it streams; otherwise the phone's mic (headphones advised).
+        glasses.audioSink = { pcm -> client.sendAudio(pcm) }
+        viewModelScope.launch {
+          delay(2500)
+          if (liveClient === client && !glasses.hasAudio) {
+            glasses.audioSink = null
+            startPhoneMic(client)
+            _state.update { it.copy(status = "Glasses mic not available: using the phone's mic.") }
+          }
+        }
+      } else {
+        startPhoneMic(client)
       }
       frameJob = viewModelScope.launch {
         while (isActive) {  // about one frame a second; the server keeps only the latest
@@ -241,6 +273,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
       }
       _state.update { it.copy(status = "Live: show your page and just talk.") }
+    }
+
+    private fun startPhoneMic(client: LiveClient) {
+      mic = PcmMic { pcm -> client.sendAudio(pcm) }.also { m ->
+        runCatching { m.start() }.onFailure { onError("Couldn't open the microphone.") }
+      }
     }
 
     override fun onSpeechStarted() {
