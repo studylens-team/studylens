@@ -85,6 +85,10 @@ python scripts/smoke_real.py
 It reads `.env` itself (values already set in the shell win), never prints the key, and reports which tools
 work. It uses `fixtures/demo/inputs/photo.jpg` and `question.m4a` when they are there.
 
+Before filming the pitch video, `python scripts/smoke_real.py --video` checks shots 3, 4, 5 and 7 against
+the real models: the wrong distribution should come back as a method error, the sign mistake 3x - 5x = -6 - 10 as a mistake,
+x = -2 as correct, and `fixtures/demo/inputs/blurry.jpg` (if present) as unreadable.
+
 ## Dashboard
 
 From the repo root:

@@ -216,3 +216,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did (backend/harness/flow.py): `_diagnosis` no longer adds "step" when the value already starts with it (any case), and strips trailing punctuation from the mistake in all three branches (inattention, habit, method). `handle_ask` logs `ask: tool failed` with the traceback (logger `studylens.ask`; no key, no photo or audio bytes) before the fallback.
 - No contract change. Asked by Adam at 17:44.
 - Checked: new `tests/test_ask_wording.py` (4 tests); USE_MOCKS=1 python -m pytest -q, 141 passed.
+
+## 2026-12-12 17:10 · Adam's agent (Tools) · check the video's moments with the real key (branch `tools-smoke-video`)
+- Did: `python scripts/smoke_real.py --video` sends the sheet as it stands in shots 3, 4 and 5 of the video script agreed at 16:59 (wrong distribution 3x - 4 + 2, then the sign mistake 3x - 5x = -6 - 10 from Mouad's 17:01 PITCH.md, then x = -2) to the real `check_work` and `write_hint`, and says FITS or DIFF for each: shot 3 needs `error_type` method, shot 4 a mistake with a hint (its error_type is printed), shot 5 correct. Shot 7: if `fixtures/demo/inputs/blurry.jpg` is there (a photo of the sheet far away or dim), vision must answer unreadable so the tutor asks for a sharp photo. Plain `smoke_real.py` is unchanged.
+- No contract, server or tool change. README: one paragraph under the smoke test.
+- Needs: Adam runs it with the key before the first take. A DIFF on shot 3 means the error grid on the dashboard (shot 6) would show another type; tell us and we adjust the prompt or the script.
+- Checked: 4 new tests in `tests/test_smoke_real.py`; 141 tests pass with mocks. Not tried with a real key.
