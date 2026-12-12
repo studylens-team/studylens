@@ -150,6 +150,7 @@ private fun ReplyCard(state: UiState) {
     )
     if (detected.isNotEmpty()) Text(detected.joinToString("  ·  "), color = Color(0xFFF2C14E), fontSize = 13.sp)
     if (reply.transcript.isNotEmpty()) Text("You said: ${reply.transcript}", color = Color(0xFF9FB3C8), fontSize = 13.sp)
+    state.replyMs?.let { Text("Answered in %.1f s".format(it / 1000.0), color = Color(0xFF6B7C8F), fontSize = 12.sp) }
   }
 }
 

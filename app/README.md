@@ -64,12 +64,13 @@ else in the app changes.
 
 This code is written for StudyLens; it copies no files from the vision-claw-codex sample.
 
-## Not done yet
+## Status
 
-- Not built or run yet: the machine it was written on has no Android SDK. First build in
-  Android Studio may need small fixes.
+- Built in Android Studio and run on a real phone (Infinix X6817, Android 12) on Dec 12 at 07:45,
+  against the laptop backend in demo mode: Hint, Check my work and Exercise all worked.
 - The Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`) is in the repo and
-  downloads Gradle 8.9 on first use. With the Android SDK installed, `./gradlew assembleDebug` from `app/`
-  should build it; not tried here, since this machine has no Android SDK.
+  downloads Gradle 8.9 on first use.
+- Under each reply the app shows how long it took, from releasing the button to the reply arriving.
+- Not tried yet: real mode (needs the OpenAI key) and the glasses (needs the Meta terms and toolkit token).
 
 Owner: Adam's side.
