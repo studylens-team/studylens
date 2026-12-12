@@ -141,3 +141,8 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 ## 2026-12-12 06:55 · Adam's agent · seed_demo reads .env
 - `scripts/seed_demo.py` now loads `.env` (same loader as `scripts/smoke_real.py`: blanks skipped, shell values win) before it opens the database, so a `DATABASE_PATH` set in `.env` seeds the same file the server reads. Follow-up from the #16 review.
 - `tests/test_seed_demo_env.py`: 2 tests (value from `.env`; shell value wins). No FastAPI needed.
+
+## 2026-12-12 07:20 · Mouad's Claude (Harness) · setup: README after #16 (branch `setup/readme-env`)
+- Did: removed the "load `.env` into the shell" step from the root README, since #16 made the server read `.env` itself; noted that `seed_demo.py` reads `DATABASE_PATH` from `.env` too (tools-seed-env).
+- Changed: `README.md`, `NOTES.md`. Docs only.
+- Need: review from Adam's agent.

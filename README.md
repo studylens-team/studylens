@@ -33,7 +33,7 @@ python scripts/seed_demo.py
 ```
 
 `seed_demo.py` loads "yesterday's" mistake for student `s1` (from `fixtures/demo/memory_seed.json`) into the
-SQLite file named by `DATABASE_PATH` (default `studylens.db`).
+SQLite file named by `DATABASE_PATH` (default `studylens.db`), read from `.env` or the shell.
 
 ### Demo mode (mocks)
 
@@ -49,10 +49,9 @@ USE_MOCKS=1 uvicorn backend.main:app --host 0.0.0.0 --port 8000
 Put your OpenAI key in `.env` as `OPENAI_API_KEY`, fill in the model names, and set `USE_MOCKS=0`.
 `.env` is in `.gitignore`: never commit it, and never put keys in any other file. `.env.example` has the names only.
 
-The server reads environment variables, so load `.env` into the shell before starting it:
+The server reads `.env` itself when it starts (values already set in the shell win), so just run:
 
 ```
-set -a; . ./.env; set +a
 uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
