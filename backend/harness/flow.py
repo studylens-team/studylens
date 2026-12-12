@@ -87,7 +87,9 @@ def _check(tools, page, transcript, student_id, session_id):
 
     before = memory.find(student_id, concept, found["mistake"])
     memory.record_mistake(student_id, concept, found["mistake"])
-    reply = f"Step {found['step']} has a mistake: {found['mistake']}."
+    step = found.get("step")
+    where = f"Step {step}" if step else "Your last step"  # same wording as safe_hint
+    reply = f"{where} has a mistake: {found['mistake']}."
     if before:
         times = before["count"] + 1
         reply += f" That's the same slip as last time, {times} times now. Let's fix it for good."
@@ -100,6 +102,8 @@ def _exercise(tools, student_id):
     if weak is None:
         return "No weak spots yet. Ask me to check your work first.", dict(NO_DETECTION), False
     ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+    if not _has_exercise(ex):
+        raise ValueError("empty exercise")  # handled as a tool error by handle_ask
     memory.save_expected_answer(student_id, ex.get("expected_answer"))  # stays on the server
     reply = f"Here's one to practise {weak['mistake_type']}: {ex['exercise']}"
     detected = {"concept": weak["concept"], "mistake": weak["mistake_type"], "step": None}
@@ -121,12 +125,21 @@ def new_exercise(student_id: str, use_mocks: bool = True) -> dict:
                 "reply_audio_url": None}
     tools = _tools(use_mocks)
     ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+    if not _has_exercise(ex):
+        # Same fallback text as /ask on a tool error; null exercise fields as in the contract.
+        return {"student_id": student_id, "concept": None, "target_mistake": None,
+                "exercise": None, "hint": None, "reply_text": FALLBACK,
+                "reply_audio_url": None}
     memory.save_expected_answer(student_id, ex.get("expected_answer"))  # stays on the server
     reply = f"Here's one to practise {ex['target_mistake']}: {ex['exercise']}"
     return {"student_id": student_id, "concept": ex["concept"],
             "target_mistake": ex["target_mistake"], "exercise": ex["exercise"],
             "hint": ex.get("hint"), "reply_text": reply,
             "reply_audio_url": tools.speak(reply, student_id)}
+
+
+def _has_exercise(ex) -> bool:
+    return isinstance(ex, dict) and isinstance(ex.get("exercise"), str) and bool(ex["exercise"].strip())
 
 
 def _tools(use_mocks: bool):

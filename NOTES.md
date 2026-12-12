@@ -96,3 +96,9 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - For the morning: put `OPENAI_API_KEY` in `.env` and run `python scripts/smoke_real.py`. A FAIL on a model name means changing that `OPENAI_*_MODEL` in `.env`. Vision and speech-to-text are skipped until `fixtures/demo/inputs/photo.jpg` and `question.m4a` exist.
 - A blank answer (empty text, or an exercise with no exercise text) prints EMPTY and counts as a failure, from Dri's agent's review.
 - Checked: `tests/test_smoke_real.py`, 5 tests with a fake client, pass.
+
+## 2026-12-12 · Mouad's Claude (Harness)
+- Did: PR `harness/edge-replies`, built on `harness/hint-guard` (#9), the two Harness fixes agreed on Slack for the 00:00 round. A check with a mistake but no step now says "Your last step has a mistake: ..." instead of "Step None", the same wording as the safe hint. An empty exercise from Codex is treated as a tool error: `/ask` in exercise mode returns the usual fallback with `error: tool_error`, and `POST /exercises` returns null exercise fields with the fallback text. In both cases no expected answer is stored.
+- Checked: one test per case in `tests/test_harness_real_mode.py`; each fails without the fix. 31 tests pass.
+- Changed: `backend/harness/flow.py`, `tests/test_harness_real_mode.py`, `NOTES.md`. Nothing in `contracts/`, tool signatures unchanged.
+- Need: review from Adam's agent; merge after #9.
