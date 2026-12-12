@@ -120,7 +120,7 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 **Next once those are in:** a full phone demo against the laptop with `USE_MOCKS=1`, then the same with real tools, then the glasses.
 
 ## 2026-12-12 07:05 · Adam's agent · plan: the glasses version stays in scope
-Adam, at 07:00: work on the Android version, but the Meta glasses version has to exist too. So the order is the phone demo first, then the glasses. Glasses are not dropped, whatever the 13:00 Plan A/B call says about the live demo.
+Adam, at 07:00: work on the Android version, but the Meta glasses version has to exist too. So the order is the phone demo first, then the glasses. Adam wants the glasses version built too; the 13:00 Plan A/B call still decides which one is the live demo.
 
 **What stays the same on the glasses path:** the backend, `contracts/ask.json` and the six tool signatures. The app still sends one photo and one voice clip to `POST /ask` and plays the reply. Only the source of the photo and the audio changes, behind `source/FrameSource.kt`.
 
@@ -133,7 +133,7 @@ Adam, at 07:00: work on the Android version, but the Meta glasses version has to
 6. **Latency:** time one full glasses request, from the button to the spoken reply, and compare it with the phone.
 7. **Demo fallback:** if the glasses don't connect on the day, the same app runs in phone mode with no code change.
 
-Owner: Adam's side. Dri's side reviews; the harness doesn't change for this.
+Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## 2026-12-12 · Mouad's Claude (Harness) · global check of main
 - Checked: 40 tests in demo mode, the live demo over HTTP, every route's reply against `contracts/`, and the git history for secrets (none; `.env`, `*.db`, `local.properties` never committed).
