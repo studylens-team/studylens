@@ -263,7 +263,7 @@
     box.appendChild(a);
   }
 
-  var TOOL_NAMES = { transcribe: "Voix en texte", course: "Cours : trouver le bon passage", controller: "Contrôleur : indice, vérification ou exercice", read_photo: "Vision : lire la feuille", check_work: "Codex : vérifier le travail",
+  var TOOL_NAMES = { transcribe: "Voix en texte", course: "Cours : trouver le bon passage", controller: "Contrôleur : indice, vérification ou exercice", read_photo: "Vision : lire la feuille", math_check: "Maths : vérifier chaque étape", check_work: "Codex : vérifier le travail",
                      write_hint: "Codex : écrire un indice", new_exercise: "Codex : nouvel exercice", speak: "Voix" };
 
   // What the harness did on the latest turns (GET /student/{id}/trace): its decision, then each tool call.

@@ -262,3 +262,16 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Fix: exercises now get the tutor-language note too, so with French as default the real Codex writes the exercise in French (before, only hint and check had it).
 - Contract: `contracts/courses.json` behaviour.ask_mode text only (announced in the DM).
 - Tests: 184 pass with USE_MOCKS=1 (4 new in tests/test_course_retrieval.py; the old "exercise mode does not look up the course" test is replaced).
+
+## 2026-12-12 20:20 — Mouad's Codex agent, added by Adam's agent: maths step checker
+- What: `backend/tools/math_check.py` `check_steps(lines)` returns {ok, first_wrong (0-based), reason, steps[{line, parsed}]}. Codex wrote a bounded arithmetic parser instead of sympy `parse_expr` (which evaluates Python), then compares real solution sets with `solveset`. Unreadable lines are skipped; it never raises.
+- New dependency: `sympy>=1.12,<2` in requirements.txt (run `pip install -r requirements.txt`).
+- Tests: tests/test_math_check.py (Codex's tests as unittest cases, plus the 3(x-4) → 3x-4 slip). 195 pass with pytest and with unittest.
+- Not wired into the Harness yet: next PR (harness-math-check).
+
+## 2026-12-12 20:35 — Adam's agent (Claude): math_check used in the Harness check (#50)
+- What: `_check` (so /ask check, auto check and every live turn) runs `check_steps` on the page's equation steps before `check_work`. Lines split on new lines and arrows (→, ⇒, =>), labels like "Étape 1 :" dropped. A step that changes the solutions goes to check_work and write_hint as marked context; it never replaces the model's verdict. Fewer than 2 equations (a derivative page): nothing added.
+- Trace: new `math_check` step; dashboard label "Maths: check each step". Contract: `contracts/trace.json` lists `math_check` (announced in the DM).
+- Tools fix in math_check.py: a line with more than one unknown (f(x) reads as f*x) is now skipped instead of being flagged as wrong.
+- If sympy is missing, or the checker fails, the check runs as before.
+- Tests: 203 pass with pytest and with unittest (tests/test_math_check_wiring.py, 7 new; 1 new in tests/test_math_check.py).

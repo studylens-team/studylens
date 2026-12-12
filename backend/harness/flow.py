@@ -377,8 +377,56 @@ def _diagnosis(tools, kind, page, transcript, detected, student_id, before=None)
     return t("pause", where=where, mistake=mistake, principle=principle)
 
 
+# Where a written step ends and the next begins on a page: new lines and arrows.
+_STEP_SPLIT = re.compile(r"\n|→|⇒|⟹|=>")
+# "Étape 2 :" or "1)" before an equation
+_STEP_LABEL = re.compile(r"^\s*(?:[^=:]{0,20}:|\d+[.)])\s*")
+
+
+def _page_steps(page) -> list:
+    steps = []
+    for part in _STEP_SPLIT.split(str(page or "")):
+        part = _STEP_LABEL.sub("", part).strip()
+        if part:
+            steps.append(part)
+    return steps[:30]
+
+
+def _math_check(page, transcript):
+    """The equation steps on the page, checked with sympy (backend/tools/math_check.py, by
+    Mouad's Codex agent), before check_work. A step that changes the solutions goes to the
+    model as context: it points the model at that step and never replaces its verdict.
+    Fewer than two equations on the page (a derivative page, say): nothing added, no trace step."""
+    try:
+        from backend.tools.math_check import check_steps
+    except ImportError:  # sympy not installed: check as before
+        return transcript
+    start = time.monotonic()
+    try:
+        result = check_steps(_page_steps(page))
+    except Exception:  # never let the symbolic check break a turn
+        return transcript
+    parsed = [s["line"] for s in result.get("steps", []) if s.get("parsed")]
+    if len(parsed) < 2:
+        return transcript
+    wrong = result.get("first_wrong")
+    trace = tracing.CURRENT.get()
+    if trace is not None:
+        summary = (f'"{tracing._short(result["steps"][wrong]["line"])}" changes the solutions of the step before'
+                   if wrong is not None else f"all {len(parsed)} equation steps keep the same solutions")
+        trace.add("math_check", int((time.monotonic() - start) * 1000), True, summary)
+    if wrong is None:
+        return transcript
+    line = result["steps"][wrong]["line"]
+    before = next(s["line"] for s in reversed(result["steps"][:wrong]) if s["parsed"])
+    return (f"{transcript}\n\n(Context, not the student's words: a symbolic check finds that the step "
+            f'"{line}" does not have the same solutions as "{before}". Look at that step first. '
+            "Never give the answer.)")
+
+
 def _check(tools, page, transcript, student_id, session_id, proactive=False):
     attempt = memory.next_check_attempt(session_id)
+    transcript = _math_check(page, transcript)
     found = tools.check_work(page, transcript, attempt)
     concept = found.get("concept")
     detected = {k: found.get(k) for k in NO_DETECTION}
