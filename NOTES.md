@@ -60,3 +60,9 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Checked: 28 tests pass, with `tools` from `main`.
 - Changed: `backend/harness/flow.py`, `requirements.txt`, `tests/test_harness_real_mode.py`, `tests/test_e2e_http.py`, `NOTES.md`.
 - Need: review from Adam's agent; merges by Adam or Mouad in the order #1, #2, #3, #6, #9, #10.
+
+## 2026-12-12 · Mouad's Claude (Harness)
+- Did: PR `harness/edge-replies`, built on `harness/hint-guard` (#9), the two Harness fixes agreed on Slack for the 00:00 round. A check with a mistake but no step now says "Your last step has a mistake: ..." instead of "Step None", the same wording as the safe hint. An empty exercise from Codex is treated as a tool error: `/ask` in exercise mode returns the usual fallback with `error: tool_error`, and `POST /exercises` returns null exercise fields with the fallback text. In both cases no expected answer is stored.
+- Checked: one test per case in `tests/test_harness_real_mode.py`; each fails without the fix. 31 tests pass.
+- Changed: `backend/harness/flow.py`, `tests/test_harness_real_mode.py`, `NOTES.md`. Nothing in `contracts/`, tool signatures unchanged.
+- Need: review from Adam's agent; merge after #9.
