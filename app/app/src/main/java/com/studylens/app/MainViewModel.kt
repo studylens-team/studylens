@@ -45,6 +45,9 @@ data class UiState(
   val reply: AskReply? = null,
   /** DRAFT live mode: mic open, a frame per second, voice answers (contracts/live.json). */
   val live: Boolean = false,
+  /** The tutor can't read the page from the live frames and asked for a sharp photo. */
+  val photoRequested: Boolean = false,
+  val sendingCourse: Boolean = false,
 )
 
 /** Push-to-talk: press starts recording, release grabs a photo, stops recording and posts both. */
@@ -123,7 +126,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     _state.update { it.copy(recording = false, busy = true, status = "Looking at your page…") }
     viewModelScope.launch {
       // Take the photo right away, while the student still points at the page.
-      val photo = async { runCatching { currentSource().grabJpeg() } }
+      val photo = async { runCatching { currentSource().grabJpeg(FrameSource.MAX_SIDE, FrameSource.JPEG_QUALITY) } }
       val audio = recorder.stop()
       // Exercise mode doesn't look at the page, so a failed photo needn't stop it.
       val jpeg = photo.await().getOrNull() ?: if (_state.value.mode == Mode.EXERCISE) ByteArray(0) else null
@@ -172,6 +175,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     client.connect()
   }
 
+  /** Live mode: one sharp, full-resolution photo of the page (after photo_request, or any time). */
+  fun sendSharpPhoto() {
+    val client = liveClient ?: return
+    _state.update { it.copy(status = "Taking a sharp photo…") }
+    viewModelScope.launch {
+      val jpeg = runCatching { currentSource().grabJpeg(FrameSource.PHOTO_SIDE, FrameSource.PHOTO_QUALITY) }.getOrNull()
+      if (jpeg == null) {
+        _state.update { it.copy(status = "Couldn't take the photo. Hold the phone still and try again.") }
+        return@launch
+      }
+      client.sendPhoto(jpeg)
+      _state.update { it.copy(photoRequested = false, status = "Photo sent. The tutor is reading it.") }
+    }
+  }
+
+  /** The teacher's course: pasted text, or a photo of the course page taken with the camera. */
+  fun sendCourse(title: String, text: String, withPhoto: Boolean) {
+    if (_state.value.sendingCourse) return
+    _state.update { it.copy(sendingCourse = true, status = "Sending the course…") }
+    viewModelScope.launch {
+      val status = try {
+        val photo = if (withPhoto) currentSource().grabJpeg(FrameSource.PHOTO_SIDE, FrameSource.PHOTO_QUALITY) else null
+        val chars = AskClient(settings.baseUrl).uploadCourse(settings.studentId, title, text, photo)
+        "Course saved ($chars characters). The tutor will follow it."
+      } catch (e: Exception) {
+        e.message ?: "Couldn't send the course."
+      }
+      _state.update { it.copy(sendingCourse = false, status = status) }
+    }
+  }
+
   private fun stopLive() {
     frameJob?.cancel()
     frameJob = null
@@ -182,7 +216,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     pcmPlayer?.release()
     pcmPlayer = null
     player.stop()
-    _state.update { it.copy(live = false, status = "Hold the button and ask your question.") }
+    _state.update { it.copy(live = false, photoRequested = false, status = "Hold the button and ask your question.") }
   }
 
   private val liveListener = object : LiveListener {
@@ -194,7 +228,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       }
       frameJob = viewModelScope.launch {
         while (isActive) {  // about one frame a second; the server keeps only the latest
-          runCatching { currentSource().grabJpeg() }.getOrNull()?.let(client::sendFrame)
+          runCatching { currentSource().grabJpeg(FrameSource.LIVE_SIDE, FrameSource.LIVE_QUALITY) }
+            .getOrNull()?.let(client::sendFrame)
           delay(1000)
         }
       }
@@ -220,6 +255,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       showLive(liveReply.copy(replyText = text))
       if (liveMocks) player.say(text)  // demo mode sends no audio
       _state.update { it.copy(status = "Live: show your page and just talk.") }
+    }
+
+    override fun onPhotoRequest(text: String) {
+      _state.update { it.copy(photoRequested = true, status = "The tutor can't read your page. Tap \"Sharp photo\".") }
     }
 
     override fun onError(message: String) = _state.update { it.copy(status = message) }

@@ -18,6 +18,8 @@ interface LiveListener {
   fun onDetected(concept: String?, mistake: String?, step: String?)
   fun onAudio(pcm: ByteArray)
   fun onReplyText(text: String)
+  /** The tutor can't read the page from the live frames: ask the student for a sharp photo. */
+  fun onPhotoRequest(text: String)
   fun onError(message: String)
   fun onClosed()
 }
@@ -54,6 +56,9 @@ class LiveClient(baseUrl: String, studentId: String, sessionId: String, private 
 
   fun sendFrame(jpeg: ByteArray) = send("frame", jpeg)
 
+  /** One full-resolution photo of the page, after photo_request or any time (under 8 MB). */
+  fun sendPhoto(jpeg: ByteArray) = send("photo", jpeg)
+
   fun commit() {
     socket?.send(JSONObject().put("type", "commit").toString())
   }
@@ -81,6 +86,7 @@ class LiveClient(baseUrl: String, studentId: String, sessionId: String, private 
       "audio" -> runCatching { Base64.decode(msg.optString("data"), Base64.DEFAULT) }
         .getOrNull()?.let(listener::onAudio)
       "reply_text" -> listener.onReplyText(msg.optString("text"))
+      "photo_request" -> listener.onPhotoRequest(msg.optString("text"))
       "error" -> listener.onError(msg.optString("message", "Live error."))
     }
   }

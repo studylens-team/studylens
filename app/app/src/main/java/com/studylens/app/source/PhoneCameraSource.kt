@@ -49,7 +49,7 @@ class PhoneCameraSource(private val context: Context) : FrameSource {
     capture = null
   }
 
-  override suspend fun grabJpeg(): ByteArray {
+  override suspend fun grabJpeg(maxSide: Int, quality: Int): ByteArray {
     val useCase = capture ?: error("Camera isn't ready yet")
     val image = suspendCancellableCoroutine<ImageProxy> { cont ->
       useCase.takePicture(ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageCapturedCallback() {
@@ -57,22 +57,22 @@ class PhoneCameraSource(private val context: Context) : FrameSource {
         override fun onError(exception: ImageCaptureException) = cont.resumeWithException(exception)
       })
     }
-    return withContext(Dispatchers.Default) { image.use { toUprightJpeg(it) } }
+    return withContext(Dispatchers.Default) { image.use { toUprightJpeg(it, maxSide, quality) } }
   }
 
   /** CameraX hands back a JPEG plus a rotation; the model reads the page better upright. */
-  private fun toUprightJpeg(image: ImageProxy): ByteArray {
+  private fun toUprightJpeg(image: ImageProxy, maxSide: Int, quality: Int): ByteArray {
     val buffer = image.planes[0].buffer
     val bytes = ByteArray(buffer.remaining()).also { buffer.get(it) }
     var bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-    val scale = FrameSource.MAX_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height)
+    val scale = maxSide.toFloat() / maxOf(bitmap.width, bitmap.height)
     val matrix = Matrix().apply {
       if (scale < 1f) postScale(scale, scale)
       postRotate(image.imageInfo.rotationDegrees.toFloat())
     }
     bitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     return ByteArrayOutputStream().use { out ->
-      bitmap.compress(Bitmap.CompressFormat.JPEG, FrameSource.JPEG_QUALITY, out)
+      bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
       out.toByteArray()
     }
   }
