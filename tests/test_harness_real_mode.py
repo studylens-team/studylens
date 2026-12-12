@@ -134,7 +134,7 @@ class RealModeTest(unittest.TestCase):
         self.use_real(fake_real(MISTAKE_NO_STEP))
         reply = self.ask("check")["reply_text"]
         self.assertNotIn("None", reply)
-        self.assertTrue(reply.startswith("Your last step has a mistake: product rule forgotten."))
+        self.assertTrue(reply.startswith("Let's pause on your last step: product rule forgotten."))
 
     def test_empty_exercise_in_ask_is_a_tool_error(self):
         memory.seed(SEED)

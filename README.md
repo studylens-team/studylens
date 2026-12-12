@@ -96,8 +96,16 @@ stops it. Push-to-talk with `POST /ask` stays as the fallback.
   work as with `/ask`. While the student talks, the server forwards the camera to the session at about one frame
   per second (only frames that changed), and keeps only the last 3 frames in the conversation.
   Set `OPENAI_REALTIME_MODEL` and `OPENAI_REALTIME_VOICE` in `.env` (defaults `gpt-realtime-2.1-mini`, `marin`).
-- **Demo mode:** with `USE_MOCKS=1` and no key, a loudness detector ends the turn and the answers come from
-  `fixtures/demo`. It sends text only, and the app reads it aloud with the phone's voice.
+- **Tutor rules (Mouad, Dec 12):** the tutor speaks the student's language, gives up to 3 hints per exercise
+  and then the solution, sorts each mistake with the error grid (inattention said briefly, method re-explained,
+  habit linked to an earlier session: "same trap as yesterday"), and speaks first when it sees a new mistake
+  after 4 s of quiet (at most every 15 s, never while someone talks). See `backend/harness/README.md`.
+- **Teacher's course:** `POST /courses/upload` (text, a `.txt`/`.md` file or a photo; proposal in
+  `contracts/courses.json`). In real mode `/live` adds the latest course to the tutor's instructions.
+- **Demo mode:** with `USE_MOCKS=1` and no key, a loudness detector ends the turn and the answers come from the
+  equation scenario in `fixtures/demo/scenario.json` (3(x − 4) + 2 = 5x − 6: an inattention slip, yesterday's
+  habit, a method mistake, then correct work). Run `python scripts/seed_demo.py` first so yesterday's habit is in
+  memory. It sends text only, and the app reads it aloud with the phone's voice.
 - Not tried with a real key yet. The Android app has no live screen yet.
 
 ## Tests

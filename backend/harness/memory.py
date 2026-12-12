@@ -4,11 +4,17 @@ Record shape (same as GET /student/{id}/memory and the dashboard):
     {"concept", "mistake_type", "count", "last_seen", "mastered"}
 Mastery rule (contracts/ask.json): a concept is mastered after 3 correct answers in a row,
 and a new mistake on it resets that.
+
+Also kept here (Harness only, not in contracts/memory.json):
+- mistake_log: every mistake with its session and its kind (inattention, method, habit), per
+  student and per concept. A mistake already logged in an earlier session makes a habit.
+- hints: how many hints a student has had on one exercise (3 hints, then the solution).
+- courses: the teacher's course a student uploaded (POST /courses/upload).
 """
 
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 MASTERY_STREAK = 3
 
@@ -25,7 +31,18 @@ CREATE TABLE IF NOT EXISTS sessions (
     session_id TEXT PRIMARY KEY, checks INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS exercises (
     student_id TEXT PRIMARY KEY, expected_answer TEXT);
+CREATE TABLE IF NOT EXISTS mistake_log (
+    student_id TEXT NOT NULL, concept TEXT NOT NULL, mistake_type TEXT NOT NULL,
+    error_type TEXT NOT NULL, session_id TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS hints (
+    student_id TEXT NOT NULL, exercise_key TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (student_id, exercise_key));
+CREATE TABLE IF NOT EXISTS courses (
+    student_id TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, uploaded_at TEXT NOT NULL);
 """
+
+MAX_HINTS = 3  # hints on one exercise before the tutor gives the solution
+ERROR_TYPES = ("inattention", "method", "habit")
 
 
 def _now() -> str:
@@ -110,11 +127,21 @@ def next_check_attempt(session_id: str) -> int:
     return before
 
 
+def _seed_time(r: dict) -> str:
+    """A record's last_seen, or, with "days_ago", that many days before now (so a demo seeded
+    the morning of the pitch still says "yesterday")."""
+    days = r.get("days_ago")
+    if isinstance(days, (int, float)) and not isinstance(days, bool) and days >= 0:
+        return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return r["last_seen"]
+
+
 def seed(data: dict) -> int:
     """Load {"student_id", "records": [...]} (fixtures/demo/memory_seed.json). Returns rows added."""
     student_id = data["student_id"]
     with _db() as con:
         for r in data["records"]:
+            r = dict(r, last_seen=_seed_time(r))
             con.execute(
                 """INSERT INTO mistakes VALUES (?, ?, ?, ?, ?)
                    ON CONFLICT(student_id, concept, mistake_type)
@@ -141,3 +168,59 @@ def last_expected_answer(student_id: str):
         row = con.execute("SELECT expected_answer FROM exercises WHERE student_id = ?",
                           (student_id,)).fetchone()
     return row["expected_answer"] if row else None
+
+
+def log_mistake(student_id: str, concept: str, mistake_type: str, error_type: str,
+                session_id: str, when: str = None) -> None:
+    """Remember one mistake with its kind and session (the error grid, per student and concept)."""
+    with _db() as con:
+        con.execute("INSERT INTO mistake_log VALUES (?, ?, ?, ?, ?, ?)",
+                    (student_id, concept, mistake_type, error_type, session_id, when or _now()))
+
+
+def seen_in_session(student_id: str, concept: str, mistake_type: str, session_id: str) -> bool:
+    with _db() as con:
+        row = con.execute(
+            """SELECT 1 FROM mistake_log WHERE student_id = ? AND concept = ? AND mistake_type = ?
+               AND session_id = ? LIMIT 1""", (student_id, concept, mistake_type, session_id)).fetchone()
+    return row is not None
+
+
+def error_counts(student_id: str) -> dict:
+    """{concept: {"inattention": n, "method": n, "habit": n}} from the log."""
+    counts = {}
+    with _db() as con:
+        rows = con.execute(
+            """SELECT concept, error_type, COUNT(*) AS n FROM mistake_log WHERE student_id = ?
+               GROUP BY concept, error_type""", (student_id,)).fetchall()
+    for r in rows:
+        counts.setdefault(r["concept"], dict.fromkeys(ERROR_TYPES, 0))[r["error_type"]] = r["n"]
+    return counts
+
+
+def add_hint(student_id: str, exercise_key: str) -> int:
+    """Count one more hint on this exercise. Returns how many hints it has had, this one included."""
+    with _db() as con:
+        con.execute(
+            """INSERT INTO hints VALUES (?, ?, 1)
+               ON CONFLICT(student_id, exercise_key) DO UPDATE SET count = count + 1""",
+            (student_id, exercise_key))
+        row = con.execute("SELECT count FROM hints WHERE student_id = ? AND exercise_key = ?",
+                          (student_id, exercise_key)).fetchone()
+    return row["count"]
+
+
+def save_course(student_id: str, title: str, text: str) -> dict:
+    """Keep the teacher's course a student uploaded. The latest one is the one the tutor follows."""
+    when = _now()
+    with _db() as con:
+        con.execute("INSERT INTO courses VALUES (?, ?, ?, ?)", (student_id, title, text, when))
+    return {"student_id": student_id, "title": title, "chars": len(text), "uploaded_at": when}
+
+
+def latest_course(student_id: str):
+    with _db() as con:
+        row = con.execute(
+            """SELECT title, text, uploaded_at FROM courses WHERE student_id = ?
+               ORDER BY uploaded_at DESC, rowid DESC LIMIT 1""", (student_id,)).fetchone()
+    return dict(row) if row else None

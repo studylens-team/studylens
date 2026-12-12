@@ -1,0 +1,38 @@
+{
+  "$comment": "PROPOSAL for Adam's side to review (Mouad's answer, Dec 12 10:48: the student uploads the teacher's course, and the tutor follows the teacher's method and conventions). New file; no other contract changes.",
+  "endpoints": {
+    "POST /courses/upload": {
+      "content_type": "multipart/form-data",
+      "fields": {
+        "student_id": "string, required",
+        "title": "string, optional (default \"Course\")",
+        "text": "string, optional: the course pasted as text"
+      },
+      "files": {
+        "file": "optional: text/plain or .md, or image/jpeg|png (a photo of a page, read with read_photo). PDF is not supported yet: send photos of the pages or the text."
+      },
+      "response": {
+        "student_id": "string",
+        "title": "string",
+        "chars": "integer, length kept (at most 20000)",
+        "uploaded_at": "string, date-time"
+      },
+      "errors": {
+        "400": "nothing to keep (no text, no file)",
+        "415": "file type not supported",
+        "422": "photo unreadable"
+      }
+    },
+    "GET /courses/{student_id}": {
+      "response": {
+        "student_id": "string",
+        "course": "null, or {title, uploaded_at, chars, preview (first 300 characters)}"
+      }
+    }
+  },
+  "behaviour": {
+    "latest_wins": "The tutor follows the latest course the student sent.",
+    "live_mode": "In real mode, /live adds the course (first 6000 characters) to the tutor's instructions: follow its method, vocabulary and notation.",
+    "ask_mode": "POST /ask does not use the course yet (the six tool signatures stay as agreed)."
+  }
+}

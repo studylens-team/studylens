@@ -66,7 +66,7 @@ class DemoFlowTest(unittest.TestCase):
         check = self.ask("check")
         self.assertNotIn("explanation", json.dumps(check))
         self.assertTrue(check["memory_updated"])
-        self.assertIn("same slip as last time", check["reply_text"])
+        self.assertIn("exactly the same trap as", check["reply_text"])
         rec = self.records()[0]
         self.assertEqual((rec["mistake_type"], rec["count"], rec["mastered"]),
                          ("product rule forgotten", 2, False))
@@ -88,7 +88,8 @@ class DemoFlowTest(unittest.TestCase):
             reply = self.ask("check")["reply_text"]
             self.assertIn(f"{streak} in a row", reply)
         self.assertTrue(self.records()[0]["mastered"])
-        self.assertIsNone(memory.weakest(self.student))
+        weak = memory.weakest(self.student)  # the live scenario's equation record may remain
+        self.assertTrue(weak is None or weak["concept"] != "derivatives")
 
         # 5. A new mistake resets mastery.
         self.ask("check", session="demo-2")

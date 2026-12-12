@@ -84,8 +84,9 @@ class EndToEndHttpTest(unittest.TestCase):
     def record(self):
         body = self.http.get(f"/student/{SEED['student_id']}/memory").json()
         self.assertEqual(body["student_id"], SEED["student_id"])
-        self.assertEqual(len(body["records"]), 1)
-        return body["records"][0]
+        mine = [r for r in body["records"] if r["concept"] == SEED["records"][0]["concept"]]
+        self.assertEqual(len(mine), 1)  # the derivatives story (the seed also holds the live scenario's record)
+        return mine[0]
 
     def test_full_demo_story(self):
         # Yesterday's mistake is in memory.
@@ -100,7 +101,8 @@ class EndToEndHttpTest(unittest.TestCase):
         # Check: the same slip as yesterday, linked to it.
         check = self.ask("check", "morning")
         self.assertTrue(check["memory_updated"])
-        self.assertIn("same slip as last time, 2 times now", check["reply_text"])
+        self.assertIn("exactly the same trap as", check["reply_text"])
+        self.assertIn("2 times now", check["reply_text"])
         self.assertEqual(check["detected"]["concept"], SEED["records"][0]["concept"])
 
         # The same slip again in a new session.

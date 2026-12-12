@@ -13,9 +13,17 @@ student stops talking, the server adds the latest frame to their turn and then a
 answer, so the model sees the page as it was at the end of the question (one image per
 question, not one per second).
 
-Demo mode (USE_MOCKS=1, no key) answers from fixtures/demo, with a small loudness detector in
-place of the Realtime API's voice detection. It sends `reply_text` with no audio, and the app
-reads it aloud with the phone's own voice, as it does for /ask in demo mode.
+The tutor also speaks first (Mouad, Dec 12 10:48): when nobody has spoken for a few seconds,
+the server checks the latest frame on its own, at most every 15 s and never while the student
+talks or the tutor answers. If the Harness finds a mistake not raised yet in this session, the
+tutor says it. A page that looks right changes nothing (no mastery points for silent checks).
+The tutor speaks the student's language, follows the error grid and the 3-hint rule from the
+Harness (backend/harness/flow.py), and the teacher's course the student uploaded, if any.
+
+Demo mode (USE_MOCKS=1, no key) plays the equation scenario in fixtures/demo/scenario.json
+(backend/tools/mocks_scenario.py), with a small loudness detector in place of the Realtime
+API's voice detection. It sends `reply_text` with no audio, and the app reads it aloud with the
+phone's own voice, as it does for /ask in demo mode.
 """
 
 import asyncio
@@ -27,8 +35,9 @@ import struct
 import time
 from collections import deque
 
+from backend.harness import memory
 from backend.harness.flow import live_turn
-from backend.tools import mocks
+from backend.tools import mocks_scenario
 
 SAMPLE_RATE = 24000
 BYTES_PER_SECOND = SAMPLE_RATE * 2  # PCM 16-bit mono
@@ -37,14 +46,28 @@ REALTIME_MODEL_DEFAULT = "gpt-realtime-2.1-mini"
 REALTIME_VOICE_DEFAULT = "marin"
 
 LIVE_RULES = (
-    "You are StudyLens, a patient math tutor for high school and first-year students, working on "
-    "derivatives. You see the student's page through their camera and hear them speak. "
-    "Never give the final answer or the corrected step: point at where to look and which rule applies. "
+    "You are StudyLens, a patient math tutor for students of any level, from middle school to "
+    "university. You see the student's page through their camera and hear them speak. "
+    "Always answer in the language the student speaks (French, Moroccan Darija, Arabic, English...), "
+    "in one or two short sentences. "
     "Before you judge the work, call a tool: check_work when they ask if their work or a step is right, "
     "give_hint when they are stuck, new_exercise when they want practice. Then say the tool's reply_text "
-    "in your own short words, one or two sentences, in the language the student speaks. "
+    "in your own words. "
+    "Hints: never give the final answer or the corrected step, unless a tool result has "
+    "give_solution true. That means the student has had three hints on this exercise: then walk them "
+    "through the full solution, one step at a time. "
+    "Error grid, from the tool's error_type: inattention means one short sentence that keeps the rhythm; "
+    "method means pause and re-explain the principle simply; habit means say out loud that it is the "
+    "same trap as before, as the reply says. "
+    "When a system message says you noticed a mistake on the page yourself, say it right away, briefly, "
+    "without waiting for a question. "
     "If you can't see a page, ask them to point the camera at their work."
 )
+COURSE_RULES = ("The student uploaded their teacher's course, below. Follow its method, vocabulary "
+                "and notation when you explain.\n---\n{course}\n---")
+COURSE_MAX_CHARS = 6000
+PROACTIVE_NOTE = ("You noticed this on the student's page yourself (error_type: {error_type}). "
+                  "Say it now, briefly, in the student's language: {reply}")
 
 TOOLS = [
     {"type": "function", "name": "check_work",
@@ -75,13 +98,21 @@ def realtime_settings() -> dict:
     }
 
 
-def session_config(voice: str, transcribe_model: str) -> dict:
+def instructions(course: str = None) -> str:
+    """The tutor's rules, plus the teacher's course when the student uploaded one."""
+    course = (course or "").strip()
+    if not course:
+        return LIVE_RULES
+    return LIVE_RULES + "\n\n" + COURSE_RULES.format(course=course[:COURSE_MAX_CHARS])
+
+
+def session_config(voice: str, transcribe_model: str, course: str = None) -> dict:
     """The Realtime session: audio in and out at 24 kHz, server voice detection that does not
     answer by itself (we add the frame first), talking over the tutor interrupts it."""
     return {
         "type": "realtime",
         "output_modalities": ["audio"],
-        "instructions": LIVE_RULES,
+        "instructions": instructions(course),
         "audio": {
             "input": {
                 "format": {"type": "audio/pcm", "rate": SAMPLE_RATE},
@@ -130,14 +161,22 @@ class LiveSession:
         if frame:
             self.frame = frame
 
-    async def run_tool(self, name: str, arguments: dict, use_mocks: bool) -> dict:
-        """Run one Harness turn in a worker thread (the tools block) and tell the app what was found."""
+    tools = None  # demo mode plays the scenario tools; real mode uses USE_MOCKS's choice
+
+    async def run_tool(self, name: str, arguments: dict, use_mocks: bool, proactive: bool = False) -> dict:
+        """Run one Harness turn in a worker thread (the tools block) and tell the app what was found.
+        A check made on its own tells the app only when it found something to say."""
         mode = TOOL_MODES.get(name, "hint")
         question = str(arguments.get("question") or self.transcript or "")
-        result = await asyncio.to_thread(live_turn, mode, self.frame, question,
-                                         self.student_id, self.session_id, use_mocks)
-        await self.send({"type": "detected", "tool": name, "detected": result["detected"],
-                         "memory_updated": result["memory_updated"]})
+        frame = self.frame
+        kwargs = {"proactive": True} if proactive else {}
+        if self.tools is not None:
+            kwargs["tools"] = self.tools
+        result = await asyncio.to_thread(live_turn, mode, frame, question,
+                                         self.student_id, self.session_id, use_mocks, **kwargs)
+        if not proactive or result.get("speak"):
+            await self.send({"type": "detected", "tool": name, "detected": result["detected"],
+                             "memory_updated": result["memory_updated"]})
         return result
 
 
@@ -147,6 +186,9 @@ class MockLive(LiveSession):
     THRESHOLD = 500.0  # RMS above this counts as speech
     MIN_SPEECH_S = 0.3
     END_SILENCE_S = 0.7
+    QUIET_S = 4.0  # silence before the tutor may speak first
+    PROACTIVE_INTERVAL_S = 15.0  # at most one check on its own per 15 s
+    tools = mocks_scenario
 
     def __init__(self, send, student_id, session_id):
         super().__init__(send, student_id, session_id)
@@ -154,6 +196,8 @@ class MockLive(LiveSession):
         self.speech_s = 0.0
         self.silence_s = 0.0
         self.turns = 0
+        self.quiet_s = 0.0  # time with nobody talking (counted in audio, so tests need no clock)
+        self.since_proactive_s = None  # audio time since the last check on its own
 
     async def start(self) -> None:
         await self.send({"type": "ready", "mocks": True, "sample_rate": SAMPLE_RATE})
@@ -172,12 +216,15 @@ class MockLive(LiveSession):
         if not pcm:
             return
         seconds = len(pcm) / BYTES_PER_SECOND
+        if self.since_proactive_s is not None:
+            self.since_proactive_s += seconds
         if _rms(pcm) >= self.THRESHOLD:
             if not self.speaking:
                 self.speaking = True
                 await self.send({"type": "speech_started"})
             self.speech_s += seconds
             self.silence_s = 0.0
+            self.quiet_s = 0.0
         elif self.speaking:
             self.silence_s += seconds
             if self.silence_s >= self.END_SILENCE_S:
@@ -186,6 +233,22 @@ class MockLive(LiveSession):
                 await self.send({"type": "speech_stopped"})
                 if long_enough:
                     await self._answer()
+        else:
+            self.quiet_s += seconds
+            await self._maybe_speak_first()
+
+    async def _maybe_speak_first(self) -> None:
+        """Nobody has talked for QUIET_S: look at the page on its own, at most every 15 s."""
+        if not self.frame or self.quiet_s < self.QUIET_S:
+            return
+        if self.since_proactive_s is not None and self.since_proactive_s < self.PROACTIVE_INTERVAL_S:
+            return
+        self.since_proactive_s = 0.0
+        result = await self.run_tool("check_work", {}, use_mocks=True, proactive=True)
+        if result.get("speak"):
+            self.quiet_s = 0.0
+            await self.send({"type": "reply_text", "text": result["reply_text"]})
+            await self.send({"type": "reply_done"})
 
     def _reset(self) -> None:
         self.speaking = False
@@ -193,12 +256,13 @@ class MockLive(LiveSession):
         self.silence_s = 0.0
 
     async def _answer(self) -> None:
-        self.transcript = mocks.transcribe(b"")
+        self.transcript = self.tools.transcribe(b"")
         await self.send({"type": "transcript", "text": self.transcript})
-        # First question gets a hint, later ones a check: the demo story of /ask.
+        # First question gets a hint, later ones a check (the next step of the scenario).
         tool = "give_hint" if self.turns == 0 else "check_work"
         self.turns += 1
         result = await self.run_tool(tool, {"question": self.transcript}, use_mocks=True)
+        self.quiet_s = 0.0
         await self.send({"type": "reply_text", "text": result["reply_text"]})
         await self.send({"type": "reply_done"})
 
@@ -208,6 +272,8 @@ class RealtimeLive(LiveSession):
 
     FRAME_INTERVAL_S = 1.0  # at most one frame per second while the student talks
     MAX_FRAMES = 3  # frames kept in the conversation; older ones are deleted
+    QUIET_S = 4.0  # nobody talking for this long before the tutor may speak first
+    PROACTIVE_INTERVAL_S = 15.0  # at most one check on its own per 15 s
 
     def __init__(self, send, student_id, session_id, conn):
         super().__init__(send, student_id, session_id)
@@ -218,12 +284,19 @@ class RealtimeLive(LiveSession):
         self.frame_count = 0
         self.speaking = False  # between speech_started and the end of the turn
         self.clock = time.monotonic  # tests swap in a fake clock
+        self.responding = False  # from response.create until the answer is done
+        self.last_activity = self.clock()  # when someone last stopped talking
+        self.last_proactive_at = None
+        self.proactive_frame = b""  # the frame the last check on its own looked at
+        self.proactive_task = None
         self.follow_up = False  # a tool ran during this response: ask for the spoken answer after it
 
     async def start(self) -> None:
         settings = realtime_settings()
+        course = memory.latest_course(self.student_id)
         await self.conn.send({"type": "session.update",
-                              "session": session_config(settings["voice"], settings["transcribe"])})
+                              "session": session_config(settings["voice"], settings["transcribe"],
+                                                        course["text"] if course else None)})
         await self.send({"type": "ready", "mocks": False, "sample_rate": SAMPLE_RATE})
 
     async def on_message(self, msg: dict) -> None:
@@ -232,6 +305,8 @@ class RealtimeLive(LiveSession):
             self.on_frame(msg)
             if self.speaking:
                 await self._send_frame(throttle=True)
+            else:
+                self._maybe_speak_first()
         elif kind == "audio":
             pcm = decode_b64(msg.get("data"))
             if pcm:
@@ -251,11 +326,13 @@ class RealtimeLive(LiveSession):
             await self._send_frame(throttle=False)  # what the camera shows as they start
         elif kind == "input_audio_buffer.speech_stopped":
             self.speaking = False
+            self.last_activity = self.clock()
             await self.send({"type": "speech_stopped"})
         elif kind == "input_audio_buffer.committed":
             self.speaking = False
+            self.last_activity = self.clock()
             await self._send_frame(throttle=False)  # the page as it is at the end of the question
-            await self.conn.send({"type": "response.create"})
+            await self._respond()
         elif kind == "conversation.item.input_audio_transcription.completed":
             self.transcript = get("transcript") or ""
             await self.send({"type": "transcript", "text": self.transcript})
@@ -268,8 +345,10 @@ class RealtimeLive(LiveSession):
         elif kind == "response.done":
             if self.follow_up:
                 self.follow_up = False
-                await self.conn.send({"type": "response.create"})
+                await self._respond()
             else:
+                self.responding = False
+                self.last_activity = self.clock()
                 await self.send({"type": "reply_done"})
         elif kind == "error":
             err = get("error")
@@ -296,6 +375,36 @@ class RealtimeLive(LiveSession):
         while len(self.frame_items) > self.MAX_FRAMES:
             await self.conn.send({"type": "conversation.item.delete", "item_id": self.frame_items.popleft()})
 
+    async def _respond(self) -> None:
+        self.responding = True
+        await self.conn.send({"type": "response.create"})
+
+    def _maybe_speak_first(self) -> None:
+        """Nobody is talking: start a check on its own of the latest frame, if it's time."""
+        if self.speaking or self.responding or not self.frame or self.frame == self.proactive_frame:
+            return
+        if self.proactive_task is not None and not self.proactive_task.done():
+            return
+        now = self.clock()
+        if now - self.last_activity < self.QUIET_S:
+            return
+        if self.last_proactive_at is not None and now - self.last_proactive_at < self.PROACTIVE_INTERVAL_S:
+            return
+        self.last_proactive_at = now
+        self.proactive_frame = self.frame
+        self.proactive_task = asyncio.ensure_future(self._speak_first())
+
+    async def _speak_first(self) -> None:
+        result = await self.run_tool("check_work", {}, use_mocks=False, proactive=True)
+        if not result.get("speak") or self.speaking or self.responding:
+            return  # nothing new, or someone started talking meanwhile
+        await self._send_frame(throttle=False)  # so the tutor sees what it talks about
+        note = PROACTIVE_NOTE.format(error_type=result.get("error_type") or "unknown",
+                                     reply=result["reply_text"])
+        await self.conn.send({"type": "conversation.item.create", "item": {
+            "type": "message", "role": "system", "content": [{"type": "input_text", "text": note}]}})
+        await self._respond()
+
     async def _on_function_call(self, name, call_id, arguments) -> None:
         try:
             args = json.loads(arguments or "{}")
@@ -305,6 +414,9 @@ class RealtimeLive(LiveSession):
         # Only what the model needs to speak: never an expected answer (live_turn never returns one).
         output = {"reply_text": result["reply_text"], "detected": result["detected"],
                   "memory_updated": result["memory_updated"]}
+        for key in ("error_type", "hints_given", "give_solution"):  # for the error grid and the 3 hints
+            if key in result:
+                output[key] = result[key]
         await self.conn.send({"type": "conversation.item.create", "item": {
             "type": "function_call_output", "call_id": call_id, "output": json.dumps(output)}})
         self.follow_up = True
@@ -366,6 +478,8 @@ async def _bridge(receive, safe_send, student_id, session_id, connect) -> None:
         finally:
             for task in tasks:
                 task.cancel()
+            if session.proactive_task is not None:
+                session.proactive_task.cancel()
 
 
 def _openai_connect():
