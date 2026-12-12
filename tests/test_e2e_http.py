@@ -7,6 +7,10 @@ then answers correctly three times and the concept is mastered.
 Run: python -m unittest tests.test_e2e_http -v
 """
 
+import os as _os
+
+_os.environ.setdefault("TUTOR_LANGUAGE", "English")  # what tests/conftest.py does, for python -m unittest too
+
 import json
 import os
 import socket

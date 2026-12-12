@@ -3,6 +3,10 @@
 Run: USE_MOCKS=1 python -m pytest -q tests/test_ask_french.py
 """
 
+import os as _os
+
+_os.environ.setdefault("TUTOR_LANGUAGE", "English")  # what tests/conftest.py does, for python -m unittest too
+
 import types
 from unittest import mock
 

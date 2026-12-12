@@ -1,5 +1,9 @@
 """A blank TOOL_TIMEOUT_S falls back to the default instead of breaking the tools on import."""
 
+import os as _os
+
+_os.environ.setdefault("TUTOR_LANGUAGE", "English")  # what tests/conftest.py does, for python -m unittest too
+
 import importlib
 import os
 import unittest

@@ -5,6 +5,10 @@ live tutor's rules; changed only through /settings.
 Run: python -m unittest discover -s tests -v
 """
 
+import os as _os
+
+_os.environ.setdefault("TUTOR_LANGUAGE", "English")  # what tests/conftest.py does, for python -m unittest too
+
 import asyncio
 import json
 import os

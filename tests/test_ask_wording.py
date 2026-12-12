@@ -3,6 +3,10 @@
 Run: python -m pytest -q tests/test_ask_wording.py
 """
 
+import os as _os
+
+_os.environ.setdefault("TUTOR_LANGUAGE", "English")  # what tests/conftest.py does, for python -m unittest too
+
 import types
 from unittest import mock
 
