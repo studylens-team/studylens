@@ -28,6 +28,9 @@ those classes. Nothing has been built in Android Studio or tried on the glasses 
      mwdat.client_token=YOUR_CLIENT_TOKEN
      ```
      `local.properties` is in `.gitignore`. Never commit these values, and never paste them in Slack.
+   - *Server address:* `python scripts/start_demo.py` on the laptop prints a line like
+     `studylens.server_url=http://192.168.x.y:8000`. Put it in `app/local.properties` before Build,
+     so the app starts pointed at the laptop (it can still be changed in the app's Settings).
 2. **Build and run.** Open `app/` in Android Studio on branch `app-glasses-live`, Sync, then Run.
    Gradle downloads `com.meta.wearable:mwdat-core` and `mwdat-camera` 1.1.1 from Maven Central.
    No GitHub token is needed.
@@ -42,7 +45,9 @@ those classes. Nothing has been built in Android Studio or tried on the glasses 
      Use headphones then, so the phone's mic doesn't hear the tutor.
    - **Sharp photo** takes a photo with the glasses. If that fails, it sends the latest video frame.
 5. **Recording the demo video.** Record the phone's screen (the glasses' view, the reply text) while
-   the tutor speaks. The demo story is in `DEMO.md` (the equation 3(x − 4) + 2 = 5x − 6).
+   the tutor speaks. Captions appear over the view for 6 seconds each, so the jury sees the rules at
+   work: "Hint 1 of 3, no answer given", "Method error: ...", "Steps in after a silence. ...",
+   "Camera too blurry: the tutor asks for one sharp photo". The demo story is in `DEMO.md` (the equation 3(x − 4) + 2 = 5x − 6).
 
 ## What changed in the app
 

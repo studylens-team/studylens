@@ -26,6 +26,10 @@ android {
     }
     manifestPlaceholders["mwdatApplicationId"] = local.getProperty("mwdat.application_id", "0")
     manifestPlaceholders["mwdatClientToken"] = local.getProperty("mwdat.client_token", "0")
+    // The laptop's address for the app, also from local.properties: studylens.server_url, as
+    // printed by scripts/start_demo.py. It can still be changed in the app's Settings.
+    val serverUrl = local.getProperty("studylens.server_url", "http://192.168.1.10:8000").trim().replace("\"", "")
+    buildConfigField("String", "DEFAULT_SERVER_URL", "\"$serverUrl\"")
   }
 
   buildTypes {
@@ -40,7 +44,10 @@ android {
     targetCompatibility = JavaVersion.VERSION_17
   }
   kotlinOptions { jvmTarget = "17" }
-  buildFeatures { compose = true }
+  buildFeatures {
+    compose = true
+    buildConfig = true
+  }
 }
 
 dependencies {

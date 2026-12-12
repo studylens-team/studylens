@@ -53,6 +53,8 @@ data class UiState(
   /** The tutor can't read the page from the live frames and asked for a sharp photo. */
   val photoRequested: Boolean = false,
   val sendingCourse: Boolean = false,
+  /** The tutor's rule at work, shown over the camera view for the demo video ("Hint 1 of 3"...). */
+  val caption: String? = null,
 )
 
 /** Push-to-talk: press starts recording, release grabs a photo, stops recording and posts both. */
@@ -233,9 +235,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
   }
 
+  private var captionJob: Job? = null
+
   private fun stopLive() {
     frameJob?.cancel()
     frameJob = null
+    captionJob?.cancel()
+    captionJob = null
     glasses.audioSink = null
     mic?.stop()
     mic = null
@@ -244,7 +250,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     pcmPlayer?.release()
     pcmPlayer = null
     player.stop()
-    _state.update { it.copy(live = false, photoRequested = false, status = "Hold the button and ask your question.") }
+    _state.update { it.copy(live = false, photoRequested = false, caption = null, status = "Hold the button and ask your question.") }
   }
 
   private val liveListener = object : LiveListener {
@@ -304,6 +310,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onPhotoRequest(text: String) {
       _state.update { it.copy(photoRequested = true, status = "The tutor can't read your page. Tap \"Sharp photo\".") }
+    }
+
+    override fun onCaption(text: String) {
+      _state.update { it.copy(caption = text) }
+      captionJob?.cancel()
+      captionJob = viewModelScope.launch {
+        delay(6000)
+        _state.update { if (it.caption == text) it.copy(caption = null) else it }
+      }
     }
 
     override fun onError(message: String) = _state.update { it.copy(status = message) }

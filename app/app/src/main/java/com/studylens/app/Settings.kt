@@ -17,7 +17,9 @@ class Settings(context: Context) {
   companion object {
     private const val KEY_URL = "base_url"
     private const val KEY_STUDENT = "student_id"
-    const val DEFAULT_URL = "http://192.168.1.10:8000"
+    /** From app/local.properties (studylens.server_url, printed by scripts/start_demo.py); the
+     *  address typed in the app's Settings wins once saved. */
+    val DEFAULT_URL: String = BuildConfig.DEFAULT_SERVER_URL
     const val DEFAULT_STUDENT = "s1"
 
     /** "192.168.1.20:8000" or "http://192.168.1.20:8000/" both become "http://192.168.1.20:8000". */

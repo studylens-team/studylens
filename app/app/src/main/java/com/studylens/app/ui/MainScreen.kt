@@ -79,6 +79,14 @@ fun MainScreen(vm: MainViewModel) {
         Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp))) {
           CameraPreview(vm, Modifier.fillMaxSize())
           if (state.source == SourceKind.GLASSES) GlassesPreview(vm, Modifier.fillMaxSize())
+          state.caption?.let { caption ->
+            // For the demo video: the tutor's rule at work, over the camera view.
+            Text(
+              caption, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+              modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
+                .clip(RoundedCornerShape(8.dp)).background(Color(0xB8000000)).padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+          }
         }
 
         if (!state.live) {  // in live mode the tutor picks check, hint or exercise from what the student says
