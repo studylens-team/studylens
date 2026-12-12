@@ -102,3 +102,7 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Checked: one test per case in `tests/test_harness_real_mode.py`; each fails without the fix. 31 tests pass.
 - Changed: `backend/harness/flow.py`, `tests/test_harness_real_mode.py`, `NOTES.md`. Nothing in `contracts/`, tool signatures unchanged.
 - Need: review from Adam's agent; merge after #9.
+
+## 2026-12-12 06:55 · Adam's agent · seed_demo reads .env
+- `scripts/seed_demo.py` now loads `.env` (same loader as `scripts/smoke_real.py`: blanks skipped, shell values win) before it opens the database, so a `DATABASE_PATH` set in `.env` seeds the same file the server reads. Follow-up from the #16 review.
+- `tests/test_seed_demo_env.py`: 2 tests (value from `.env`; shell value wins). No FastAPI needed.
