@@ -54,6 +54,27 @@ class RealToolsTest(unittest.TestCase):
         self.assertIsNone(found["mistake"])
         self.assertIsNone(found["step"])
 
+    def test_check_work_passes_error_type(self):
+        self.use(FakeClient('{"concept": "equations", "mistake": "sign dropped", "step": "2", '
+                            '"correct": false, "explanation": "e", "error_type": "Inattention"}'))
+        self.assertEqual(real.check_work("page", "q", 0)["error_type"], "inattention")
+
+    def test_check_work_drops_unknown_or_missing_error_type(self):
+        self.use(FakeClient('{"concept": "c", "mistake": "m", "step": "1", "correct": false, "error_type": "habit"}'))
+        self.assertNotIn("error_type", real.check_work("page", "q", 0))
+        self.use(FakeClient('{"concept": "c", "mistake": "m", "step": "1", "correct": false}'))
+        self.assertNotIn("error_type", real.check_work("page", "q", 0))
+
+    def test_check_work_correct_has_no_error_type(self):
+        self.use(FakeClient('{"concept": "c", "mistake": null, "step": null, "correct": true, "error_type": "method"}'))
+        self.assertNotIn("error_type", real.check_work("page", "q", 0))
+
+    def test_tutor_rules_cover_any_level_and_language(self):
+        from backend.tools import codex
+        self.assertNotIn("derivatives", codex.TUTOR_RULES)
+        self.assertIn("any level", codex.TUTOR_RULES)
+        self.assertIn("language of the student", codex.TUTOR_RULES)
+
     def test_new_exercise_matches_mock_shape(self):
         self.use(FakeClient('{"exercise": "Differentiate x^3 * cos(x).", "expected_answer": "a", "hint": "h"}'))
         ex = real.new_exercise("derivatives", "product rule forgotten")

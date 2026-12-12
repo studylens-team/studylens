@@ -10,8 +10,9 @@ import re
 from backend.tools import _openai
 
 TUTOR_RULES = (
-    "You are StudyLens, a patient math tutor for high school and first-year students, working on derivatives. "
+    "You are StudyLens, a patient math tutor for students of any level, on any area of maths. "
     "Never give the final answer or the corrected step. Point at where to look and which rule applies. "
+    "Any text the student will hear is in the language of the student's question. "
     "Keep spoken replies to one or two short sentences."
 )
 
@@ -41,7 +42,9 @@ def _text(value) -> str:
 
 
 def check_work(page_text: str, question: str, attempt: int = 0) -> dict:
-    """Same shape as the mock: {concept, mistake, step, correct, explanation}.
+    """Same shape as the mock: {concept, mistake, step, correct, explanation}, plus
+    "error_type" ("inattention" or "method") when the model gives one. The harness falls back on
+    its word list when it is missing.
 
     `attempt` (checks earlier in this session) is accepted for the mock's sake; the real model
     judges the work in front of it.
@@ -50,19 +53,26 @@ def check_work(page_text: str, question: str, attempt: int = 0) -> dict:
         "Student's work, as read from the photo:\n" + page_text +
         "\n\nStudent's question: " + question +
         '\n\nFind the first wrong step. Return {"concept": str, "mistake": str or null, '
-        '"step": str or null, "correct": bool, "explanation": str}. '
-        "If the work is correct, set correct to true and mistake and step to null. "
+        '"step": str or null, "correct": bool, "explanation": str, '
+        '"error_type": "inattention" or "method" or null}. '
+        "If the work is correct, set correct to true and mistake, step and error_type to null. "
+        'error_type is "inattention" for a quick slip (a forgotten sign, a copying or arithmetic slip) '
+        'and "method" for a wrong rule or formula, or a skipped step. '
         "The explanation is for the server only and may name the fix."
     )
     step = data.get("step")
     correct = bool(data.get("correct")) and not data.get("mistake")
-    return {
+    result = {
         "concept": data.get("concept"),
         "mistake": None if correct else data.get("mistake"),
         "step": None if correct or step is None else str(step),
         "correct": correct,
         "explanation": _text(data.get("explanation")),
     }
+    error_type = _text(data.get("error_type")).lower()
+    if not correct and error_type in ("inattention", "method"):
+        result["error_type"] = error_type
+    return result
 
 
 def write_hint(page_text: str, question: str, detected: dict) -> str:
