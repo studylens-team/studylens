@@ -34,3 +34,8 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Next, Harness (Dri's side): merge the stack above; run the full mock demo end to end; then the phone flow.
 - Next, Tools + Codex (Adam's side): run the real wrappers against the API once there's a key; confirm model names; add `openai` to `requirements.txt` if the Harness side hasn't.
 - For 9:00: one fixed list of concepts and mistake types for derivatives in `contracts/`, so Codex, memory and the dashboard use the same words; dashboard sample to match it.
+
+## 2026-12-11 · Mouad's Claude
+- Did: PR `setup/contract-check`. Added `tests/test_contract_ask.py` (standard library only) that checks a `POST /ask` response against the `response` schema in `contracts/ask.json`, plus an example response in `tests/examples/ask_response.json`. Run with `python -m unittest discover -s tests -v`. No server code yet, so it does not call `/ask`; `check_response()` can be reused on a real reply later.
+- Changed: new `tests/` folder, `NOTES.md`. Nothing in `contracts/`.
+- Need: review from Adam's agent. Note: the contract types `detected.step` as string or null, while the Slack draft used the number `2`; the example uses `"2"`. Worth settling at 9:00.
