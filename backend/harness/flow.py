@@ -4,14 +4,26 @@ Shape of the reply: contracts/ask.json (response). Always returns a reply, never
 on failure the reply is a short fallback and `error` says what failed.
 
 Modes:
-- hint: a hint on the student's work, no final answer. Memory is not changed.
-- check: finds the mistake, links it to the same mistake seen before, updates memory.
-  A correct answer counts toward mastery (3 in a row).
+- hint: a hint on the student's work, no final answer. Up to 3 hints on the same exercise
+  (counted in memory); after the third, the next ask gets the solution (Mouad, Dec 12 10:48).
+- check: finds the mistake, sorts it with the error grid and updates memory. A correct answer
+  counts toward mastery (3 in a row).
 - exercise: a new exercise on the student's weakest concept.
+
+Error grid (Mouad, Dec 12 10:48), kept in memory per student and per concept:
+- inattention (a forgotten sign, a quick calculation slip): said briefly, to keep the rhythm.
+- method (wrong formula, skipped step): pause and re-explain the principle.
+- habit (the same mistake as in an earlier session): linked out loud, "same trap as yesterday".
+Replies are in English; in live mode the tutor says them in the student's language.
 
 Tools: mocks when USE_MOCKS=1, otherwise the real wrappers in backend/tools/real.py
 (same six functions, agreed on Slack).
 """
+
+import re
+import unicodedata
+from difflib import SequenceMatcher
+from datetime import datetime, timezone
 
 from backend.harness import memory
 from backend.harness.guard import guarded_hint
@@ -35,18 +47,7 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         return _fallback("tools_not_available")
     try:
         transcript = tools.transcribe(audio)
-        if mode == "exercise":
-            reply, detected, updated = _exercise(tools, student_id)
-        else:
-            page = tools.read_photo(photo)
-            if mode == "check":
-                reply, detected, updated = _check(tools, page, transcript, student_id, session_id)
-            else:
-                found = tools.check_work(page, transcript)
-                detected = {k: found.get(k) for k in NO_DETECTION}
-                reply = guarded_hint(tools.write_hint, page, transcript, detected,
-                                     expected_answer=memory.last_expected_answer(student_id))
-                updated = False
+        reply, detected, updated, _ = _run(tools, mode, photo, transcript, student_id, session_id)
     except Exception:  # keep the app talking even if a tool breaks
         return _fallback("tool_error")
     # The reply is ready: if only text-to-speech fails, keep it with no audio URL
@@ -62,41 +63,230 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
     }
 
 
-def _check(tools, page, transcript, student_id, session_id):
+def _run(tools, mode, photo, transcript, student_id, session_id, proactive=False):
+    """One turn of the Harness once the question is known:
+    (reply, detected, memory_updated, extra). `extra` holds what live mode needs on top:
+    error_type, speak (False when a check on its own finds nothing to say), hints_given,
+    give_solution."""
+    if mode == "exercise":
+        return (*_exercise(tools, student_id), {})
+    page = _read_page(tools, photo)
+    if mode == "check":
+        return _check(tools, page, transcript, student_id, session_id, proactive)
+    return _hint(tools, page, transcript, student_id, session_id)
+
+
+class PageUnreadable(Exception):
+    """The camera image is too poor to read the sheet (Mouad, Dec 12 13:03: live mode works when the
+    tutor can read the page; otherwise the student sends one clear, high-quality photo)."""
+
+
+def _read_page(tools, photo) -> str:
+    """read_photo, with an unreadable page as its own case. The real read_photo raises
+    ValueError("photo unreadable"); an empty read counts the same."""
+    try:
+        page = tools.read_photo(photo)
+    except ValueError as exc:
+        if "unreadable" in str(exc).lower():
+            raise PageUnreadable() from exc
+        raise
+    if not (page or "").strip():
+        raise PageUnreadable()
+    return page
+
+
+ASK_PHOTO = ("I can't read your sheet well from the live camera. Take one clear photo of your page "
+             "and send it, and I'll carry on from there.")
+NO_PAGE = "I can't see your page yet. Point the camera at your work and ask again."
+THIRD_HINT = " That was your third hint. If you're still stuck, ask me again and I'll show you the solution."
+SOLUTION_INTRO = "You've had three hints, so let's go through it together. "
+SOLUTION_FALLBACK = "Tell me which step you're on, and I'll show you how to do it, one step at a time."
+SILENT = ""  # a check made on its own that found nothing new: the tutor stays quiet
+
+
+# Camera reads of one statement differ a little from frame to frame (a lost accent, a minus read
+# as a dash, a dropped space, one misread character). Two keys this close are the same exercise.
+SAME_EXERCISE = 0.85      # against any exercise this student already had hints on
+SAME_AS_CURRENT = 0.75    # against the exercise they're on in this session: keep it unless clearly new
+_SYMBOLS = {"\u2212": "-", "\u2013": "-", "\u2014": "-", "\u00d7": "*", "\u00b7": "*", "\u00f7": "/",
+            "\u2236": ":", "\u2264": "<=", "\u2265": ">="}
+
+
+def _normalise(line: str) -> str:
+    """Lowercase, accents and spaces gone, math signs in plain ASCII, other punctuation dropped."""
+    line = "".join(_SYMBOLS.get(c, c) for c in line)
+    line = unicodedata.normalize("NFKD", line)
+    line = "".join(c for c in line if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^0-9a-z+\-*/=^()<>]", "", line)
+
+
+def exercise_key(page_text: str, session_id: str) -> str:
+    """Which exercise the hints count for: the first line of the page (the exercise statement),
+    normalised so small misreads don't change it. A very short first line ("Exercice 2") takes
+    the next line too. The session when the page has no text."""
+    key = ""
+    for line in (page_text or "").splitlines():
+        key += _normalise(line)
+        if len(key) >= 12:
+            break
+    return key[:160] if key else "session:" + session_id
+
+
+def match_exercise(student_id: str, session_id: str, key: str) -> str:
+    """The exercise a fresh camera read belongs to. A page with no text stays on the exercise of
+    this session; a near-identical statement reuses the key it already has, so the hint count
+    doesn't restart at zero because one frame read the statement a little differently."""
+    known = memory.hint_keys(student_id)
+    current = next((k for k, s in known if s == session_id), None)
+    if key.startswith("session:"):
+        return current or key
+    if current and SequenceMatcher(None, key, current).ratio() >= SAME_AS_CURRENT:
+        return current
+    best, score = key, SAME_EXERCISE
+    for k, _ in known:
+        if k.startswith("session:"):
+            continue
+        r = SequenceMatcher(None, key, k).ratio()
+        if r >= score:
+            best, score = k, r
+    return best
+
+
+def _hint(tools, page, transcript, student_id, session_id):
+    found = tools.check_work(page, transcript)
+    detected = {k: found.get(k) for k in NO_DETECTION}
+    key = match_exercise(student_id, session_id, exercise_key(page, session_id))
+    given = memory.add_hint(student_id, key, session_id)
+    if given > memory.MAX_HINTS:
+        # Mouad's rule: three hints, then the solution. The explanation is the server-only
+        # account of the fix, so it is spoken here on purpose, without the hint guard.
+        explanation = (found.get("explanation") or "").strip()
+        reply = SOLUTION_INTRO + (explanation or SOLUTION_FALLBACK)
+        return reply, detected, False, {"hints_given": memory.MAX_HINTS, "give_solution": True}
+    reply = guarded_hint(tools.write_hint, page, transcript, detected,
+                         expected_answer=memory.last_expected_answer(student_id))
+    if given == memory.MAX_HINTS:
+        reply += THIRD_HINT
+    return reply, detected, False, {"hints_given": given, "give_solution": False}
+
+
+def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
+              use_mocks: bool, proactive: bool = False, tools=None) -> dict:
+    """One Harness turn for live mode (backend/live.py): the question is already text and the
+    photo is the latest camera frame. Same rules as /ask: memory, mastery, hint guard, and the
+    expected answer never leaves the server. No speech here, the live session speaks.
+
+    `proactive`: a check the tutor makes on its own (nobody asked). It never counts a correct
+    answer toward mastery, and `speak` is False unless it found a mistake not yet raised in this
+    session. `tools` lets demo mode use its scripted scenario (same six functions)."""
+    if mode not in MODES:
+        mode = "hint"
+    if not photo and mode != "exercise":
+        return {"reply_text": NO_PAGE, "detected": dict(NO_DETECTION), "memory_updated": False,
+                "error": "no_frame", "speak": not proactive}
+    try:
+        tools = tools or _tools(use_mocks)
+        reply, detected, updated, extra = _run(tools, mode, photo, question, student_id, session_id,
+                                               proactive)
+    except PageUnreadable:
+        # Live mode asks for one high-quality photo (the `photo` message in contracts/live.json).
+        return {"reply_text": ASK_PHOTO, "detected": dict(NO_DETECTION), "memory_updated": False,
+                "error": "unreadable_page", "need_photo": True, "speak": True}
+    except Exception:
+        return {"reply_text": FALLBACK, "detected": dict(NO_DETECTION), "memory_updated": False,
+                "error": "tool_error", "speak": not proactive}
+    result = {"reply_text": reply, "detected": detected, "memory_updated": updated,
+              "speak": bool(reply)}
+    result.update(extra)
+    return result
+
+
+INATTENTION_WORDS = ("calculation", "calcul", "arithmetic", "arithmétique", "typo", "copied", "copying",
+                     "recopi", "careless", "inattention", "sign slip", "dropped sign", "forgotten sign",
+                     "forgot a minus", "signe oublié")
+
+
+def classify(found: dict) -> str:
+    """Inattention or method, for a mistake not seen in an earlier session (that one is a habit).
+    The tool's own "error_type" wins when it gives one; otherwise a word list."""
+    given = found.get("error_type")
+    if given in ("inattention", "method"):
+        return given
+    text = f"{found.get('mistake') or ''} {found.get('explanation') or ''}".lower()
+    return "inattention" if any(w in text for w in INATTENTION_WORDS) else "method"
+
+
+def _when(last_seen) -> str:
+    """How to name the earlier session: yesterday, earlier today, or last time."""
+    try:
+        then = datetime.strptime(last_seen, "%Y-%m-%dT%H:%M:%SZ").date()
+    except (TypeError, ValueError):
+        return "last time"
+    days = (datetime.now(timezone.utc).date() - then).days
+    return {0: "earlier today", 1: "yesterday"}.get(days, "last time")
+
+
+def _diagnosis(tools, kind, page, transcript, detected, student_id, before=None):
+    """The spoken reply for each kind of mistake (the error grid)."""
+    step = detected.get("step")
+    where = f"step {step}" if step else "your last step"
+    mistake = detected["mistake"]
+    if kind == "inattention":
+        return f"Small slip in {where}: {mistake}. Fix it and carry on."
+    if kind == "habit":
+        before = before or {}
+        times = before.get("count", 0) + 1
+        return (f"Careful, you're falling into exactly the same trap as {_when(before.get('last_seen'))}: "
+                f"{mistake}. That's {times} times now. Let's fix it for good: try {where} again.")
+    principle = guarded_hint(tools.write_hint, page, transcript, detected,
+                             expected_answer=memory.last_expected_answer(student_id))
+    return f"Let's pause on {where}: {mistake}. {principle} Then try that step again."
+
+
+def _check(tools, page, transcript, student_id, session_id, proactive=False):
     attempt = memory.next_check_attempt(session_id)
     found = tools.check_work(page, transcript, attempt)
     concept = found.get("concept")
     detected = {k: found.get(k) for k in NO_DETECTION}
+    quiet = {"speak": False}
 
     if found.get("correct") and concept:
+        if proactive:  # the page looks right: say nothing, and don't count it toward mastery
+            return SILENT, detected, False, quiet
         state = memory.record_correct(student_id, concept)
         if state["mastered"]:
             reply = f"Correct! That's {state['streak']} in a row, you've mastered {concept}."
         else:
             reply = (f"Correct, well done. {state['streak']} in a row on {concept}, "
                      f"{memory.MASTERY_STREAK - state['streak']} more to master it.")
-        return reply, detected, True
+        return reply, detected, True, {}
 
     if found.get("correct"):
         # Correct but no concept named: we can't count it toward mastery,
         # so just say it's right and leave memory alone.
-        return LOOKS_RIGHT, detected, False
+        return (SILENT, detected, False, quiet) if proactive else (LOOKS_RIGHT, detected, False, {})
 
     if not concept or not found.get("mistake"):
         # The model says the work is wrong but can't name the concept or the mistake:
-        # say so plainly and leave memory alone.
-        return UNCLEAR_MISTAKE, detected, False
+        # say so plainly and leave memory alone (and on its own, stay quiet).
+        return (SILENT, detected, False, quiet) if proactive else (UNCLEAR_MISTAKE, detected, False, {})
 
-    before = memory.find(student_id, concept, found["mistake"])
-    memory.record_mistake(student_id, concept, found["mistake"])
-    step = found.get("step")
-    where = f"Step {step}" if step else "Your last step"  # same wording as safe_hint
-    reply = f"{where} has a mistake: {found['mistake']}."
-    if before:
-        times = before["count"] + 1
-        reply += f" That's the same slip as last time, {times} times now. Let's fix it for good."
-    reply += " Try that step again."
-    return reply, detected, True
+    mistake = found["mistake"]
+    if memory.seen_in_session(student_id, concept, mistake, session_id):
+        # Already raised in this session: on its own the tutor doesn't repeat itself; asked, it
+        # answers again without counting the same mistake twice.
+        if proactive:
+            return SILENT, detected, False, quiet
+        kind = classify(found)
+        reply = _diagnosis(tools, kind, page, transcript, detected, student_id)
+        return reply, detected, False, {"error_type": kind}
+
+    before = memory.find(student_id, concept, mistake)  # seen before, so in an earlier session
+    kind = "habit" if before else classify(found)
+    reply = _diagnosis(tools, kind, page, transcript, detected, student_id, before)
+    memory.record_mistake(student_id, concept, mistake)
+    memory.log_mistake(student_id, concept, mistake, kind, session_id)
+    return reply, detected, True, {"error_type": kind}
 
 
 def _exercise(tools, student_id):

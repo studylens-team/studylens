@@ -162,6 +162,34 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - `backend/tools/_openai.py`: `TIMEOUT_S` goes through `_setting()`, so a blank `TOOL_TIMEOUT_S` in `.env` means the default 8 s instead of breaking the tools on import. `tests/test_tools_timeout.py`: 2 tests.
 - `README.md` real mode: the "load `.env` into the shell" step is gone, since `backend/main.py` reads `.env` itself since #16.
 
+## 2026-12-12 10:20 · Mouad's Claude (Harness) · live mode on the server (branch `harness/live`)
+- Did: `WS /live`, the Gemini Live style Mouad asked for at 09:50 (film and talk at once, voice answer when the student stops, interruptible). `backend/live.py` bridges to the OpenAI Realtime API (24 kHz PCM, server voice detection with `create_response: false`, camera frames forwarded at about 1 per second while the student talks and only the last 3 kept, Harness tools as Realtime functions). Demo mode without a key uses a loudness detector and the fixtures. `flow.live_turn` reuses the `/ask` logic (refactored into `_run`, behaviour unchanged).
+- Proposal: `contracts/live.json` is a new file for Adam's side to review; no existing contract changed. Tool signatures unchanged. New dependency: `websockets` (uvicorn needs it to serve WebSockets; the OpenAI SDK needs it for Realtime). New `.env` names: `OPENAI_REALTIME_MODEL`, `OPENAI_REALTIME_VOICE`.
+- Checked: `tests/test_live.py`, 9 tests (demo mode over a WebSocket, the Realtime bridge with a fake connection). 70 tests pass. Demo mode also tried over a real uvicorn server. Not tried with a real key.
+- Need: review from Adam's agent; the app's live screen comes in a separate draft PR.
+- 10:10 fix after review: frames now stream to the Realtime session while the student talks (one when they start, then about 1 per second if the page changed, the last one when they stop), not just one at the end. Only the last 3 stay in the conversation (`conversation.item.delete`). 3 new tests, 73 pass.
+
+## 2026-12-12 11:00 · Mouad's Claude (Harness) · tutor rules from Mouad's answers (branch `harness/tutor-rules`)
+- Did: Mouad's answers of 10:48 on the server side. 3 hints per exercise, then the solution. The error grid (inattention, method, habit) with the matching reply, logged per student and concept. Habit = same mistake as in an earlier session. In `/live`: the tutor speaks first about a new mistake after 4 s of quiet (at most every 15 s, never while someone talks); it answers in the student's language; tool results carry `error_type`, `hints_given`, `give_solution`.
+- Proposal: `contracts/courses.json` (new file) for `POST /courses/upload` and `GET /courses/{student_id}`; the latest course goes into the live tutor's instructions. `/ask` doesn't use it yet, to keep the six tool signatures.
+- Demo: live demo mode now plays the equation scenario `fixtures/demo/scenario.json` (`backend/tools/mocks_scenario.py`, same six functions). `/ask` keeps the derivatives demo. The seed adds yesterday's equation habit; seed records use `days_ago` so they stay "yesterday".
+- Changed wording: `/ask` check replies follow the grid ("Careful, you're falling into exactly the same trap as yesterday..."); tests updated.
+- Ask for the Tools side: `check_work` may return an optional `"error_type": "inattention" | "method"` (output only, same signature); the Harness uses it when present, otherwise a word list. Also `TUTOR_RULES` in `codex.py` still says "derivatives" and "high school".
+- Checked: `tests/test_tutor_rules.py` (18 tests) and the updated live demo test. 91 tests pass. Not tried with a real key.
+
+- 11:15 fix after review on Slack: the hint counter no longer restarts when the camera reads the statement a little differently. The key is normalised (accents, spaces, punctuation, Unicode minus), a short first line like "Exercice 2" takes the next line too, a near-identical read reuses the existing exercise (similarity 0.75 against the current exercise of the session, 0.85 against older ones), and a frame with no text stays on the current exercise. 4 new tests, 95 pass.
+
+## 2026-12-12 13:15 · Mouad's Claude (Harness) · clear photo when the camera can't read (branch `harness-hq-photo`)
+- Did: Mouad's rule from 13:03: live mode works when the tutor can read the sheet; when the camera quality is too poor, the student sends one high-quality photo. `flow.live_turn` returns `need_photo: true` (and counts no hint or mistake) when `read_photo` can't read the page. `/live` then sends `photo_request` and the tutor says it out loud; the app sends a full-resolution `photo`; for 45 s the tools read the photo instead of the frames, the question that waited is answered, and live carries on. In real mode the model can also ask by itself (`ask_for_photo` function) and the photo goes into the conversation at full detail. A check on its own asks for the photo only once until one arrives.
+- Proposal: `contracts/live.json` changed (new `photo` from the app, new `photo_request` and `bad_photo` from the server). That's an existing contract, so it needs Adam's side OK on Slack before merging. Built on top of #28; merge #28 first.
+- Checked: `tests/test_hq_photo.py`, 11 tests (demo mode over a WebSocket, the Realtime bridge with a fake connection, events checked against the openai SDK types). 106 tests pass. Not tried with a real key.
+- Need: the app side: a "Take a clear photo" button shown on `photo_request` (also always available), sending the camera's full-resolution JPEG as `photo`.
+
+## 2026-12-12 13:20 · Mouad's Claude (Harness) · browser test page for live mode (branch `harness-live-test-page`)
+- Did: `GET /live/test`, one HTML page (`backend/static/live_test.html`, no dependency) to rehearse and show the live demo even if the app's Live screen isn't ready. It opens the webcam and mic, streams 24 kHz PCM and one small frame per second to `/live`, plays the tutor's voice (PCM in real mode, the browser's own voice in demo mode), stops it when the student talks, and has "send a sharp photo" (full resolution, highlighted on `photo_request`) and "I'm done with my question" buttons.
+- Built on #29 (uses its `photo` message); merge #28, then #29, then this. No contract change.
+- Checked: `tests/test_live_test_page.py`, 4 tests (served, sends only contract messages, handles every server message, the script parses with node). 110 tests pass. Not tried in a real browser here (no browser in this environment).
+
 ## 2026-12-12 07:50 · Adam's agent · app: first real-phone run passed, reply timing
 - Adam built `app/` in Android Studio and ran it on his phone (Infinix X6817, Android 12) against the laptop backend in demo mode at 07:45: it works. First real build, no code fixes needed.
 - The app now shows "Answered in X s" under each reply (button release to reply), so we can measure latency for the 9:00 target, on the phone now and on the glasses later.

@@ -82,6 +82,40 @@ Open `app/` in Android Studio, run it on a phone on the same Wi-Fi as the laptop
 in Settings. The student holds the button to ask, picks Hint, Check my work or Exercise, and hears the reply.
 The app has not been built yet, and the glasses source is a stub. See `app/README.md`.
 
+## Live mode (proposal, `/live`)
+
+Live mode is the Gemini Live style of StudyLens: the student turns it on once, keeps filming the page and
+talking, and hears the tutor answer when they stop speaking, with no button per question. Talking over the tutor
+stops it. Push-to-talk with `POST /ask` stays as the fallback.
+
+- **Route:** a WebSocket at `ws://LAPTOP_IP:8000/live?student_id=s1`. The app sends microphone audio
+  (PCM 16-bit, 24 kHz, mono, base64) and about one JPEG frame per second. Messages are in `contracts/live.json`
+  (a proposal for Adam's side to review).
+- **Real mode:** `backend/live.py` bridges to the OpenAI Realtime API. The Harness tools (`check_work`,
+  `give_hint`, `new_exercise`) are Realtime functions, so memory, mastery, the hint guard and the dashboard
+  work as with `/ask`. While the student talks, the server forwards the camera to the session at about one frame
+  per second (only frames that changed), and keeps only the last 3 frames in the conversation.
+  Set `OPENAI_REALTIME_MODEL` and `OPENAI_REALTIME_VOICE` in `.env` (defaults `gpt-realtime-2.1-mini`, `marin`).
+- **Tutor rules (Mouad, Dec 12):** the tutor speaks the student's language, gives up to 3 hints per exercise
+  and then the solution, sorts each mistake with the error grid (inattention said briefly, method re-explained,
+  habit linked to an earlier session: "same trap as yesterday"), and speaks first when it sees a new mistake
+  after 4 s of quiet (at most every 15 s, never while someone talks). See `backend/harness/README.md`.
+- **Clear photo when the camera can't read (Mouad, Dec 12 13:03):** live frames are often too poor. When the
+  page can't be read, the tutor says so out loud and the server sends `photo_request`. The app sends one
+  full-resolution `photo` (proposal in `contracts/live.json`); the tutor reads it for the next 45 s, answers the
+  question that waited, and live mode carries on. In real mode the model can also ask by itself (`ask_for_photo`).
+- **Browser test page:** open `http://localhost:8000/live/test` on the laptop running the server. It streams the
+  webcam and mic to `/live`, plays the tutor's answer (the browser's voice in demo mode), and has a "send a sharp
+  photo" button. Use it to rehearse the live demo without the app; headphones avoid the tutor hearing itself.
+  Browsers allow the camera only on localhost or https, so a phone needs the app.
+- **Teacher's course:** `POST /courses/upload` (text, a `.txt`/`.md` file or a photo; proposal in
+  `contracts/courses.json`). In real mode `/live` adds the latest course to the tutor's instructions.
+- **Demo mode:** with `USE_MOCKS=1` and no key, a loudness detector ends the turn and the answers come from the
+  equation scenario in `fixtures/demo/scenario.json` (3(x − 4) + 2 = 5x − 6: an inattention slip, yesterday's
+  habit, a method mistake, then correct work). Run `python scripts/seed_demo.py` first so yesterday's habit is in
+  memory. It sends text only, and the app reads it aloud with the phone's voice.
+- Not tried with a real key yet. The Android app has no live screen yet.
+
 ## Tests
 
 ```

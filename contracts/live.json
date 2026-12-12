@@ -1,0 +1,28 @@
+{
+  "_status": "Proposal from Mouad's side, 2026-12-12. Not agreed yet: Adam's side reviews it in the PR before anyone builds the app against it.",
+  "route": "WS /live?student_id=s1&session_id=abc",
+  "transport": "One WebSocket per live session. Every message is one JSON text frame with a \"type\". session_id is optional (the server makes one).",
+  "audio_format": { "encoding": "PCM 16-bit little-endian, mono", "sample_rate": 24000, "transfer": "base64 in \"data\"" },
+  "client_to_server": {
+    "audio": { "data": "base64 PCM chunk, any length (about 100 ms is a good size). Send continuously while live is on." },
+    "frame": { "data": "base64 JPEG of the page, about one per second. In real mode, while the student talks, the server forwards about one per second to the tutor (only when the page changed) and keeps the last 3." },
+    "commit": { "_note": "Optional: end the student's turn now instead of waiting for silence (a tap fallback)." },
+    "photo": { "data": "base64 JPEG, one full-resolution photo of the page (under 8 MB). Send it when the server sends photo_request (show a 'Take a clear photo' button), or any time the student taps it. For the next 45 s the tutor reads this photo instead of the live frames, then live mode carries on. Proposal 2026-12-12 13:10, needs Adam's side OK." }
+  },
+  "server_to_client": {
+    "ready": { "mocks": "bool: true means demo mode, no audio comes back, read reply_text aloud with the phone's voice", "sample_rate": 24000 },
+    "speech_started": { "_note": "The student started talking. Stop playing the tutor's audio at once (interruption)." },
+    "speech_stopped": { "_note": "The student stopped talking; an answer is coming." },
+    "transcript": { "text": "What the student said." },
+    "detected": { "tool": "check_work | give_hint | new_exercise", "detected": { "concept": "string|null", "mistake": "string|null", "step": "string|null" }, "memory_updated": "bool" },
+    "audio": { "data": "base64 PCM chunk of the tutor's voice, 24 kHz. Play in order. Real mode only." },
+    "reply_text": { "text": "The tutor's whole reply as text (show it; in demo mode, also speak it)." },
+    "reply_done": { "_note": "The tutor finished this answer." },
+    "photo_request": { "reason": "unreadable_page", "text": "Why, in English, to show (the tutor also says it out loud). The camera frames are too poor to read the sheet: ask the student for one clear photo and send it as a photo message. Proposal 2026-12-12 13:10, needs Adam's side OK." },
+    "error": { "error": "no_api_key | realtime_error | realtime_unavailable | bad_photo", "message": "Short text to show." }
+  },
+  "rules": [
+    "The expected answer of an exercise never reaches the app, as with /ask.",
+    "Push-to-talk with POST /ask stays as it is, as the fallback."
+  ]
+}
