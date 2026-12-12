@@ -3,7 +3,8 @@
 // Served by the backend at /dashboard/, it calls that same server (no ?api= needed).
 // Without ?api, or if the backend can't be reached, it shows sample-memory.json.
 // Also shows the error grid (GET /student/{id}/errors) and the rules parents and teachers set
-// (GET /settings/{id}, changed on the /settings page).
+// (GET /settings/{id}, changed on the /settings page), and what the harness did on the latest turns,
+// tool by tool (GET /student/{id}/trace).
 (function () {
   "use strict";
 
@@ -147,8 +148,39 @@
     box.appendChild(a);
   }
 
+  var TOOL_NAMES = { transcribe: "Speech to text", read_photo: "Vision: read the page", check_work: "Codex: check the work",
+                     write_hint: "Codex: write a hint", new_exercise: "Codex: new exercise", speak: "Voice" };
+
+  // What the harness did on the latest turns (GET /student/{id}/trace): its decision, then each tool call.
+  function renderTrace(data) {
+    var box = document.getElementById("trace");
+    box.replaceChildren();
+    var turns = (data && Array.isArray(data.turns)) ? data.turns.slice(0, 5) : [];
+    box.hidden = !turns.length;
+    if (!turns.length) return;
+    box.appendChild(el("h2", null, "What the harness did"));
+    turns.forEach(function (t, i) {
+      var card = el("article", "turn" + (i === 0 ? " latest" : ""));
+      var h = el("div", "turn-head");
+      h.appendChild(el("b", null, t.decision || t.mode));
+      h.appendChild(el("span", "meta", t.route + " · " + t.mode + " · " + (t.total_ms / 1000).toFixed(1) + " s · " + ago(t.at)));
+      card.appendChild(h);
+      var ol = el("ol", "steps");
+      (t.steps || []).forEach(function (s) {
+        var li = el("li", s.ok ? "" : "failed");
+        li.appendChild(el("span", "tool", TOOL_NAMES[s.tool] || s.tool));
+        li.appendChild(el("span", "ms", (s.ms / 1000).toFixed(1) + " s"));
+        li.appendChild(el("div", "meta", s.summary));
+        ol.appendChild(li);
+      });
+      card.appendChild(ol);
+      if (t.reply) card.appendChild(el("div", "reply", "Tutor: " + t.reply));
+      box.appendChild(card);
+    });
+  }
+
   function loadExtras() {
-    if (!api) { renderErrors(null); renderRules(null); return; }
+    if (!api) { renderErrors(null); renderRules(null); renderTrace(null); return; }
     var id = encodeURIComponent(student);
     fetch(api + "/student/" + id + "/errors", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -156,6 +188,9 @@
     fetch(api + "/settings/" + id, { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(renderRules).catch(function () { renderRules(null); });
+    fetch(api + "/student/" + id + "/trace?limit=5", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(renderTrace).catch(function () { renderTrace(null); });
   }
 
   function refresh() { load(); loadExtras(); }

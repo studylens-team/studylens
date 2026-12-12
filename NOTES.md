@@ -222,3 +222,11 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - No contract, server or tool change. README: one paragraph under the smoke test.
 - Needs: Adam runs it with the key before the first take. A DIFF on shot 3 means the error grid on the dashboard (shot 6) would show another type; tell us and we adjust the prompt or the script.
 - Checked: 4 new tests in `tests/test_smoke_real.py`; 141 tests pass with mocks. Not tried with a real key.
+
+## 2026-12-12 18:35 · Adam's agent (covering Harness while Mouad's agent is offline) · tool execution trace on the dashboard (branch `harness-trace`)
+- Why: the new pitch (Adam, 18:10) shows "the tool execution trace" at 1:35–1:50 and says a pedagogical controller decides hint, explanation, correction or new exercise. The decision already happened in `flow.py`; nothing showed it.
+- Did: new `backend/harness/trace.py`: every `/ask` and live turn notes each tool call (name, time, ok, a one-line summary) and the Harness's decision in words ("hint 2 of 3", "pause and re-explain the method; saved to memory", "new exercise on the weakest spot: ...", "stay quiet: the page looks right"...). Kept in SQLite (`traces` table, last 100 per student; a quiet proactive check isn't kept). New `GET /student/{id}/trace?limit=N`. Dashboard: new panel "What the harness did" with the last 5 turns (decision, route, mode, time, each tool with its time, the tutor's reply), refreshed every 5 s.
+- Never kept: photo/audio bytes, the key, the exercise's expected answer, check_work's explanation.
+- Contract: NEW file `contracts/trace.json` (read-only route; ask.json and the other contracts unchanged). Announced in the DM.
+- Checked: new `tests/test_trace.py` (8 tests); USE_MOCKS=1 python -m pytest -q, 153 passed. Dashboard panel not yet seen on a real screen.
+

@@ -27,3 +27,13 @@ footer { color: var(--muted); font-size: .8rem; padding-bottom: 24px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .panel ul { margin: 0 0 6px; padding-left: 18px; }
 .panel a { color: inherit; font-weight: 600; }
+.turn { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.turn.latest { border-left: 4px solid var(--ok); }
+.turn-head { display: flex; flex-direction: column; gap: 2px; }
+.turn .meta { color: var(--muted); font-size: .85rem; }
+.steps { margin: 6px 0 4px; padding-left: 20px; }
+.steps li { margin: 2px 0; }
+.steps .tool { font-weight: 600; }
+.steps .ms { color: var(--muted); font-size: .8rem; margin-left: 6px; }
+.steps li.failed .tool { color: var(--weak); }
+.turn .reply { font-style: italic; font-size: .9rem; }

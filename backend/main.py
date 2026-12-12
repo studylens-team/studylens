@@ -132,6 +132,12 @@ def student_errors(student_id: str) -> dict:
     return {"student_id": student_id, "totals": totals, "concepts": concepts}
 
 
+@app.get("/student/{student_id}/trace")
+def student_trace(student_id: str, limit: int = 10) -> dict:
+    """What the Harness did on the latest turns, tool by tool (contracts/trace.json)."""
+    return {"student_id": student_id, "turns": memory.get_traces(student_id, limit)}
+
+
 @app.post("/exercises")
 def exercises(req: ExerciseRequest) -> dict:
     """A new exercise on the student's weakest concept."""

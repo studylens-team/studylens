@@ -1,0 +1,26 @@
+{
+  "$comment": "New file (Dec 12, 18:30): what the Harness did on each turn, tool by tool, for the dashboard (pitch: 'show the tool execution trace'). Read-only; no other contract changes. Never contains photo or audio bytes, keys, an exercise's expected answer, or check_work's explanation.",
+  "endpoints": {
+    "GET /student/{student_id}/trace": {
+      "query": {"limit": "integer 1 to 50, default 10"},
+      "response": {
+        "student_id": "string",
+        "turns": [
+          {
+            "session_id": "string",
+            "at": "string date-time (UTC)",
+            "route": "\"ask\", \"live\" or \"live (on its own)\" (the tutor stepped in without being asked)",
+            "mode": "\"hint\", \"check\" or \"exercise\"",
+            "decision": "string: what the Harness chose to do, e.g. \"hint 2 of 3, no answer given\", \"pause and re-explain the method; saved to memory\", \"new exercise on the weakest spot in memory: ...\"",
+            "reply": "string: what the tutor said",
+            "total_ms": "integer",
+            "steps": [
+              {"tool": "transcribe | read_photo | check_work | write_hint | new_exercise | speak",
+               "ms": "integer", "ok": "boolean", "summary": "string, one line"}
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
