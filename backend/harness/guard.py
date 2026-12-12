@@ -43,6 +43,50 @@ def leaks_answer(text: str, expected_answer: str = None) -> bool:
     return False
 
 
+# What the live tutor says out loud can state a value in words: "x égale moins deux", "x vaut -2",
+# "x is minus two". Checked on the Realtime model's own speech (backend/live.py), not only on hints.
+_NUMBER_WORDS = (r"z[ée]ro|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|"
+                 r"zero|one|two|three|four|five|seven|eight|nine|ten|eleven|twelve")
+_SAYS_VALUE = re.compile(
+    r"\b[a-z]\s*(=|[ée]gale?|vaut|est [ée]gal [àa]|equals|is equal to|is)\s*"
+    r"(moins |minus |n[ée]gati(f|ve) |[-−+]\s*)?(\d+(?:[.,/]\d+)?|" + _NUMBER_WORDS + r")\b", re.I)
+
+
+_WORD_VALUE = {w: str(i) for i, ws in enumerate((
+    ("zero", "zéro", "zero"), ("un", "une", "one"), ("deux", "two"), ("trois", "three"),
+    ("quatre", "four"), ("cinq", "five"), ("six",), ("sept", "seven"), ("huit", "eight"),
+    ("neuf", "nine"), ("dix", "ten"), ("onze", "eleven"), ("douze", "twelve"))) for w in ws}
+_VALUE = re.compile(r"(moins |minus |n[ée]gati(?:f|ve) |[-−]\s*)?(\d+(?:[.,/]\d+)?|\b(?:" + _NUMBER_WORDS + r")\b)", re.I)
+
+
+def _value_words(text: str) -> set:
+    """The signed numbers in a text, digits or words ("moins deux" and "-2" are both "-2"),
+    for "did the student say it first?"."""
+    out = set()
+    for sign, num in _VALUE.findall((text or "").lower()):
+        out.add(("-" if sign.strip() else "") + _WORD_VALUE.get(num, num.replace(",", ".")))
+    return out
+
+
+def speech_leaks(text: str, student_said: str = "", expected_answer: str = None) -> bool:
+    """True when the live tutor's own words state the answer: a giveaway (leaks_answer), or a
+    statement that the unknown equals a value. Questions are fine, and so is a value the student
+    said first ("j'ai trouvé x = -2, c'est juste ?" may be confirmed)."""
+    if leaks_answer(text, expected_answer):
+        hits = [m.group(0) for m in _SOLVED.finditer(text or "")] or [text]
+    else:
+        hits = []
+        for sentence in re.split(r"(?<=[.!?\n])\s+", text or ""):
+            if sentence.strip() and not sentence.strip().endswith("?"):
+                hits += [m.group(0) for m in _SAYS_VALUE.finditer(sentence)]
+        if not hits:
+            return False
+    said = _value_words(student_said)
+    if said and all(_value_words(h) and _value_words(h) <= said for h in hits):
+        return False  # the student said that value first: confirming it gives nothing away
+    return True
+
+
 def safe_hint(detected: dict) -> str:
     """Fallback hint that cannot contain the answer."""
     step = detected.get("step")

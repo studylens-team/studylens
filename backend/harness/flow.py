@@ -354,7 +354,7 @@ def solution_intro(limit: int) -> str:
 
 
 def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
-              use_mocks: bool, proactive: bool = False, tools=None) -> dict:
+              use_mocks: bool, proactive: bool = False, tools=None, guard_note: tuple = None) -> dict:
     """One Harness turn for live mode (backend/live.py): the question is already text and the
     photo is the latest camera frame. Same rules as /ask: memory, mastery, hint guard, and the
     expected answer never leaves the server. No speech here, the live session speaks.
@@ -370,6 +370,8 @@ def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
     lang = wording.lang_of(memory.get_settings(student_id))
     trace = tracing.Trace(student_id, session_id, "live (on its own)" if proactive else "live", mode, lang)
     token = tracing.CURRENT.set(trace)
+    if guard_note:  # (reason, English, French): live mode's output guard cut the model's own reply
+        tracing.block(*guard_note)
     reply = ""
     try:
         tools = tracing.TracedTools(tools or _tools(use_mocks), trace)

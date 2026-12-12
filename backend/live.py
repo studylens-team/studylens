@@ -45,6 +45,7 @@ from collections import deque
 from backend.harness import memory, wording
 from backend.harness import flow
 from backend.harness.flow import ASK_PHOTO, live_turn
+from backend.harness.guard import speech_leaks
 from backend.tools import mocks_scenario
 
 log = logging.getLogger("studylens.live")
@@ -98,6 +99,10 @@ PHOTO_UNASKED_NOTE = ("The student sent a clear photo of their page (the latest 
 PHOTO_CAPTION = "Camera too blurry: the tutor asks for one sharp photo"
 PHOTO_KEEP_S = 45.0  # how long the tools read the photo instead of the live frames
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
+SPOKEN_BLOCK = ("spoken_answer", "blocked: the tutor was about to say the answer, a hint instead",
+                "bloqué : le tuteur allait dire la réponse, un indice à la place")
+CUT_NOTE = ("The Harness stopped your last reply: it gave the answer before the student had their hints. "
+            "Don't give the answer. Say this instead, briefly, {lang}, in your own words: {reply}")
 PROACTIVE_NOTE = ("You noticed this on the student's page yourself (error_type: {error_type}), without "
                   "being asked. Say it now, briefly, {lang}, in your own words, without giving the "
                   "answer: {reply}")
@@ -193,6 +198,8 @@ def _reason(blocked: dict, fr: bool) -> str:
     reason = blocked.get("reason")
     if reason == "solution_too_early":
         return "réponse demandée trop tôt" if fr else "answer asked for too early"
+    if reason == "spoken_answer":
+        return "le tuteur allait dire la réponse" if fr else "the tutor was about to say the answer"
     if reason == "solution_off":
         return "solution désactivée par le parent" if fr else "solution off by parent setting"
     return "l'indice donnait la réponse" if fr else "the hint gave the answer away"
@@ -378,13 +385,16 @@ class LiveSession:
 
     tools = None  # demo mode plays the scenario tools; real mode uses USE_MOCKS's choice
 
-    async def run_tool(self, name: str, arguments: dict, use_mocks: bool, proactive: bool = False) -> dict:
+    async def run_tool(self, name: str, arguments: dict, use_mocks: bool, proactive: bool = False,
+                       guard_note: tuple = None) -> dict:
         """Run one Harness turn in a worker thread (the tools block) and tell the app what was found.
         A check made on its own tells the app only when it found something to say."""
         mode = TOOL_MODES.get(name, "hint")
         question = str(arguments.get("question") or self.transcript or "")
         frame = self.page()
         kwargs = {"proactive": True} if proactive else {}
+        if guard_note:
+            kwargs["guard_note"] = guard_note
         if self.tools is not None:
             kwargs["tools"] = self.tools
         result = await asyncio.to_thread(live_turn, mode, frame, question,
@@ -530,6 +540,11 @@ class RealtimeLive(LiveSession):
         self.proactive_frame = b""  # the frame the last check on its own looked at
         self.proactive_task = None
         self.follow_up = False  # a tool ran during this response: ask for the spoken answer after it
+        # Output guard (the Harness checks what the model says, not only the hints it writes):
+        self.said = ""  # the model's words so far in the current response
+        self.solution_ok = False  # a tool result this turn allowed the answer (solution, or a correct check)
+        self.cut = False  # the current response was cut by the guard: drop the rest of it
+        self.cut_items = set()  # ids of the cut replies, deleted from the conversation
 
     async def start(self) -> None:
         settings = realtime_settings()
@@ -582,6 +597,7 @@ class RealtimeLive(LiveSession):
             self.last_activity = self.clock()
             await self.send({"type": "speech_stopped"})
         elif kind == "input_audio_buffer.committed":
+            self.solution_ok = False  # a new question: the answer is allowed only if a tool says so again
             self.speaking = False
             self.last_activity = self.clock()
             await self._send_frame(throttle=False)  # the page as it is at the end of the question
@@ -590,12 +606,30 @@ class RealtimeLive(LiveSession):
             self.transcript = get("transcript") or ""
             await self.send({"type": "transcript", "text": self.transcript})
         elif kind == "response.output_audio.delta":
-            await self.send({"type": "audio", "data": get("delta")})
+            if not self.cut:
+                await self.send({"type": "audio", "data": get("delta")})
+        elif kind == "response.output_audio_transcript.delta":
+            if not self.cut:
+                self.said += get("delta") or ""
+                # the last word may be cut short ("x = 2" of "x = 2x"): judge the words already complete
+                done = self.said if self.said[-1:].isspace() else (
+                    self.said.rsplit(None, 1)[0] if " " in self.said.strip() else "")
+                if self._leaks(done):
+                    await self._cut(get("item_id"))
         elif kind == "response.output_audio_transcript.done":
-            await self.send({"type": "reply_text", "text": get("transcript") or ""})
+            if not self.cut and self._leaks(get("transcript") or self.said):
+                await self._cut(get("item_id"))
+            if not self.cut:
+                await self.send({"type": "reply_text", "text": get("transcript") or ""})
+            self.said = ""
         elif kind == "response.function_call_arguments.done":
             await self._on_function_call(get("name"), get("call_id"), get("arguments"))
         elif kind == "response.done":
+            self.said = ""
+            if self.cut:
+                self.cut = False
+                await self._hint_after_cut()
+                return
             if self.follow_up:
                 self.follow_up = False
                 await self._respond()
@@ -609,6 +643,8 @@ class RealtimeLive(LiveSession):
         elif kind == "error":
             err = get("error")
             message = (err.get("message") if isinstance(err, dict) else getattr(err, "message", None)) or "error"
+            if any(i in message for i in self.cut_items) or "cancel" in message.lower():
+                return  # cleaning up after the guard (a reply already gone): not the student's concern
             await self.send({"type": "error", "error": "realtime_error", "message": message})
 
     async def _send_frame(self, throttle: bool) -> None:
@@ -655,6 +691,37 @@ class RealtimeLive(LiveSession):
         self.responding = True
         await self.conn.send({"type": "response.create"})
 
+    def _leaks(self, text: str) -> bool:
+        """The model's own words state the answer while the Harness hasn't allowed it."""
+        if self.solution_ok or not text.strip():
+            return False
+        return speech_leaks(text, self.transcript, memory.last_expected_answer(self.student_id))
+
+    async def _cut(self, item_id) -> None:
+        """The output guard: stop the reply that gives the answer, on the model and in the app, and
+        forget it, so it is neither heard nor remembered. A hint replaces it once the cancel is done."""
+        self.cut = True
+        self.follow_up = False
+        await self.conn.send({"type": "response.cancel"})
+        await self.send({"type": "speech_started"})  # the app stops playing what it already has
+        if item_id:
+            self.cut_items.add(item_id)
+            await self.conn.send({"type": "conversation.item.delete", "item_id": item_id})
+        log.info("live: output guard cut a reply that gave the answer")
+
+    async def _hint_after_cut(self) -> None:
+        """The Harness's answer to a cut reply: one hint (counted, traced, shown "Bloqué par le
+        Harness"), which the model then says instead."""
+        result = await self.run_tool("give_hint", {"question": self.transcript}, use_mocks=False,
+                                     guard_note=SPOKEN_BLOCK)
+        if result.get("give_solution"):
+            self.solution_ok = True  # past the hint limit: the Harness itself gives the solution now
+        lang = speak_in(memory.get_settings(self.student_id))
+        await self.conn.send({"type": "conversation.item.create", "item": {
+            "type": "message", "role": "system", "content": [{"type": "input_text",
+                "text": CUT_NOTE.format(lang=lang, reply=result["reply_text"])}]}})
+        await self._respond()
+
     def _maybe_speak_first(self) -> None:
         """Nobody is talking: start a check on its own of the latest frame, if it's time."""
         if self.speaking or self.responding or not self.frame or self.frame == self.proactive_frame:
@@ -697,6 +764,9 @@ class RealtimeLive(LiveSession):
                       "memory_updated": False, "need_photo": True}
         else:
             result = await self.run_tool(name or "", args if isinstance(args, dict) else {}, use_mocks=False)
+        if result.get("give_solution") or (name == "check_work" and not result.get("error")
+                                           and not (result.get("detected") or {}).get("mistake")):
+            self.solution_ok = True  # the Harness gave the solution, or the work is right: it may be said
         # Only what the model needs to speak: never an expected answer (live_turn never returns one).
         output = {"reply_text": result["reply_text"], "detected": result["detected"],
                   "memory_updated": result["memory_updated"]}
