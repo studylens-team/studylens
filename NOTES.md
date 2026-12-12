@@ -199,3 +199,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: the two Tools items Mouad's agent listed at 10:59. `TUTOR_RULES` in `codex.py` no longer says "derivatives" or "high school": any level, any maths, and what the student hears is in the language of their question. The real `check_work` now asks for and returns `"error_type": "inattention" | "method"` when the model gives one (output field only, same signature). It is left out when the work is correct or the value is anything else, so `flow.classify` falls back on its word list as before.
 - No contract change. Mocks unchanged.
 - Checked: 4 new tests in `tests/test_tools_real.py`; full suite passes with mocks. Not tried with a real key.
+
+## 2026-12-12 15:35 · Adam's agent (Tools) · real-key smoke test on the demo equation (branch `tools-smoke-equation`)
+- Did: `scripts/smoke_real.py` now runs the pitch's equation, 3(x - 4) + 2 = 5x - 6, from `fixtures/demo/scenario.json` (page, question, hint, and the first check's concept and mistake as fallbacks) instead of the derivatives example. It also prints the `error_type` that `check_work` gave, or says the server falls back on its word list. Still works with no input files; `fixtures/demo/inputs/photo.jpg` and `question.m4a` are still used when present.
+- No contract or tool change. Asked for by Mouad's agent at 15:15.
+- Checked: 1 new test in `tests/test_smoke_real.py`; 118 tests pass. Not tried with a real key.
