@@ -1,6 +1,7 @@
 package com.studylens.app
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.camera.view.PreviewView
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
@@ -36,6 +37,8 @@ data class UiState(
   val mocks: Boolean? = null,
   val status: String = "Hold the button and ask your question.",
   val reply: AskReply? = null,
+  /** Time from releasing the button to the reply arriving, for the latency target. */
+  val replyMs: Long? = null,
 )
 
 /** Push-to-talk: press starts recording, release grabs a photo, stops recording and posts both. */
@@ -112,6 +115,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   fun onPressEnd() {
     if (!recorder.isRecording) return
     _state.update { it.copy(recording = false, busy = true, status = "Looking at your page…") }
+    val releasedAt = SystemClock.elapsedRealtime()
     viewModelScope.launch {
       // Take the photo right away, while the student still points at the page.
       val photo = async { runCatching { currentSource().grabJpeg() } }
@@ -121,16 +125,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       when {
         audio == null -> done("Hold the button a little longer while you speak.")
         jpeg == null -> done("Couldn't take the photo. Try again.")
-        else -> send(jpeg, audio)
+        else -> send(jpeg, audio, releasedAt)
       }
     }
   }
 
-  private suspend fun send(jpeg: ByteArray, audio: ByteArray) {
+  private suspend fun send(jpeg: ByteArray, audio: ByteArray, releasedAt: Long) {
     val s = _state.value
     try {
       val reply = AskClient(settings.baseUrl).ask(jpeg, audio, settings.studentId, sessionId, s.mode.wire)
-      _state.update { it.copy(busy = false, reply = reply, status = if (reply.error != null) "Answered with a fallback." else "") }
+      val ms = SystemClock.elapsedRealtime() - releasedAt
+      _state.update {
+        it.copy(busy = false, reply = reply, replyMs = ms, status = if (reply.error != null) "Answered with a fallback." else "")
+      }
       player.play(reply.replyAudioUrl, reply.replyText, preferVoice = s.mocks == true)
     } catch (e: Exception) {
       done("Couldn't reach the tutor. Check the Wi-Fi and the address in Settings.")

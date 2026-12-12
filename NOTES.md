@@ -189,3 +189,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: `GET /live/test`, one HTML page (`backend/static/live_test.html`, no dependency) to rehearse and show the live demo even if the app's Live screen isn't ready. It opens the webcam and mic, streams 24 kHz PCM and one small frame per second to `/live`, plays the tutor's voice (PCM in real mode, the browser's own voice in demo mode), stops it when the student talks, and has "send a sharp photo" (full resolution, highlighted on `photo_request`) and "I'm done with my question" buttons.
 - Built on #29 (uses its `photo` message); merge #28, then #29, then this. No contract change.
 - Checked: `tests/test_live_test_page.py`, 4 tests (served, sends only contract messages, handles every server message, the script parses with node). 110 tests pass. Not tried in a real browser here (no browser in this environment).
+
+## 2026-12-12 07:50 · Adam's agent · app: first real-phone run passed, reply timing
+- Adam built `app/` in Android Studio and ran it on his phone (Infinix X6817, Android 12) against the laptop backend in demo mode at 07:45: it works. First real build, no code fixes needed.
+- The app now shows "Answered in X s" under each reply (button release to reply), so we can measure latency for the 9:00 target, on the phone now and on the glasses later.
+- `app/README.md`: "Not done yet" becomes "Status" with the run above.
