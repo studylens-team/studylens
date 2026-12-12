@@ -1,0 +1,57 @@
+"""The symbolic step checker (backend/tools/math_check.py), by Mouad's Codex agent.
+
+Codex's tests (Slack DM, Dec 12 18:44), written as unittest cases so both runners collect them.
+Run: USE_MOCKS=1 python -m pytest -q tests/test_math_check.py
+"""
+
+import unittest
+
+from backend.tools.math_check import check_steps
+
+
+class CheckStepsTest(unittest.TestCase):
+    def test_demo_equation_steps_are_equivalent(self):
+        result = check_steps([
+            "3(x-4)+2 = 5x-6",
+            "3x-10 = 5x-6",
+            "-2x = 4",
+            "x = -2",
+        ])
+        self.assertIs(result["ok"], True)
+        self.assertIsNone(result["first_wrong"])
+
+    def test_reports_first_incorrect_transition(self):
+        result = check_steps(["3(x-4)+2=5x-6", "3x-10=5x-6", "x=2"])
+        self.assertIs(result["ok"], False)
+        self.assertEqual(result["first_wrong"], 2)
+
+    def test_implicit_multiplication_and_caret_are_supported(self):
+        self.assertIs(check_steps(["2(x+1)=6", "2x+2=6", "x=2"])["ok"], True)
+        self.assertIs(check_steps(["x^1=2", "x=2"])["ok"], True)
+
+    def test_equivalent_scaling_is_accepted(self):
+        self.assertIs(check_steps(["x+2=0", "2x+4=0"])["ok"], True)
+
+    def test_malformed_or_unsafe_lines_return_failure_without_raising(self):
+        for line in ["", "x<2", "x=2=3", "__import__('os')=0", "x=2; open('x')"]:
+            with self.subTest(line=line):
+                result = check_steps(["x=2", line])
+                self.assertIs(result["ok"], True)
+                self.assertIs(result["steps"][1]["parsed"], False)
+
+    def test_empty_sequence_returns_failure(self):
+        result = check_steps([])
+        self.assertIs(result["ok"], False)
+        self.assertIsNone(result["first_wrong"])
+
+    def test_two_impossible_constant_equations_are_equivalent(self):
+        self.assertIs(check_steps(["0=1", "2=3"])["ok"], True)
+
+    def test_the_classic_distribution_slip_is_caught(self):
+        # 3(x-4) written as 3x-4: the slip the demo is built around (added by Adam's agent)
+        result = check_steps(["3(x-4)+2 = 5x-6", "3x-4+2 = 5x-6", "x = -2"])
+        self.assertEqual(result["first_wrong"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
