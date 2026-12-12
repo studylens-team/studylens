@@ -1,0 +1,4 @@
+{
+  "text": "Exercise: find the derivative of f(x) = x^2 * sin(x).\nStep 1: f(x) = x^2 * sin(x)\nStep 2: f'(x) = 2x * cos(x)",
+  "confidence": 0.92
+}
