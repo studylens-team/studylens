@@ -35,18 +35,7 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         return _fallback("tools_not_available")
     try:
         transcript = tools.transcribe(audio)
-        if mode == "exercise":
-            reply, detected, updated = _exercise(tools, student_id)
-        else:
-            page = tools.read_photo(photo)
-            if mode == "check":
-                reply, detected, updated = _check(tools, page, transcript, student_id, session_id)
-            else:
-                found = tools.check_work(page, transcript)
-                detected = {k: found.get(k) for k in NO_DETECTION}
-                reply = guarded_hint(tools.write_hint, page, transcript, detected,
-                                     expected_answer=memory.last_expected_answer(student_id))
-                updated = False
+        reply, detected, updated = _run(tools, mode, photo, transcript, student_id, session_id)
     except Exception:  # keep the app talking even if a tool breaks
         return _fallback("tool_error")
     # The reply is ready: if only text-to-speech fails, keep it with no audio URL
@@ -60,6 +49,42 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         "detected": detected,
         "memory_updated": updated,
     }
+
+
+def _run(tools, mode, photo, transcript, student_id, session_id):
+    """One turn of the Harness once the question is known: (reply, detected, memory_updated)."""
+    if mode == "exercise":
+        return _exercise(tools, student_id)
+    page = tools.read_photo(photo)
+    if mode == "check":
+        return _check(tools, page, transcript, student_id, session_id)
+    found = tools.check_work(page, transcript)
+    detected = {k: found.get(k) for k in NO_DETECTION}
+    reply = guarded_hint(tools.write_hint, page, transcript, detected,
+                         expected_answer=memory.last_expected_answer(student_id))
+    return reply, detected, False
+
+
+NO_PAGE = "I can't see your page yet. Point the camera at your work and ask again."
+
+
+def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
+              use_mocks: bool) -> dict:
+    """One Harness turn for live mode (backend/live.py): the question is already text and the
+    photo is the latest camera frame. Same rules as /ask: memory, mastery, hint guard, and the
+    expected answer never leaves the server. No speech here, the live session speaks."""
+    if mode not in MODES:
+        mode = "hint"
+    if not photo and mode != "exercise":
+        return {"reply_text": NO_PAGE, "detected": dict(NO_DETECTION), "memory_updated": False,
+                "error": "no_frame"}
+    try:
+        tools = _tools(use_mocks)
+        reply, detected, updated = _run(tools, mode, photo, question, student_id, session_id)
+    except Exception:
+        return {"reply_text": FALLBACK, "detected": dict(NO_DETECTION), "memory_updated": False,
+                "error": "tool_error"}
+    return {"reply_text": reply, "detected": detected, "memory_updated": updated}
 
 
 def _check(tools, page, transcript, student_id, session_id):

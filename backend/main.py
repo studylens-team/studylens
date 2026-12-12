@@ -32,13 +32,17 @@ def load_env(path: Path) -> None:
 # Before anything reads an env var: the key, USE_MOCKS, DATABASE_PATH, AUDIO_DIR, model names.
 load_env(ROOT / ".env")
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile  # noqa: E402
+import json  # noqa: E402
+import uuid  # noqa: E402
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect  # noqa: E402
 from fastapi.concurrency import run_in_threadpool  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import FileResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 from backend.harness import memory  # noqa: E402
+from backend import live  # noqa: E402
 from backend.harness.flow import handle_ask, new_exercise  # noqa: E402
 
 MOCK_AUDIO = ROOT / "fixtures" / "demo" / "tts.mp3"
@@ -117,3 +121,24 @@ class ExerciseRequest(BaseModel):
 def exercises(req: ExerciseRequest) -> dict:
     """A new exercise on the student's weakest concept."""
     return new_exercise(req.student_id, use_mocks())
+
+
+@app.websocket("/live")
+async def live_ws(ws: WebSocket, student_id: str = "s1", session_id: str = "") -> None:
+    """Live mode: mic audio and camera frames in, the tutor's voice out (contracts/live.json)."""
+    await ws.accept()
+
+    async def receive() -> dict:
+        while True:
+            try:
+                msg = json.loads(await ws.receive_text())
+            except json.JSONDecodeError:
+                continue  # skip a broken message, keep the session
+            if isinstance(msg, dict):
+                return msg
+
+    try:
+        await live.run(receive, ws.send_json, student_id, session_id or uuid.uuid4().hex[:12],
+                       use_mocks())
+    except WebSocketDisconnect:
+        return
