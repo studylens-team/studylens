@@ -1,0 +1,125 @@
+"""The output guard: in live mode the Realtime model speaks by itself, so the Harness also checks
+the model's own words as they stream (response.output_audio_transcript.delta). When they state the
+answer before the Harness allowed it, the reply is cancelled, cut in the app, deleted from the
+conversation, and one hint (counted, traced, "Bloqué par le Harness") replaces it.
+
+Run: python -m unittest discover -s tests -v
+"""
+
+import os as _os
+
+_os.environ.setdefault("TUTOR_LANGUAGE", "English")  # what tests/conftest.py does, for python -m unittest too
+
+import asyncio
+import os
+import tempfile
+import unittest
+
+os.environ["USE_MOCKS"] = "1"
+
+from backend import live  # noqa: E402
+from backend.harness import guard, memory  # noqa: E402
+from backend.tools import mocks_scenario  # noqa: E402
+
+
+class Conn:
+    def __init__(self):
+        self.sent = []
+
+    async def send(self, event):
+        self.sent.append(event)
+
+
+class SpeechLeaksTest(unittest.TestCase):
+    def test_leaks(self):
+        for text in ("Donc x = -2.", "x égale moins deux", "x vaut −2", "La réponse est 4.", "x is two"):
+            self.assertTrue(guard.speech_leaks(text), text)
+
+    def test_teaching_and_questions_pass(self):
+        for text in ("Que vaut x si tu divises par -2 ?", "Regarde le signe du 10.",
+                     "Divise les deux membres par moins deux.", "Commence par développer.", ""):
+            self.assertFalse(guard.speech_leaks(text), text)
+
+    def test_confirming_what_the_student_said(self):
+        self.assertFalse(guard.speech_leaks("Oui, x vaut -2, bravo !", "j'ai trouvé x = -2, c'est juste ?"))
+        self.assertTrue(guard.speech_leaks("Non, x vaut -2.", "j'ai trouvé x = 2"))
+
+
+class OutputGuardTest(unittest.TestCase):
+    def setUp(self):
+        self._old_db = os.environ.get("DATABASE_PATH")
+        os.environ["DATABASE_PATH"] = os.path.join(tempfile.mkdtemp(), "out.db")
+        self.to_app, self.conn = [], Conn()
+
+        async def send(msg):
+            self.to_app.append(msg)
+
+        self.s = live.RealtimeLive(send, "s1", "rt-g", self.conn)
+        self.s.tools = mocks_scenario
+        self.s.frame = b"jpeg"
+        self.s.transcript = "dis-moi juste x"
+
+    def tearDown(self):
+        if self._old_db is None:
+            os.environ.pop("DATABASE_PATH", None)
+        else:
+            os.environ["DATABASE_PATH"] = self._old_db
+
+    def feed(self, *events):
+        async def go():
+            for e in events:
+                await self.s.on_event(e)
+        asyncio.run(go())
+
+    def test_the_model_saying_x_is_cut_and_replaced_by_a_hint(self):
+        self.feed({"type": "response.output_audio.delta", "delta": "AAA"},
+                  {"type": "response.output_audio_transcript.delta", "item_id": "it1", "delta": "Facile, "},
+                  {"type": "response.output_audio_transcript.delta", "item_id": "it1", "delta": "x = -2 "},
+                  {"type": "response.output_audio.delta", "delta": "BBB"},
+                  {"type": "response.output_audio_transcript.done", "item_id": "it1", "transcript": "Facile, x = -2 donc."})
+        kinds = [e["type"] for e in self.conn.sent]
+        self.assertIn("response.cancel", kinds)
+        self.assertIn({"type": "conversation.item.delete", "item_id": "it1"}, self.conn.sent)
+        self.assertEqual([m["data"] for m in self.to_app if m["type"] == "audio"], ["AAA"])  # nothing after the cut
+        self.assertIn("speech_started", [m["type"] for m in self.to_app])  # the app stops playing
+        self.assertNotIn("reply_text", [m["type"] for m in self.to_app])  # the leaked words never shown
+        self.feed({"type": "response.done"})
+        detected = [m for m in self.to_app if m["type"] == "detected"][-1]
+        self.assertEqual(detected["blocked"]["reason"], "spoken_answer")
+        self.assertIn("Blocked by the Harness: the tutor was about to say the answer", detected["caption"])
+        self.assertEqual(detected["hints_given"], 1)
+        note = [e for e in self.conn.sent if e["type"] == "conversation.item.create"][-1]
+        self.assertIn("The Harness stopped your last reply", note["item"]["content"][0]["text"])
+        self.assertEqual(self.conn.sent[-1], {"type": "response.create"})
+        steps = [st["tool"] for st in memory.get_traces("s1", 1)[0]["steps"]]
+        self.assertIn("guard", steps)
+
+    def test_a_hint_is_not_cut(self):
+        self.feed({"type": "response.output_audio_transcript.delta", "item_id": "it2",
+                   "delta": "Regarde le signe du 10 quand il change de côté. "},
+                  {"type": "response.output_audio_transcript.done", "item_id": "it2",
+                   "transcript": "Regarde le signe du 10 quand il change de côté."})
+        self.assertNotIn("response.cancel", [e["type"] for e in self.conn.sent])
+        self.assertIn("reply_text", [m["type"] for m in self.to_app])
+
+    def test_the_solution_the_harness_allowed_is_not_cut(self):
+        self.s.solution_ok = True
+        self.feed({"type": "response.output_audio_transcript.delta", "item_id": "it3", "delta": "Donc x = -2 . "})
+        self.assertNotIn("response.cancel", [e["type"] for e in self.conn.sent])
+
+    def test_a_new_question_takes_the_permission_back(self):
+        self.s.solution_ok = True
+        self.feed({"type": "input_audio_buffer.committed"})
+        self.assertFalse(self.s.solution_ok)
+
+    def test_a_correct_check_allows_saying_the_value(self):
+        async def fake(*a, **k):
+            return {"reply_text": "Correct!", "detected": {"concept": "x", "mistake": None, "step": None},
+                    "memory_updated": True}
+        self.s.run_tool = fake
+        asyncio.run(self.s._on_function_call("check_work", "c1", "{}"))
+        self.assertTrue(self.s.solution_ok)
+
+
+if __name__ == "__main__":
+    unittest.main()
