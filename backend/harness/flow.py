@@ -52,9 +52,10 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         tools = _tools(use_mocks)
     except ImportError:
         return _fallback("tools_not_available")
-    trace = tracing.Trace(student_id, session_id, "ask", mode)
+    lang = wording.lang_of(memory.get_settings(student_id))
+    trace = tracing.Trace(student_id, session_id, "ask", mode, lang)
     token = tracing.CURRENT.set(trace)
-    lang_token = wording.LANG.set(wording.lang_of(memory.get_settings(student_id)))
+    lang_token = wording.LANG.set(lang)
     tools = tracing.TracedTools(tools, trace)
     reply = t("fallback")
     try:
@@ -63,7 +64,7 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
             reply, detected, updated, extra = _run(tools, mode, photo, transcript, student_id, session_id)
         except Exception:  # keep the app talking even if a tool breaks
             log.exception("ask: tool failed")  # the traceback only: no key, no photo or audio bytes
-            decide("fallback reply: a tool failed")
+            decide("fallback reply: a tool failed", "réponse de secours : un outil a échoué")
             return _fallback("tool_error")
         # The reply is ready: if only text-to-speech fails, keep it with no audio URL
         # (the contract allows null, and the app then reads reply_text aloud itself).
@@ -100,7 +101,8 @@ def _run(tools, mode, photo, transcript, student_id, session_id, proactive=False
                 seen = memory.find(student_id, detected["concept"], detected["mistake"]) or {}
                 nudge = controller.practice_nudge(seen.get("count", 0))
                 if nudge:
-                    decide(trace_decision() + "; offer a practice exercise (same mistake again)")
+                    decide(trace_decision() + "; offer a practice exercise (same mistake again)",
+                           trace_decision() + " ; proposer un exercice (même erreur encore)")
                     reply += nudge
             return reply, detected, updated, {**more, **extra}
         if mode == "exercise":
@@ -122,6 +124,17 @@ def trace_decision() -> str:
     return trace.decision if trace is not None else ""
 
 
+def _why_fr(why: str) -> str:
+    """The controller's reason (backend/harness/controller.py), in French for the trace."""
+    if why.startswith("heard "):
+        return "entendu " + why[len("heard "):]
+    if why.startswith("no clear ask, and the page"):
+        return "pas de demande claire, et la feuille finit sur un résultat"
+    if why.startswith("no clear ask"):
+        return "pas de demande claire : un indice par défaut, sans risque"
+    return why
+
+
 def _auto(tools, photo, transcript):
     """Mode "auto": the pedagogical controller picks hint, check or exercise for this turn
     (backend/harness/controller.py). The page is read only when the question alone doesn't settle it
@@ -135,7 +148,8 @@ def _auto(tools, photo, transcript):
     trace = tracing.CURRENT.get()
     if trace is not None:
         trace.mode = f"auto: {mode}"
-        trace.add("controller", 0, True, f"chose {mode}: {why}")  # word rules, no model call
+        trace.add("controller", 0, True, f"chose {mode}: {why}",  # word rules, no model call
+                  f"choisi : {tracing.MODE_FR.get(mode, mode)}, {_why_fr(why)}")
     return mode, page, {"mode": mode}
 
 
@@ -152,7 +166,9 @@ def _with_course(student_id, transcript, page):
         title = saved["title"]
         summary = (f'{len(found)} passage(s) from "{title}": "{tracing._short(found[0])}"' if found
                    else f'nothing in "{title}" fits this question')
-        trace.add("course", int((time.monotonic() - start) * 1000), True, summary)
+        fr = (f'{len(found)} passage(s) de « {title} » : "{tracing._short(found[0])}"' if found
+              else f'rien dans « {title} » ne correspond à cette question')
+        trace.add("course", int((time.monotonic() - start) * 1000), True, summary, fr)
     return wording.for_tools(course.with_course(transcript, found, saved["title"]))
 
 
@@ -250,14 +266,17 @@ def _hint(tools, page, transcript, student_id, session_id):
         # without the hint guard.
         explanation = (found.get("explanation") or "").strip()
         reply = solution_intro(limit) + (explanation or t("solution_fallback"))
-        decide(f"give the full solution: {limit} hints already given on this exercise")
+        decide(f"give the full solution: {limit} hints already given on this exercise",
+               f"donner la solution complète : {limit} indice(s) déjà donné(s) sur cet exercice")
         return reply, detected, False, {"hints_given": limit, "give_solution": True}
     reply = guarded_hint(tools.write_hint, page, transcript, detected,
                          expected_answer=memory.last_expected_answer(student_id))
     if not settings["allow_solution"]:
-        decide(f"hint {given} (the solution is turned off by a parent or teacher)")
+        decide(f"hint {given} (the solution is turned off by a parent or teacher)",
+               f"indice {given} (la solution est désactivée par un parent ou un prof)")
     else:
-        decide(f"hint {min(given, limit)} of {limit}, no answer given")
+        decide(f"hint {min(given, limit)} of {limit}, no answer given",
+               f"indice {min(given, limit)} sur {limit}, sans donner la réponse")
     if given == limit and settings["allow_solution"]:
         reply += last_hint_note(limit)
     # With the solution turned off, the tutor keeps giving hints and never the answer.
@@ -290,7 +309,8 @@ def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
     if not photo and mode != "exercise":
         return {"reply_text": NO_PAGE, "detected": dict(NO_DETECTION), "memory_updated": False,
                 "error": "no_frame", "speak": not proactive}
-    trace = tracing.Trace(student_id, session_id, "live (on its own)" if proactive else "live", mode)
+    trace = tracing.Trace(student_id, session_id, "live (on its own)" if proactive else "live", mode,
+                          wording.lang_of(memory.get_settings(student_id)))
     token = tracing.CURRENT.set(trace)
     reply = ""
     try:
@@ -299,12 +319,13 @@ def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
                                                proactive)
     except PageUnreadable:
         # Live mode asks for one high-quality photo (the `photo` message in contracts/live.json).
-        decide("ask for one sharp photo: the camera image can't be read")
+        decide("ask for one sharp photo: the camera image can't be read",
+               "demander une photo nette : l'image de la caméra est illisible")
         reply = ASK_PHOTO
         return {"reply_text": ASK_PHOTO, "detected": dict(NO_DETECTION), "memory_updated": False,
                 "error": "unreadable_page", "need_photo": True, "speak": True}
     except Exception:
-        decide("fallback reply: a tool failed")
+        decide("fallback reply: a tool failed", "réponse de secours : un outil a échoué")
         reply = FALLBACK
         return {"reply_text": FALLBACK, "detected": dict(NO_DETECTION), "memory_updated": False,
                 "error": "tool_error", "speak": not proactive}
@@ -414,7 +435,9 @@ def _math_check(page, transcript):
     if trace is not None:
         summary = (f'"{tracing._short(result["steps"][wrong]["line"])}" changes the solutions of the step before'
                    if wrong is not None else f"all {len(parsed)} equation steps keep the same solutions")
-        trace.add("math_check", int((time.monotonic() - start) * 1000), True, summary)
+        fr = (f'« {tracing._short(result["steps"][wrong]["line"])} » change les solutions de l\'étape d\'avant'
+              if wrong is not None else f"les {len(parsed)} étapes gardent les mêmes solutions")
+        trace.add("math_check", int((time.monotonic() - start) * 1000), True, summary, fr)
     if wrong is None:
         return transcript
     line = result["steps"][wrong]["line"]
@@ -437,7 +460,9 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
             return SILENT, detected, False, quiet
         state = memory.record_correct(student_id, concept)
         decide(f"confirm: correct, {state['streak']} in a row on {concept}"
-               + (", mastered" if state["mastered"] else ""))
+               + (", mastered" if state["mastered"] else ""),
+               f"confirmer : juste, {state['streak']} de suite sur {concept}"
+               + (", maîtrisé" if state["mastered"] else ""))
         if state["mastered"]:
             reply = t("mastered", streak=state["streak"], concept=concept)
         else:
@@ -446,18 +471,20 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
         return reply, detected, True, {}
 
     if found.get("correct") and proactive:
-        decide("stay quiet: the page looks right")
+        decide("stay quiet: the page looks right", "se taire : la feuille semble juste")
     if found.get("correct"):
         # Correct but no concept named: we can't count it toward mastery,
         # so just say it's right and leave memory alone.
         if not proactive:
-            decide("confirm: looks right (no concept named, memory unchanged)")
+            decide("confirm: looks right (no concept named, memory unchanged)",
+                   "confirmer : semble juste (aucune notion nommée, mémoire inchangée)")
         return (SILENT, detected, False, quiet) if proactive else (t("looks_right"), detected, False, {})
 
     if not concept or not found.get("mistake"):
         # The model says the work is wrong but can't name the concept or the mistake:
         # say so plainly and leave memory alone (and on its own, stay quiet).
-        decide("stay quiet: unsure what's wrong" if proactive else "ask which step: the mistake is unclear")
+        decide("stay quiet: unsure what's wrong" if proactive else "ask which step: the mistake is unclear",
+               "se taire : l'erreur n'est pas sûre" if proactive else "demander quelle étape : l'erreur n'est pas claire")
         return (SILENT, detected, False, quiet) if proactive else (t("unclear"), detected, False, {})
 
     mistake = found["mistake"]
@@ -465,10 +492,11 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
         # Already raised in this session: on its own the tutor doesn't repeat itself; asked, it
         # answers again without counting the same mistake twice.
         if proactive:
-            decide("stay quiet: this mistake was already raised")
+            decide("stay quiet: this mistake was already raised", "se taire : cette erreur a déjà été signalée")
             return SILENT, detected, False, quiet
         kind = classify(found)
-        decide(f"correct the {kind} mistake again (already counted this session)")
+        decide(f"correct the {kind} mistake again (already counted this session)",
+               f"corriger encore l'erreur ({tracing.KIND_FR.get(kind, kind)}), déjà comptée dans cette séance")
         reply = _diagnosis(tools, kind, page, transcript, detected, student_id)
         return reply, detected, False, {"error_type": kind}
 
@@ -477,7 +505,11 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
     decide({"inattention": "point out a quick slip, keep the rhythm",
             "method": "pause and re-explain the method",
             "habit": "name the habit: same mistake as in an earlier session"}.get(kind, kind)
-           + (" (the tutor stepped in on its own)" if proactive else "") + "; saved to memory")
+           + (" (the tutor stepped in on its own)" if proactive else "") + "; saved to memory",
+           {"inattention": "signaler une étourderie, garder le rythme",
+            "method": "faire une pause et réexpliquer la méthode",
+            "habit": "nommer l'habitude : même erreur que lors d'une séance précédente"}.get(kind, kind)
+           + (" (le tuteur intervient de lui-même)" if proactive else "") + " ; enregistré en mémoire")
     reply = _diagnosis(tools, kind, page, transcript, detected, student_id, before)
     memory.record_mistake(student_id, concept, mistake)
     memory.log_mistake(student_id, concept, mistake, kind, session_id)
@@ -487,10 +519,13 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
 def _exercise(tools, student_id):
     weak = memory.weakest(student_id)
     if weak is None:
-        decide("no weak spot in memory yet: ask for a check first")
+        decide("no weak spot in memory yet: ask for a check first",
+               "aucun point faible en mémoire : demander d'abord une vérification")
         return t("no_weak"), dict(NO_DETECTION), False
     decide(f"new exercise on the weakest spot in memory: {weak['mistake_type']} "
-           f"({weak['concept']}, {weak['count']} time(s))")
+           f"({weak['concept']}, {weak['count']} time(s))",
+           f"nouvel exercice sur le point le plus faible : {weak['mistake_type']} "
+           f"({weak['concept']}, {weak['count']} fois)")
     ex = _exercise_for(tools, student_id, weak)
     if not _has_exercise(ex):
         raise ValueError("empty exercise")  # handled as a tool error by handle_ask
@@ -515,7 +550,10 @@ def _exercise_for(tools, student_id, weak):
             summary = (f'{len(found)} passage(s) from "{title}" for the exercise: '
                        f'"{tracing._short(found[0])}"' if found
                        else f'nothing in "{title}" fits this exercise')
-            trace.add("course", int((time.monotonic() - start) * 1000), True, summary)
+            fr = (f'{len(found)} passage(s) de « {title} » pour l\'exercice : '
+                  f'"{tracing._short(found[0])}"' if found
+                  else f'rien dans « {title} » ne correspond à cet exercice')
+            trace.add("course", int((time.monotonic() - start) * 1000), True, summary, fr)
         concept = course.for_exercise(concept, found, saved["title"])
     ex = tools.new_exercise(wording.for_tools(concept), weak["mistake_type"])
     if isinstance(ex, dict):
