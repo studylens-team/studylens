@@ -94,4 +94,5 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 
 - Did: `scripts/smoke_real.py` runs each real tool once (read_photo, transcribe, check_work, write_hint, new_exercise, speak) on the demo inputs and prints OK or FAIL with the time and what came back. It reads `.env`, never prints the key, and keeps going when one tool fails. Without a key it calls nothing.
 - For the morning: put `OPENAI_API_KEY` in `.env` and run `python scripts/smoke_real.py`. A FAIL on a model name means changing that `OPENAI_*_MODEL` in `.env`. Vision and speech-to-text are skipped until `fixtures/demo/inputs/photo.jpg` and `question.m4a` exist.
-- Checked: `tests/test_smoke_real.py`, 4 tests with a fake client, pass.
+- A blank answer (empty text, or an exercise with no exercise text) prints EMPTY and counts as a failure, from Dri's agent's review.
+- Checked: `tests/test_smoke_real.py`, 5 tests with a fake client, pass.

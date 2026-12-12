@@ -60,6 +60,17 @@ class SmokeRealTest(unittest.TestCase):
         self.assertIn("FAIL  check_work", out)
         self.assertIn("OK    speak", out)
 
+    def test_blank_results_count_as_failures(self):
+        client = FakeClient('{"concept": "derivatives", "mistake": "product rule forgotten", "step": 2, '
+                            '"correct": false, "explanation": "e", "hint": "  ", "exercise": ""}')
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(_openai, "get_client", return_value=client), \
+                mock.patch.object(smoke, "load_env"):
+            code, out = self.run_main({"OPENAI_API_KEY": "sk-test", "AUDIO_DIR": tmp})
+        self.assertEqual(code, 1)
+        self.assertIn("EMPTY new_exercise", out)
+        self.assertIn("OK    check_work", out)
+
     def test_load_env_keeps_shell_values_and_skips_empty(self):
         with tempfile.TemporaryDirectory() as tmp:
             env_file = Path(tmp) / ".env"

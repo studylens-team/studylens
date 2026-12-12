@@ -5,7 +5,7 @@ For the morning, once there's an OpenAI key in .env:
     python scripts/smoke_real.py
 
 It reads .env (values already set in the shell win), never prints the key, and keeps going
-when one tool fails, so one run shows which tools work and which model names need changing.
+when one tool fails or answers with nothing, so one run shows which tools work and which model names need changing.
 The photo and the question come from fixtures/demo/inputs/ (photo.jpg, question.m4a) when
 they're there; otherwise vision and speech-to-text are skipped and the demo text is used.
 """
@@ -35,12 +35,24 @@ def load_env(path: Path) -> None:
             os.environ[key] = value
 
 
+def _is_empty(result) -> bool:
+    """Blank text, or an exercise with no exercise text, counts as a failure (the harness agrees)."""
+    if result is None or (isinstance(result, str) and not result.strip()):
+        return True
+    if isinstance(result, dict) and "exercise" in result:
+        return not (isinstance(result["exercise"], str) and result["exercise"].strip())
+    return False
+
+
 def step(name, fn, *args):
     start = time.monotonic()
     try:
         result = fn(*args)
     except Exception as e:  # report and go on to the next tool
         print(f"FAIL  {name} ({time.monotonic() - start:.1f} s): {type(e).__name__}: {e}")
+        return None
+    if _is_empty(result):
+        print(f"EMPTY {name} ({time.monotonic() - start:.1f} s): answered with nothing usable")
         return None
     print(f"OK    {name} ({time.monotonic() - start:.1f} s)")
     print("      " + json.dumps(result, ensure_ascii=False)[:400])
