@@ -1,0 +1,34 @@
+{
+  "$comment": "Contract for POST /exercises. Agreed in the Slack DM on Dec 11; to revisit at 9:00 Dec 12. Never change this file alone: announce it in the Slack DM first.",
+  "endpoint": "POST /exercises",
+  "request": {
+    "content_type": "application/json",
+    "body": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "required": ["student_id"],
+      "properties": {
+        "student_id": { "type": "string" }
+      }
+    }
+  },
+  "response": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["student_id", "concept", "target_mistake", "exercise", "hint", "reply_text", "reply_audio_url"],
+    "properties": {
+      "student_id": { "type": "string" },
+      "concept": { "type": ["string", "null"] },
+      "target_mistake": { "type": ["string", "null"] },
+      "exercise": { "type": ["string", "null"] },
+      "hint": { "type": ["string", "null"] },
+      "reply_text": { "type": "string" },
+      "reply_audio_url": { "type": ["string", "null"] }
+    }
+  },
+  "behaviour": {
+    "target": "the student's weakest concept not yet mastered (most mistakes first)",
+    "no_weak_spots": "200 with concept, target_mistake, exercise and hint null, and a reply_text saying so",
+    "answer_stays_on_server": "the expected answer is never sent to the app"
+  }
+}
