@@ -177,3 +177,4 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Ask for the Tools side: `check_work` may return an optional `"error_type": "inattention" | "method"` (output only, same signature); the Harness uses it when present, otherwise a word list. Also `TUTOR_RULES` in `codex.py` still says "derivatives" and "high school".
 - Checked: `tests/test_tutor_rules.py` (18 tests) and the updated live demo test. 91 tests pass. Not tried with a real key.
 
+- 11:15 fix after review on Slack: the hint counter no longer restarts when the camera reads the statement a little differently. The key is normalised (accents, spaces, punctuation, Unicode minus), a short first line like "Exercice 2" takes the next line too, a near-identical read reuses the existing exercise (similarity 0.75 against the current exercise of the session, 0.85 against older ones), and a frame with no text stays on the current exercise. 4 new tests, 95 pass.

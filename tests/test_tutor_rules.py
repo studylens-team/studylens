@@ -9,6 +9,7 @@ import base64
 import json
 import os
 import tempfile
+import types
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -64,7 +65,7 @@ class ThreeHintsTest(TempDb):
     def test_hints_count_per_exercise_and_live_says_when_to_give_the_solution(self):
         page = mocks.read_photo(b"")
         key = flow.exercise_key(page, "x")
-        self.assertEqual(key, page.splitlines()[0].strip().lower())
+        self.assertEqual(key, flow._normalise(page.splitlines()[0]))
         for _ in range(3):
             memory.add_hint("s1", key)
         other = flow.live_turn("hint", b"jpeg", "help", "s1", "x", True, tools=mocks_scenario)
@@ -73,6 +74,42 @@ class ThreeHintsTest(TempDb):
         again = flow.live_turn("hint", b"jpeg", "help", "s1", "x", True)
         self.assertTrue(again["give_solution"])
         self.assertEqual(flow.exercise_key("", "abc"), "session:abc")
+
+
+class NearDuplicateStatementTest(TempDb):
+    """Review on Slack: the camera reads the statement a little differently from frame to frame,
+    and the hint counter must not restart at zero because of that."""
+    READS = [
+        "R\u00e9soudre : 3(x \u2212 4) + 2 = 5x \u2212 6\n3x - 12 + 2 = 5x - 6",
+        "Resoudre: 3(x-4)+2=5x-6",                      # accents and spaces lost, ASCII minus
+        "R\u00e9soudre 3(x - 4) + 2 = 5x - 6.",        # colon gone, a stray full stop
+        "R\u00e9soudre : 3(x \u2212 4) + 2 = 5x \u2212 b",  # one character misread
+    ]
+
+    def hint(self, page, session="nd-1"):
+        tools = types.SimpleNamespace(**{n: getattr(mocks_scenario, n) for n in (
+            "transcribe", "check_work", "write_hint", "new_exercise", "speak")},
+            read_photo=lambda _photo, page=page: page)
+        return flow.live_turn("hint", b"jpeg", "help", "s1", session, True, tools=tools)
+
+    def test_near_duplicate_reads_count_as_one_exercise(self):
+        counts = [self.hint(page)["hints_given"] for page in self.READS]
+        self.assertEqual(counts, [1, 2, 3, 3])
+        self.assertTrue(self.hint(self.READS[1])["give_solution"])  # still the same exercise
+
+    def test_a_frame_with_no_text_stays_on_the_current_exercise(self):
+        self.hint(self.READS[0])
+        self.assertEqual(self.hint("")["hints_given"], 2)
+
+    def test_a_really_new_exercise_starts_again(self):
+        for page in self.READS[:3]:
+            self.hint(page)
+        self.assertEqual(self.hint("R\u00e9soudre : 2(x + 1) = 4x \u2212 8")["hints_given"], 1)
+        self.assertEqual(self.hint("Exercice 2\nCalculer la d\u00e9riv\u00e9e de f(x) = x\u00b2")["hints_given"], 1)
+
+    def test_the_same_exercise_in_a_later_session_keeps_its_count(self):
+        self.hint(self.READS[0], session="day-1")
+        self.assertEqual(self.hint(self.READS[1], session="day-2")["hints_given"], 2)
 
 
 class ErrorGridTest(TempDb):

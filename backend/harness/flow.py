@@ -21,6 +21,8 @@ Tools: mocks when USE_MOCKS=1, otherwise the real wrappers in backend/tools/real
 """
 
 import re
+import unicodedata
+from difflib import SequenceMatcher
 from datetime import datetime, timezone
 
 from backend.harness import memory
@@ -81,20 +83,59 @@ SOLUTION_FALLBACK = "Tell me which step you're on, and I'll show you how to do i
 SILENT = ""  # a check made on its own that found nothing new: the tutor stays quiet
 
 
+# Camera reads of one statement differ a little from frame to frame (a lost accent, a minus read
+# as a dash, a dropped space, one misread character). Two keys this close are the same exercise.
+SAME_EXERCISE = 0.85      # against any exercise this student already had hints on
+SAME_AS_CURRENT = 0.75    # against the exercise they're on in this session: keep it unless clearly new
+_SYMBOLS = {"\u2212": "-", "\u2013": "-", "\u2014": "-", "\u00d7": "*", "\u00b7": "*", "\u00f7": "/",
+            "\u2236": ":", "\u2264": "<=", "\u2265": ">="}
+
+
+def _normalise(line: str) -> str:
+    """Lowercase, accents and spaces gone, math signs in plain ASCII, other punctuation dropped."""
+    line = "".join(_SYMBOLS.get(c, c) for c in line)
+    line = unicodedata.normalize("NFKD", line)
+    line = "".join(c for c in line if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^0-9a-z+\-*/=^()<>]", "", line)
+
+
 def exercise_key(page_text: str, session_id: str) -> str:
     """Which exercise the hints count for: the first line of the page (the exercise statement),
-    lowercased with spaces squeezed, or the session when the page has no text."""
+    normalised so small misreads don't change it. A very short first line ("Exercice 2") takes
+    the next line too. The session when the page has no text."""
+    key = ""
     for line in (page_text or "").splitlines():
-        line = re.sub(r"\s+", " ", line).strip().lower()
-        if line:
-            return line[:160]
-    return "session:" + session_id
+        key += _normalise(line)
+        if len(key) >= 12:
+            break
+    return key[:160] if key else "session:" + session_id
+
+
+def match_exercise(student_id: str, session_id: str, key: str) -> str:
+    """The exercise a fresh camera read belongs to. A page with no text stays on the exercise of
+    this session; a near-identical statement reuses the key it already has, so the hint count
+    doesn't restart at zero because one frame read the statement a little differently."""
+    known = memory.hint_keys(student_id)
+    current = next((k for k, s in known if s == session_id), None)
+    if key.startswith("session:"):
+        return current or key
+    if current and SequenceMatcher(None, key, current).ratio() >= SAME_AS_CURRENT:
+        return current
+    best, score = key, SAME_EXERCISE
+    for k, _ in known:
+        if k.startswith("session:"):
+            continue
+        r = SequenceMatcher(None, key, k).ratio()
+        if r >= score:
+            best, score = k, r
+    return best
 
 
 def _hint(tools, page, transcript, student_id, session_id):
     found = tools.check_work(page, transcript)
     detected = {k: found.get(k) for k in NO_DETECTION}
-    given = memory.add_hint(student_id, exercise_key(page, session_id))
+    key = match_exercise(student_id, session_id, exercise_key(page, session_id))
+    given = memory.add_hint(student_id, key, session_id)
     if given > memory.MAX_HINTS:
         # Mouad's rule: three hints, then the solution. The explanation is the server-only
         # account of the fix, so it is spoken here on purpose, without the hint guard.

@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS mistake_log (
     error_type TEXT NOT NULL, session_id TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS hints (
     student_id TEXT NOT NULL, exercise_key TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0,
+    session_id TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (student_id, exercise_key));
 CREATE TABLE IF NOT EXISTS courses (
     student_id TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, uploaded_at TEXT NOT NULL);
@@ -198,16 +199,26 @@ def error_counts(student_id: str) -> dict:
     return counts
 
 
-def add_hint(student_id: str, exercise_key: str) -> int:
+def add_hint(student_id: str, exercise_key: str, session_id: str = "") -> int:
     """Count one more hint on this exercise. Returns how many hints it has had, this one included."""
     with _db() as con:
         con.execute(
-            """INSERT INTO hints VALUES (?, ?, 1)
-               ON CONFLICT(student_id, exercise_key) DO UPDATE SET count = count + 1""",
-            (student_id, exercise_key))
+            """INSERT INTO hints VALUES (?, ?, 1, ?, ?)
+               ON CONFLICT(student_id, exercise_key) DO UPDATE
+               SET count = count + 1, session_id = excluded.session_id, updated_at = excluded.updated_at""",
+            (student_id, exercise_key, session_id, _now()))
         row = con.execute("SELECT count FROM hints WHERE student_id = ? AND exercise_key = ?",
                           (student_id, exercise_key)).fetchone()
     return row["count"]
+
+
+def hint_keys(student_id: str) -> list:
+    """The exercises this student has had hints on, newest first: [(exercise_key, session_id)]."""
+    with _db() as con:
+        rows = con.execute(
+            """SELECT exercise_key, session_id FROM hints WHERE student_id = ?
+               ORDER BY updated_at DESC, rowid DESC""", (student_id,)).fetchall()
+    return [(r["exercise_key"], r["session_id"]) for r in rows]
 
 
 def save_course(student_id: str, title: str, text: str) -> dict:
