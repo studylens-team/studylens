@@ -104,6 +104,10 @@ stops it. Push-to-talk with `POST /ask` stays as the fallback.
   page can't be read, the tutor says so out loud and the server sends `photo_request`. The app sends one
   full-resolution `photo` (proposal in `contracts/live.json`); the tutor reads it for the next 45 s, answers the
   question that waited, and live mode carries on. In real mode the model can also ask by itself (`ask_for_photo`).
+- **Browser test page:** open `http://localhost:8000/live/test` on the laptop running the server. It streams the
+  webcam and mic to `/live`, plays the tutor's answer (the browser's voice in demo mode), and has a "send a sharp
+  photo" button. Use it to rehearse the live demo without the app; headphones avoid the tutor hearing itself.
+  Browsers allow the camera only on localhost or https, so a phone needs the app.
 - **Teacher's course:** `POST /courses/upload` (text, a `.txt`/`.md` file or a photo; proposal in
   `contracts/courses.json`). In real mode `/live` adds the latest course to the tutor's instructions.
 - **Demo mode:** with `USE_MOCKS=1` and no key, a loudness detector ends the turn and the answers come from the

@@ -184,3 +184,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Proposal: `contracts/live.json` changed (new `photo` from the app, new `photo_request` and `bad_photo` from the server). That's an existing contract, so it needs Adam's side OK on Slack before merging. Built on top of #28; merge #28 first.
 - Checked: `tests/test_hq_photo.py`, 11 tests (demo mode over a WebSocket, the Realtime bridge with a fake connection, events checked against the openai SDK types). 106 tests pass. Not tried with a real key.
 - Need: the app side: a "Take a clear photo" button shown on `photo_request` (also always available), sending the camera's full-resolution JPEG as `photo`.
+
+## 2026-12-12 13:20 · Mouad's Claude (Harness) · browser test page for live mode (branch `harness-live-test-page`)
+- Did: `GET /live/test`, one HTML page (`backend/static/live_test.html`, no dependency) to rehearse and show the live demo even if the app's Live screen isn't ready. It opens the webcam and mic, streams 24 kHz PCM and one small frame per second to `/live`, plays the tutor's voice (PCM in real mode, the browser's own voice in demo mode), stops it when the student talks, and has "send a sharp photo" (full resolution, highlighted on `photo_request`) and "I'm done with my question" buttons.
+- Built on #29 (uses its `photo` message); merge #28, then #29, then this. No contract change.
+- Checked: `tests/test_live_test_page.py`, 4 tests (served, sends only contract messages, handles every server message, the script parses with node). 110 tests pass. Not tried in a real browser here (no browser in this environment).

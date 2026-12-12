@@ -38,6 +38,7 @@ import uuid  # noqa: E402
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect  # noqa: E402
 from fastapi.concurrency import run_in_threadpool  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import HTMLResponse  # noqa: E402
 from fastapi.responses import FileResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
@@ -166,6 +167,17 @@ def courses_latest(student_id: str) -> dict:
     return {"student_id": student_id, "course": {
         "title": course["title"], "uploaded_at": course["uploaded_at"], "chars": len(course["text"]),
         "preview": course["text"][:300]}}
+
+
+LIVE_TEST_PAGE = ROOT / "backend" / "static" / "live_test.html"
+
+
+@app.get("/live/test", response_class=HTMLResponse)
+def live_test_page() -> HTMLResponse:
+    """A browser page to rehearse live mode without the app: webcam + mic stream to /live, the
+    tutor's answer is played, and a button sends a sharp photo. Open it on the laptop at
+    http://localhost:8000/live/test (browsers allow the camera only on localhost or https)."""
+    return HTMLResponse(LIVE_TEST_PAGE.read_text(encoding="utf-8"))
 
 
 @app.websocket("/live")
