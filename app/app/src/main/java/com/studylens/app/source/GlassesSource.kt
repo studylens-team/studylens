@@ -46,7 +46,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The app must be registered in the Meta AI app and have the glasses' camera permission first
  * ([prepareGlasses], called when the student taps "Glasses"; see docs/GLASSES.md).
  *
- * - Live frames: the glasses stream video (720 x 1280, 7 fps); [grabJpeg] turns the latest frame
+ * - Live frames: the glasses stream video (720 x 1280, 15 fps, all shown on screen); [grabJpeg] turns the latest frame
  *   into a JPEG, so live mode keeps sending about one a second, exactly as with the phone.
  * - Sharp photo: [grabJpeg] at [FrameSource.PHOTO_SIDE] asks the glasses for a real photo
  *   (capturePhoto), and falls back to the latest frame.
@@ -118,15 +118,13 @@ class GlassesSource : FrameSource {
     val stream = cam.stream
     scope.launch { stream.errorStream.collect { Log.w(TAG, "stream error: $it") } }
     scope.launch {
-      var lastPreview = 0L
+      // Every frame goes to the on-screen preview, so the glasses' view is smooth for filming.
+      // Live mode still sends about one frame a second to the server ([grabJpeg] on `latest`).
+      // The conversion is a few milliseconds, done here while the frame's buffer is current.
       stream.videoStream.collect { frame ->
         if (frame.isCompressed || frame.isCodecConfig) return@collect
         latest = frame
-        val now = System.currentTimeMillis()
-        if (now - lastPreview > 500) {
-          lastPreview = now
-          runCatching { _preview.value = frameToBitmap(frame, PREVIEW_SIDE) }
-        }
+        runCatching { i420ToBitmapHalf(frame) }.getOrNull()?.let { _preview.value = it }
       }
     }
     scope.launch {
@@ -180,8 +178,39 @@ class GlassesSource : FrameSource {
 
   companion object {
     private const val TAG = "StudyLensGlasses"
-    private const val FRAME_RATE = 7  // allowed: 2, 7, 15, 24, 30; live mode keeps about one a second
-    private const val PREVIEW_SIDE = 640
+    private const val FRAME_RATE = 15  // allowed: 2, 7, 15, 24, 30; smooth preview, live sends ~1/s
+
+    /**
+     * Fast preview: I420 straight to a half-size ARGB bitmap (one pixel per chroma sample, so
+     * no JPEG round trip). BT.601 video range, like the toolkit's decoder output.
+     */
+    fun i420ToBitmapHalf(frame: VideoFrame): Bitmap {
+      val w = frame.width
+      val h = frame.height
+      val cw = w / 2
+      val ch = h / 2
+      val ySize = w * h
+      val cSize = cw * ch
+      val src = frame.buffer.duplicate()
+      require(src.remaining() >= ySize + 2 * cSize) { "Short video frame" }
+      val base = src.position()
+      val pixels = IntArray(cSize)
+      for (y in 0 until ch) {
+        val yRow = base + (2 * y) * w
+        val cRow = y * cw
+        for (x in 0 until cw) {
+          val c = (src.get(yRow + 2 * x).toInt() and 0xFF) - 16
+          val d = (src.get(base + ySize + cRow + x).toInt() and 0xFF) - 128  // U
+          val e = (src.get(base + ySize + cSize + cRow + x).toInt() and 0xFF) - 128  // V
+          val c298 = 298 * maxOf(c, 0)
+          val r = ((c298 + 409 * e + 128) shr 8).coerceIn(0, 255)
+          val g = ((c298 - 100 * d - 208 * e + 128) shr 8).coerceIn(0, 255)
+          val b = ((c298 + 516 * d + 128) shr 8).coerceIn(0, 255)
+          pixels[cRow + x] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        }
+      }
+      return Bitmap.createBitmap(pixels, cw, ch, Bitmap.Config.ARGB_8888)
+    }
 
     /** The toolkit decodes video to I420 (YUV 4:2:0 planar): to NV21, JPEG, then a Bitmap. */
     fun frameToBitmap(frame: VideoFrame, maxSide: Int): Bitmap {

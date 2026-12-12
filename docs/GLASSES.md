@@ -47,7 +47,12 @@ those classes. Nothing has been built in Android Studio or tried on the glasses 
 5. **Recording the demo video.** Record the phone's screen (the glasses' view, the reply text) while
    the tutor speaks. Captions appear over the view for 6 seconds each, so the jury sees the rules at
    work: "Hint 1 of 3, no answer given", "Method error: ...", "Steps in after a silence. ...",
-   "Camera too blurry: the tutor asks for one sharp photo". The demo story is in `DEMO.md` (the equation 3(x − 4) + 2 = 5x − 6).
+   "Camera too blurry: the tutor asks for one sharp photo".
+   - The glasses' view on the phone is now the full video stream (15 fps), so it looks smooth on film;
+     the tutor still gets about one frame a second.
+   - Turn on **Rec mode** before filming: the tutor's voice then plays as media sound, which Android's
+     screen recorder captures (it skips voice-call sound). Pick "media sound" in the recorder, and use
+     headphones, so the phone's mic doesn't hear the tutor. The demo story is in `DEMO.md` (the equation 3(x − 4) + 2 = 5x − 6).
 
 ## What changed in the app
 

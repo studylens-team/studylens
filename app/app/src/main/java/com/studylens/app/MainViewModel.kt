@@ -55,6 +55,8 @@ data class UiState(
   val sendingCourse: Boolean = false,
   /** The tutor's rule at work, shown over the camera view for the demo video ("Hint 1 of 3"...). */
   val caption: String? = null,
+  /** The tutor's voice plays as media so the screen recorder captures it (headphones advised). */
+  val recordingMode: Boolean = false,
 )
 
 /** Push-to-talk: press starts recording, release grabs a photo, stops recording and posts both. */
@@ -74,7 +76,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   val glassesStatus = glasses.status
   private val sessionId = UUID.randomUUID().toString()
 
-  private val _state = MutableStateFlow(UiState(settings.baseUrl, settings.studentId))
+  private val _state = MutableStateFlow(UiState(settings.baseUrl, settings.studentId, recordingMode = settings.recordingMode))
   val state: StateFlow<UiState> = _state
 
   private var owner: LifecycleOwner? = null
@@ -114,6 +116,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   fun selectMode(mode: Mode) = _state.update { it.copy(mode = mode) }
+
+  /** For filming: the tutor's voice as media sound, which the screen recorder captures. */
+  fun toggleRecordingMode() {
+    settings.recordingMode = !settings.recordingMode
+    if (liveClient != null) {  // swap the player now, not at the next Live
+      pcmPlayer?.release()
+      pcmPlayer = PcmPlayer(settings.recordingMode)
+    }
+    _state.update {
+      it.copy(recordingMode = settings.recordingMode,
+        status = if (settings.recordingMode) "Recording mode: the screen recorder hears the tutor. Use headphones." else it.status)
+    }
+  }
 
   fun saveSettings(baseUrl: String, studentId: String) {
     settings.baseUrl = baseUrl
@@ -198,7 +213,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     player.stop()
     val client = LiveClient(settings.baseUrl, settings.studentId, sessionId, liveListener)
     liveClient = client
-    pcmPlayer = PcmPlayer()
+    pcmPlayer = PcmPlayer(settings.recordingMode)
     liveReply = AskReply("", "", null, null, null, null, false, null)
     _state.update { it.copy(live = true, reply = null, replyMs = null, status = "Connecting live…") }
     client.connect()

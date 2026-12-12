@@ -102,6 +102,7 @@ fun MainScreen(vm: MainViewModel) {
         // DRAFT: live mode toggle. Push-to-talk stays as the fallback when live is off.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
           FilterChip(selected = state.live, onClick = vm::toggleLive, label = { Text(if (state.live) "Live on" else "Live") })
+          FilterChip(selected = state.recordingMode, onClick = vm::toggleRecordingMode, label = { Text("Rec mode") })
           if (state.live) {
             // The live camera is often too blurry to read; a sharp photo always works (contracts/live.json `photo`).
             Button(

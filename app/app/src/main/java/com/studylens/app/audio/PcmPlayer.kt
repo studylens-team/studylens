@@ -10,11 +10,14 @@ import java.util.concurrent.LinkedBlockingQueue
  * faster than real time, so chunks wait in a queue and one thread writes them in order;
  * [interrupt] empties the queue and goes quiet at once when the student starts talking.
  */
-class PcmPlayer {
+class PcmPlayer(recordingMode: Boolean = false) {
+  // Normal use: a voice call stream, so the phone's echo cancellation keeps the tutor out of the
+  // mic. Recording mode: a media stream, because Android's screen recorder only captures media
+  // sound (it skips voice calls). Use headphones then, so the mic doesn't hear the tutor.
   private val track = AudioTrack.Builder()
     .setAudioAttributes(
       AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+        .setUsage(if (recordingMode) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_VOICE_COMMUNICATION)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build(),
     )

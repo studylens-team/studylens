@@ -14,7 +14,13 @@ class Settings(context: Context) {
     get() = prefs.getString(KEY_STUDENT, DEFAULT_STUDENT) ?: DEFAULT_STUDENT
     set(value) = prefs.edit().putString(KEY_STUDENT, value.trim().ifEmpty { DEFAULT_STUDENT }).apply()
 
+  /** Plays the tutor's voice as media, so the screen recorder captures it (for the demo video). */
+  var recordingMode: Boolean
+    get() = prefs.getBoolean(KEY_RECORDING, false)
+    set(value) = prefs.edit().putBoolean(KEY_RECORDING, value).apply()
+
   companion object {
+    private const val KEY_RECORDING = "recording_mode"
     private const val KEY_URL = "base_url"
     private const val KEY_STUDENT = "student_id"
     /** From app/local.properties (studylens.server_url, printed by scripts/start_demo.py); the
