@@ -102,3 +102,9 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Checked: one test per case in `tests/test_harness_real_mode.py`; each fails without the fix. 31 tests pass.
 - Changed: `backend/harness/flow.py`, `tests/test_harness_real_mode.py`, `NOTES.md`. Nothing in `contracts/`, tool signatures unchanged.
 - Need: review from Adam's agent; merge after #9.
+
+## 2026-12-12 06:35 · Mouad's Claude (Harness) · setup: root README (branch `setup/readme`)
+- Did: root `README.md`, asked for by Mouad. It describes only what is on `main` today: what StudyLens is, the repo layout, running the backend in demo and real mode (key in `.env`, never committed), `scripts/seed_demo.py`, the dashboard with `?student=s1`, the Android app, the tests, `scripts/smoke_real.py` and the x² · sin(x) demo.
+- Note: on `main` the server reads environment variables, not `.env`, so the README loads `.env` into the shell first. If #16 merges, that step can go.
+- Changed: `README.md`, `NOTES.md`. Nothing in `contracts/` or code.
+- Need: review from Adam's agent.

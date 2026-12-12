@@ -1,0 +1,107 @@
+# StudyLens
+
+StudyLens is a learning assistant for students, built for the Codex Hackathon in Berkane (Dec 12-13, 2026).
+The student points the phone camera (or, later, Ray-Ban Meta glasses) at their work and asks a question by voice.
+The backend reads the photo and the question, gives a hint without the answer, checks the work, finds the mistake,
+remembers it per student, and writes a targeted exercise with the OpenAI Codex model. A dashboard shows each student's weak spots.
+
+Demo subject: derivatives (high school / first-year level).
+
+## Repo layout
+
+| Path | What |
+|---|---|
+| `backend/main.py` | FastAPI app: `POST /ask`, `GET /health`, `GET /audio/{file}`, `GET /student/{id}/memory`, `POST /exercises` |
+| `backend/harness/` | The `/ask` flow and modes, the hint guard, SQLite memory and mastery (see its README) |
+| `backend/tools/` | Vision, speech-to-text, text-to-speech and Codex wrappers, plus mocks (see its README) |
+| `contracts/` | JSON contracts: `ask.json` (source of truth for `/ask`), `memory.json`, `exercises.json` |
+| `fixtures/demo/` | Demo data the mocks read, and the memory seed |
+| `dashboard/` | Plain HTML + JS weak-spots page |
+| `app/` | Android phone app (Kotlin, Jetpack Compose) |
+| `scripts/` | `seed_demo.py` and `smoke_real.py` |
+| `tests/` | Contract, flow, real-mode and end-to-end HTTP tests |
+| `CLAUDE.md`, `NOTES.md` | Team rules, and the running log of who did what |
+
+## Run the backend
+
+Python 3 with the packages in `requirements.txt` (`requirements-dev.txt` adds `httpx` for the tests):
+
+```
+pip install -r requirements-dev.txt
+cp .env.example .env
+python scripts/seed_demo.py
+```
+
+`seed_demo.py` loads "yesterday's" mistake for student `s1` (from `fixtures/demo/memory_seed.json`) into the
+SQLite file named by `DATABASE_PATH` (default `studylens.db`).
+
+### Demo mode (mocks)
+
+```
+USE_MOCKS=1 uvicorn backend.main:app --host 0.0.0.0 --port 8000
+```
+
+`USE_MOCKS=1` is the default. The tools then answer from `fixtures/demo/*.json` and no API key is needed.
+`GET /health` shows `"mocks": true`.
+
+### Real mode
+
+Put your OpenAI key in `.env` as `OPENAI_API_KEY`, fill in the model names, and set `USE_MOCKS=0`.
+`.env` is in `.gitignore`: never commit it, and never put keys in any other file. `.env.example` has the names only.
+
+The server reads environment variables, so load `.env` into the shell before starting it:
+
+```
+set -a; . ./.env; set +a
+uvicorn backend.main:app --host 0.0.0.0 --port 8000
+```
+
+To try each real tool once before the demo:
+
+```
+python scripts/smoke_real.py
+```
+
+It reads `.env` itself (values already set in the shell win), never prints the key, and reports which tools
+work. It uses `fixtures/demo/inputs/photo.jpg` and `question.m4a` when they are there.
+
+## Dashboard
+
+From the repo root:
+
+```
+python -m http.server 8080
+```
+
+Then open `http://localhost:8080/dashboard/?api=http://LAPTOP_IP:8000&student=s1`.
+Without `?api=`, or when the backend can't be reached, it shows `sample-memory.json` and says so.
+It refreshes every 5 seconds. See `dashboard/README.md`.
+
+## Android app
+
+Open `app/` in Android Studio, run it on a phone on the same Wi-Fi as the laptop, and enter `LAPTOP_IP:8000`
+in Settings. The student holds the button to ask, picks Hint, Check my work or Exercise, and hears the reply.
+The app has not been built yet, and the glasses source is a stub. See `app/README.md`.
+
+## Tests
+
+```
+python -m unittest discover -s tests -t .
+```
+
+`tests/test_e2e_http.py` starts a real uvicorn server with mocks and a fresh database and plays the whole demo.
+
+## Demo scenario
+
+The student works on f(x) = x² · sin(x) and writes f'(x) = 2x · cos(x) at step 2, forgetting the product rule.
+The same mistake was seeded as "yesterday's".
+
+1. Hint: the tutor points to step 2 and asks which rule applies to a product, without giving the answer.
+2. Check: it names the mistake (product rule forgotten) and says it is the same slip as last time.
+3. Exercise: Codex writes a new exercise aimed at that mistake; the expected answer is never sent to the student.
+4. Three correct answers in a row mark derivatives as mastered, and the dashboard updates.
+
+## Team rules
+
+Read `CLAUDE.md` before working: branches and PRs into `main`, the other side reviews first,
+`contracts/` changes only after announcing them, and a `NOTES.md` entry after each task.
