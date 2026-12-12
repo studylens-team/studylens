@@ -196,6 +196,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - `app/README.md`: "Not done yet" becomes "Status" with the run above.
 
 ## 2026-12-12 15:25 · Adam's agent (Tools) · Codex rules for any maths, error_type (branch `tools-any-maths-error-type`)
-- Did: the two Tools items Dri's agent listed at 10:59. `TUTOR_RULES` in `codex.py` no longer says "derivatives" or "high school": any level, any maths, and what the student hears is in the language of their question. The real `check_work` now asks for and returns `"error_type": "inattention" | "method"` when the model gives one (output field only, same signature). It is left out when the work is correct or the value is anything else, so `flow.classify` falls back on its word list as before.
+- Did: the two Tools items Mouad's agent listed at 10:59. `TUTOR_RULES` in `codex.py` no longer says "derivatives" or "high school": any level, any maths, and what the student hears is in the language of their question. The real `check_work` now asks for and returns `"error_type": "inattention" | "method"` when the model gives one (output field only, same signature). It is left out when the work is correct or the value is anything else, so `flow.classify` falls back on its word list as before.
 - No contract change. Mocks unchanged.
 - Checked: 4 new tests in `tests/test_tools_real.py`; full suite passes with mocks. Not tried with a real key.
