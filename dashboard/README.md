@@ -1,6 +1,6 @@
 # dashboard/
 
-Plain HTML + JS page that shows a student's weak spots: per concept, the mistake types and counts, when it was last seen, and whether it's mastered. Weak spots come first. It refreshes every 5 seconds, so it updates live during the demo.
+Plain HTML + JS page, in French and in the look of the StudyLens design board (night blue #050B18, blue #287BFF, light blue #55C8FF, success/warning/error #35C98A/#FFB84D/#FF647C, font Inter when installed). It shows a mastery ring (share of concepts mastered), "Mes erreurs fréquentes", the week's activity (turns per day, from the trace), the error grid, what the tutor did step by step, and the tutor rules. Per concept it shows the mistake types and counts, when it was last seen, and whether it's mastered. Weak spots come first. It refreshes every 5 seconds, so it updates live during the demo.
 
 ## Run
 Easiest: start the backend (`python scripts/start_demo.py`) and open `http://localhost:8000/dashboard/`.
