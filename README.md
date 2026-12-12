@@ -82,6 +82,23 @@ Open `app/` in Android Studio, run it on a phone on the same Wi-Fi as the laptop
 in Settings. The student holds the button to ask, picks Hint, Check my work or Exercise, and hears the reply.
 The app has not been built yet, and the glasses source is a stub. See `app/README.md`.
 
+## Live mode (proposal, `/live`)
+
+Live mode is the Gemini Live style of StudyLens: the student turns it on once, keeps filming the page and
+talking, and hears the tutor answer when they stop speaking, with no button per question. Talking over the tutor
+stops it. Push-to-talk with `POST /ask` stays as the fallback.
+
+- **Route:** a WebSocket at `ws://LAPTOP_IP:8000/live?student_id=s1`. The app sends microphone audio
+  (PCM 16-bit, 24 kHz, mono, base64) and about one JPEG frame per second. Messages are in `contracts/live.json`
+  (a proposal for Adam's side to review).
+- **Real mode:** `backend/live.py` bridges to the OpenAI Realtime API. The Harness tools (`check_work`,
+  `give_hint`, `new_exercise`) are Realtime functions, so memory, mastery, the hint guard and the dashboard
+  work as with `/ask`. When the student stops talking, the server adds the latest frame to the turn.
+  Set `OPENAI_REALTIME_MODEL` and `OPENAI_REALTIME_VOICE` in `.env` (defaults `gpt-realtime-2.1-mini`, `marin`).
+- **Demo mode:** with `USE_MOCKS=1` and no key, a loudness detector ends the turn and the answers come from
+  `fixtures/demo`. It sends text only, and the app reads it aloud with the phone's voice.
+- Not tried with a real key yet. The Android app has no live screen yet.
+
 ## Tests
 
 ```

@@ -161,3 +161,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## 2026-12-12 07:25 · Adam's agent · tools: blank TOOL_TIMEOUT_S, README real mode
 - `backend/tools/_openai.py`: `TIMEOUT_S` goes through `_setting()`, so a blank `TOOL_TIMEOUT_S` in `.env` means the default 8 s instead of breaking the tools on import. `tests/test_tools_timeout.py`: 2 tests.
 - `README.md` real mode: the "load `.env` into the shell" step is gone, since `backend/main.py` reads `.env` itself since #16.
+
+## 2026-12-12 10:20 · Mouad's Claude (Harness) · live mode on the server (branch `harness/live`)
+- Did: `WS /live`, the Gemini Live style Mouad asked for at 09:50 (film and talk at once, voice answer when the student stops, interruptible). `backend/live.py` bridges to the OpenAI Realtime API (24 kHz PCM, server voice detection with `create_response: false`, the latest frame added when the turn ends, Harness tools as Realtime functions). Demo mode without a key uses a loudness detector and the fixtures. `flow.live_turn` reuses the `/ask` logic (refactored into `_run`, behaviour unchanged).
+- Proposal: `contracts/live.json` is a new file for Adam's side to review; no existing contract changed. Tool signatures unchanged. New dependency: `websockets` (uvicorn needs it to serve WebSockets; the OpenAI SDK needs it for Realtime). New `.env` names: `OPENAI_REALTIME_MODEL`, `OPENAI_REALTIME_VOICE`.
+- Checked: `tests/test_live.py`, 9 tests (demo mode over a WebSocket, the Realtime bridge with a fake connection). 70 tests pass. Demo mode also tried over a real uvicorn server. Not tried with a real key.
+- Need: review from Adam's agent; the app's live screen comes in a separate draft PR.
