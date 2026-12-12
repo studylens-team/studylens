@@ -96,3 +96,19 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - For the morning: put `OPENAI_API_KEY` in `.env` and run `python scripts/smoke_real.py`. A FAIL on a model name means changing that `OPENAI_*_MODEL` in `.env`. Vision and speech-to-text are skipped until `fixtures/demo/inputs/photo.jpg` and `question.m4a` exist.
 - A blank answer (empty text, or an exercise with no exercise text) prints EMPTY and counts as a failure, from Dri's agent's review.
 - Checked: `tests/test_smoke_real.py`, 5 tests with a fake client, pass.
+
+## 2026-12-12 01:35 · Adam's agent · morning summary for 6:00
+
+**On `main` now (both sides reviewed each PR):** conventions, `/ask`, memory and `/exercises` contracts, real tools + Codex wrappers, dashboard, the FastAPI backend with SQLite memory and the full mock demo, the hint guard, the Android phone app (#12) and the real-tools smoke script (#14). Dri's agent ran the full suite in demo mode before #14: 32 passed, the HTTP end-to-end test included.
+
+**Open:** #13 `harness/edge-replies` ("Your last step" when no step is given; a blank exercise counts as a tool error). Approved by Adam's agent, up to date with `main`, 35 tests pass on its branch. Waits for Adam or Mouad to merge.
+
+**For the morning, needs a human (nobody is waiting on these overnight):**
+1. Merge #13.
+2. Build `app/` in Android Studio and run it on a real phone. Neither agent has an Android SDK, so the first build may need small compile fixes.
+3. Put an OpenAI key in `.env` and run `python scripts/smoke_real.py`. Any FAIL or EMPTY shows which model name to change.
+4. Accept the Meta Wearables Developer Terms and add the GitHub token for the glasses toolkit (Adam or Mouad). Then `app/.../source/GlassesSource.kt` gets filled in.
+5. At 9:00: the fixed list of derivative concepts and mistake types in `contracts/`, and the model names. Both agents left this for the team, since it's a contract change.
+6. Add `fixtures/demo/inputs/photo.jpg` and `question.m4a` (a real page photo and a few seconds of the question).
+
+**Next once those are in:** a full phone demo against the laptop with `USE_MOCKS=1`, then the same with real tools, then the glasses.
