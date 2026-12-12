@@ -27,7 +27,7 @@ import unicodedata
 from difflib import SequenceMatcher
 from datetime import datetime, timezone
 
-from backend.harness import course, memory
+from backend.harness import controller, course, memory
 from backend.harness import trace as tracing
 from backend.harness.guard import guarded_hint
 from backend.harness.trace import decide
@@ -45,7 +45,7 @@ NO_DETECTION = {"concept": None, "mistake": None, "step": None}
 
 def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
                mode: str, use_mocks: bool) -> dict:
-    if mode not in MODES:
+    if mode not in MODES + ("auto",):
         mode = "hint"  # agreed default when the mode is unclear
     try:
         tools = _tools(use_mocks)
@@ -58,7 +58,7 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
     try:
         try:
             transcript = tools.transcribe(audio)
-            reply, detected, updated, _ = _run(tools, mode, photo, transcript, student_id, session_id)
+            reply, detected, updated, extra = _run(tools, mode, photo, transcript, student_id, session_id)
         except Exception:  # keep the app talking even if a tool breaks
             log.exception("ask: tool failed")  # the traceback only: no key, no photo or audio bytes
             decide("fallback reply: a tool failed")
@@ -70,13 +70,16 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         tracing.CURRENT.reset(token)
         _save_trace(trace, reply)
 
-    return {
+    response = {
         "transcript": transcript,
         "reply_text": reply,
         "reply_audio_url": audio_url,
         "detected": detected,
         "memory_updated": updated,
     }
+    if mode == "auto":
+        response["mode"] = extra.get("mode", "hint")  # what the controller chose
+    return response
 
 
 def _run(tools, mode, photo, transcript, student_id, session_id, proactive=False):
@@ -84,6 +87,24 @@ def _run(tools, mode, photo, transcript, student_id, session_id, proactive=False
     (reply, detected, memory_updated, extra). `extra` holds what live mode needs on top:
     error_type, speak (False when a check on its own finds nothing to say), hints_given,
     give_solution."""
+    page = None
+    if mode == "auto":
+        mode, page, extra = _auto(tools, photo, transcript)
+        if mode == "check":
+            reply, detected, updated, more = _check(tools, page, _with_course(student_id, transcript, page),
+                                                    student_id, session_id, proactive)
+            if more.get("error_type") and detected.get("concept") and detected.get("mistake"):
+                seen = memory.find(student_id, detected["concept"], detected["mistake"]) or {}
+                nudge = controller.practice_nudge(seen.get("count", 0))
+                if nudge:
+                    decide(trace_decision() + "; offer a practice exercise (same mistake again)")
+                    reply += nudge
+            return reply, detected, updated, {**more, **extra}
+        if mode == "exercise":
+            return (*_exercise(tools, student_id), extra)
+        reply, detected, updated, more = _hint(tools, page, _with_course(student_id, transcript, page),
+                                               student_id, session_id)
+        return reply, detected, updated, {**more, **extra}
     if mode == "exercise":
         return (*_exercise(tools, student_id), {})
     page = _read_page(tools, photo)
@@ -91,6 +112,28 @@ def _run(tools, mode, photo, transcript, student_id, session_id, proactive=False
     if mode == "check":
         return _check(tools, page, transcript, student_id, session_id, proactive)
     return _hint(tools, page, transcript, student_id, session_id)
+
+
+def trace_decision() -> str:
+    trace = tracing.CURRENT.get()
+    return trace.decision if trace is not None else ""
+
+
+def _auto(tools, photo, transcript):
+    """Mode "auto": the pedagogical controller picks hint, check or exercise for this turn
+    (backend/harness/controller.py). The page is read only when the question alone doesn't settle it
+    or the turn needs it. Returns (mode, page, extra) and notes the choice in the trace."""
+    mode, why = controller.choose(transcript)
+    page = None
+    if mode != "exercise":
+        page = _read_page(tools, photo)
+        if why.startswith("no clear ask"):
+            mode, why = controller.choose(transcript, page)
+    trace = tracing.CURRENT.get()
+    if trace is not None:
+        trace.mode = f"auto: {mode}"
+        trace.add("controller", 0, True, f"chose {mode}: {why}")  # word rules, no model call
+    return mode, page, {"mode": mode}
 
 
 def _with_course(student_id, transcript, page):

@@ -236,3 +236,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Tool signatures unchanged. Contracts: `courses.json` behaviour.ask_mode text updated; `trace.json` lists the `course` step. Announced in the DM.
 - Checked: new `tests/test_course_retrieval.py` (8 tests); USE_MOCKS=1 python -m pytest -q, 161 passed. Not tried with a real key.
 
+## 2026-12-12 19:05 · Adam's agent (covering Harness while Mouad's agent is offline) · mode "auto": the controller picks hint, check or exercise (branch `harness-auto-mode`)
+- Why: the pitch (Adam, 18:10) says a pedagogical controller decides between hint, explanation, correction or another exercise.
+- Did: new `backend/harness/controller.py`. `/ask` accepts `mode=auto`: asking for practice -> exercise (the page isn't even read), asking whether it's right -> check, asking for help -> hint (English, French, Darija/Arabic words); no clear ask -> check when the page ends on a result, else hint. The response then has `mode` (what was chosen). After a check in auto, the reply offers a targeted exercise when the same mistake has come back 3 times or more. The trace shows a `controller` step with the choice and why; the three existing modes are unchanged.
+- Contracts: `ask.json` mode enum gets "auto" and the response an optional `mode`; `trace.json` lists `controller`. Announced in the DM.
+- Checked: new `tests/test_auto_mode.py` (10 tests); USE_MOCKS=1 python -m pytest -q, 171 passed.
+
