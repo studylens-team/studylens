@@ -1,13 +1,21 @@
-"""The POST /ask flow, kept minimal. The Harness side owns and grows this file.
+"""The POST /ask flow. The Harness side owns and grows this file.
 
 Shape of the reply: contracts/ask.json (response). Always returns a reply, never raises:
 on failure the reply is a short fallback and `error` says what failed.
+
+Modes:
+- hint: a hint on the student's work, no final answer. Memory is not changed.
+- check: finds the mistake, links it to the same mistake seen before, updates memory.
+  A correct answer counts toward mastery (3 in a row).
+- exercise: a new exercise on the student's weakest concept.
 """
 
+from backend.harness import memory
 from backend.tools import mocks
 
 MODES = ("hint", "check", "exercise")
 FALLBACK = "I couldn't see the page clearly, can you hold it closer?"
+NO_DETECTION = {"concept": None, "mistake": None, "step": None}
 
 
 def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
@@ -20,14 +28,16 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
     tools = mocks
     try:
         transcript = tools.transcribe(audio)
-        page = tools.read_photo(photo)
-        detected = tools.check_work(page, transcript)
         if mode == "exercise":
-            reply = tools.new_exercise(detected)
-        elif mode == "check":
-            reply = f"Step {detected['step']} has a mistake: {detected['mistake']}."
+            reply, detected, updated = _exercise(tools, student_id)
         else:
-            reply = tools.write_hint(page, transcript, detected)
+            page = tools.read_photo(photo)
+            if mode == "check":
+                reply, detected, updated = _check(tools, page, transcript, student_id, session_id)
+            else:
+                found = tools.check_work(page, transcript)
+                detected = {k: found.get(k) for k in NO_DETECTION}
+                reply, updated = tools.write_hint(page, transcript, detected), False
         audio_url = tools.speak(reply, session_id)
     except Exception:  # keep the app talking even if a tool breaks
         return _fallback("tool_error")
@@ -37,8 +47,65 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         "reply_text": reply,
         "reply_audio_url": audio_url,
         "detected": detected,
-        "memory_updated": False,  # memory (SQLite) is not written yet
+        "memory_updated": updated,
     }
+
+
+def _check(tools, page, transcript, student_id, session_id):
+    attempt = memory.next_check_attempt(session_id)
+    found = tools.check_work(page, transcript, attempt)
+    concept = found.get("concept")
+    detected = {k: found.get(k) for k in NO_DETECTION}
+
+    if found.get("correct"):
+        state = memory.record_correct(student_id, concept)
+        if state["mastered"]:
+            reply = f"Correct! That's {state['streak']} in a row, you've mastered {concept}."
+        else:
+            reply = (f"Correct, well done. {state['streak']} in a row on {concept}, "
+                     f"{memory.MASTERY_STREAK - state['streak']} more to master it.")
+        return reply, detected, True
+
+    before = memory.find(student_id, concept, found["mistake"])
+    memory.record_mistake(student_id, concept, found["mistake"])
+    reply = f"Step {found['step']} has a mistake: {found['mistake']}."
+    if before:
+        times = before["count"] + 1
+        reply += f" That's the same slip as last time, {times} times now. Let's fix it for good."
+    reply += " Try that step again."
+    return reply, detected, True
+
+
+def _exercise(tools, student_id):
+    weak = memory.weakest(student_id)
+    if weak is None:
+        return "No weak spots yet. Ask me to check your work first.", dict(NO_DETECTION), False
+    ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+    reply = f"Here's one to practise {weak['mistake_type']}: {ex['exercise']}"
+    detected = {"concept": weak["concept"], "mistake": weak["mistake_type"], "step": None}
+    return reply, detected, False
+
+
+def new_exercise(student_id: str) -> dict:
+    """POST /exercises: a targeted exercise on the weakest concept (mocked tools).
+
+    Shape agreed on Slack (contracts/exercises.json): student_id, concept, target_mistake,
+    exercise, hint, reply_text, reply_audio_url (nullable). The expected answer stays on the
+    server and is never sent to the app.
+    """
+    weak = memory.weakest(student_id)
+    if weak is None:
+        return {"student_id": student_id, "concept": None, "target_mistake": None,
+                "exercise": None, "hint": None,
+                "reply_text": "No weak spots yet. Ask me to check your work first.",
+                "reply_audio_url": None}
+    tools = mocks
+    ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+    reply = f"Here's one to practise {ex['target_mistake']}: {ex['exercise']}"
+    return {"student_id": student_id, "concept": ex["concept"],
+            "target_mistake": ex["target_mistake"], "exercise": ex["exercise"],
+            "hint": ex.get("hint"), "reply_text": reply,
+            "reply_audio_url": tools.speak(reply, student_id)}
 
 
 def _fallback(error: str) -> dict:
@@ -46,7 +113,7 @@ def _fallback(error: str) -> dict:
         "transcript": "",
         "reply_text": FALLBACK,
         "reply_audio_url": None,
-        "detected": {"concept": None, "mistake": None, "step": None},
+        "detected": dict(NO_DETECTION),
         "memory_updated": False,
         "error": error,
     }
