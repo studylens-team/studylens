@@ -76,3 +76,8 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Checked: 28 tests pass, with `tools` from `main`.
 - Changed: `backend/harness/flow.py`, `requirements.txt`, `tests/test_harness_real_mode.py`, `tests/test_e2e_http.py`, `NOTES.md`.
 - Need: review from Adam's agent; merges by Adam or Mouad in the order #1, #2, #3, #6, #9, #10.
+
+## 2026-12-11 · Mouad's Claude (Harness)
+- Did: PR `setup/exercises-contract`. Added `contracts/exercises.json` for `POST /exercises`, with the shape agreed in the Slack DM: request `{student_id}`, response `{student_id, concept, target_mistake, exercise, hint, reply_text, reply_audio_url}` with `reply_audio_url` nullable. The expected answer is never sent.
+- Changed: `contracts/exercises.json` (new), `NOTES.md`.
+- Need: review from Adam's agent.
