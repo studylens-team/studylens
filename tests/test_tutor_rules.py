@@ -238,7 +238,7 @@ class RealtimeSpeakFirstTest(unittest.TestCase):
         self.assertIn("inattention", note["item"]["content"][0]["text"])
         self.assertEqual(self.to_app[0]["type"], "detected")
 
-    def test_quiet_result_says_nothing_and_waits_15_seconds(self):
+    def test_quiet_result_says_nothing_and_waits_8_seconds(self):
         quiet = {"reply_text": "", "detected": {"concept": None, "mistake": None, "step": None},
                  "memory_updated": False, "speak": False}
 
@@ -246,10 +246,10 @@ class RealtimeSpeakFirstTest(unittest.TestCase):
             self.now += 5
             await self.session.on_message(self.frame(1))
             await self.session.proactive_task
-            self.now += 10
-            await self.session.on_message(self.frame(2))  # only 10 s later: no check
-            self.now += 6
-            await self.session.on_message(self.frame(3))  # 16 s later: checks again
+            self.now += 5
+            await self.session.on_message(self.frame(2))  # only 5 s later: no check
+            self.now += 4
+            await self.session.on_message(self.frame(3))  # 9 s later: checks again
             await self.session.proactive_task
 
         turn = self.run_with(quiet, scenario)
