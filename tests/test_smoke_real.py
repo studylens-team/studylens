@@ -112,8 +112,8 @@ class SmokeVideoTest(unittest.TestCase):
     def good_check(page, question):
         if "x = -2" in page:
             return {"concept": "linear equations", "mistake": None, "step": None, "correct": True}
-        if "3x - 14" in page:
-            return {"concept": "linear equations", "mistake": "slip", "step": "2", "correct": False,
+        if "-6 - 10" in page:
+            return {"concept": "linear equations", "mistake": "sign", "step": "3", "correct": False,
                     "error_type": "inattention"}
         return {"concept": "linear equations", "mistake": "distribution", "step": "1", "correct": False,
                 "error_type": "method"}
@@ -164,7 +164,7 @@ class SmokeVideoTest(unittest.TestCase):
                 mock.patch.dict(os.environ, {"OPENAI_API_KEY": "sk-test", "AUDIO_DIR": tmp}), \
                 redirect_stdout(out):
             code = smoke.main(["--video"])
-        self.assertEqual(code, 1)  # the fake answers "method" everywhere, so shots 4 and 5 don't fit
+        self.assertEqual(code, 1)  # the fake answers "not correct" everywhere, so shot 5 doesn't fit
         self.assertIn("== shot 3, wrong distribution", out.getvalue())
         self.assertIn("FITS  the shot", out.getvalue())
         self.assertNotIn("sk-test", out.getvalue())

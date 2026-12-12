@@ -16,8 +16,8 @@ Before filming the pitch video, check its moments against the real models:
     python scripts/smoke_real.py --video
 
 It sends the sheet as it stands in shots 3, 4 and 5 of the video script (the wrong distribution,
-the -12 + 2 slip, the correct answer) to check_work and write_hint, and says for each whether the
-answer matches what the shot needs. For shot 7 it reads fixtures/demo/inputs/blurry.jpg when
+the sign mistake 3x - 5x = -6 - 10, the correct answer) to check_work and write_hint, and says
+for each whether the answer matches what the shot needs. For shot 7 it reads fixtures/demo/inputs/blurry.jpg when
 it's there (a photo of the sheet taken far away or in low light) and expects it to come back
 unreadable.
 """
@@ -73,12 +73,14 @@ def step(name, fn, *args):
 
 EQUATION = "Exercise: solve 3(x - 4) + 2 = 5x - 6\n"
 
-# The sheet in each video shot, what the student says, and what the shot needs back.
+# The sheet in each video shot, what the student says, and what the shot needs back
+# (script in PITCH.md, 17:01 version: shot 4 is a new sign mistake the tutor raises on its own).
 VIDEO_MOMENTS = [
     ("shot 3, wrong distribution", EQUATION + "Step 1: 3x - 4 + 2 = 5x - 6", "I'm stuck.",
      {"correct": False, "error_type": "method"}),
-    ("shot 4, silent slip", EQUATION + "Step 1: 3x - 12 + 2 = 5x - 6\nStep 2: 3x - 14 = 5x - 6", "",
-     {"correct": False, "error_type": "inattention"}),
+    ("shot 4, new mistake after a silence", EQUATION + "Step 1: 3x - 12 + 2 = 5x - 6\n"
+     "Step 2: 3x - 10 = 5x - 6\nStep 3: 3x - 5x = -6 - 10", "",
+     {"correct": False}),
     ("shot 5, solved", EQUATION + "Step 1: 3x - 12 + 2 = 5x - 6\nStep 2: 3x - 10 = 5x - 6\n"
      "Step 3: 3x - 5x = -6 + 10\nStep 4: -2x = 4\nStep 5: x = -2", "Is that right?",
      {"correct": True}),
@@ -94,6 +96,7 @@ def check_moment(real, name, page, question, wanted) -> bool:
     got = {"correct": bool(found.get("correct")), "error_type": found.get("error_type")}
     misses = [f"{k} is {got[k]!r}, the shot needs {v!r}" for k, v in wanted.items() if got[k] != v]
     if not got["correct"]:
+        print("      error_type: " + (got["error_type"] or "none (the server falls back on its word list)"))
         detected = {k: found.get(k) for k in ("concept", "mistake", "step")}
         if step("write_hint", real.write_hint, page, question, detected) is None:
             misses.append("no hint came back")
