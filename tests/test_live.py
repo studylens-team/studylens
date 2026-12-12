@@ -250,5 +250,79 @@ class RealtimeBridgeTest(TempDb):
         self.assertEqual(sent[0]["error"], "no_api_key")
 
 
+class FrameStreamTest(unittest.TestCase):
+    """While the student talks, frames go to the Realtime session about once a second, bounded."""
+
+    def setUp(self):
+        self.sent = []
+        self.to_app = []
+        self.now = 0.0
+
+        class Conn:
+            async def send(inner, event):
+                self.sent.append(event)
+
+        async def send(msg):
+            self.to_app.append(msg)
+
+        self.session = live.RealtimeLive(send, "s1", "f-1", Conn())
+        self.session.clock = lambda: self.now
+
+    def frame(self, n):
+        return {"type": "frame", "data": base64.b64encode(b"\xff\xd8page-%d" % n).decode()}
+
+    def images(self):
+        return [e for e in self.sent if e["type"] == "conversation.item.create"]
+
+    def test_frames_stream_while_the_student_talks(self):
+        async def scenario():
+            await self.session.on_message(self.frame(0))  # camera on, student silent: nothing sent yet
+            self.assertEqual(self.images(), [])
+            await self.session.on_event({"type": "input_audio_buffer.speech_started"})
+            self.assertEqual(len(self.images()), 1)  # the frame as they start talking
+            for i in range(1, 11):  # 10 frames over 2.5 s of talking, one every 0.25 s
+                self.now += 0.25
+                await self.session.on_message(self.frame(i))
+            self.assertEqual(len(self.images()), 1 + 2)  # about one per second, not ten
+            self.now += 0.1
+            await self.session.on_event({"type": "input_audio_buffer.committed"})
+            self.assertEqual(self.sent[-1], {"type": "response.create"})
+            last = self.images()[-1]["item"]["content"][0]["image_url"]
+            self.assertTrue(last.endswith(base64.b64encode(b"\xff\xd8page-10").decode()))
+            # Silent again (the tutor answers): frames are not forwarded.
+            count = len(self.images())
+            self.now += 2
+            await self.session.on_message(self.frame(11))
+            self.assertEqual(len(self.images()), count)
+
+        asyncio.run(scenario())
+
+    def test_only_the_last_frames_stay_in_the_conversation(self):
+        async def scenario():
+            await self.session.on_event({"type": "input_audio_buffer.speech_started"})
+            for i in range(8):  # 8 seconds of talking with a changing page
+                await self.session.on_message(self.frame(i))
+                self.now += 1.0
+            created = [e["item"]["id"] for e in self.images()]
+            deleted = [e["item_id"] for e in self.sent if e["type"] == "conversation.item.delete"]
+            self.assertEqual(len(created), 8)
+            self.assertEqual(deleted, created[:8 - live.RealtimeLive.MAX_FRAMES])
+            self.assertEqual(list(self.session.frame_items), created[-live.RealtimeLive.MAX_FRAMES:])
+
+        asyncio.run(scenario())
+
+    def test_an_unchanged_page_is_not_sent_again(self):
+        async def scenario():
+            await self.session.on_message(self.frame(1))
+            await self.session.on_event({"type": "input_audio_buffer.speech_started"})
+            for _ in range(5):
+                self.now += 1.0
+                await self.session.on_message(self.frame(1))
+            await self.session.on_event({"type": "input_audio_buffer.committed"})
+            self.assertEqual(len(self.images()), 1)
+
+        asyncio.run(scenario())
+
+
 if __name__ == "__main__":
     unittest.main()

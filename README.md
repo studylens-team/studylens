@@ -93,7 +93,8 @@ stops it. Push-to-talk with `POST /ask` stays as the fallback.
   (a proposal for Adam's side to review).
 - **Real mode:** `backend/live.py` bridges to the OpenAI Realtime API. The Harness tools (`check_work`,
   `give_hint`, `new_exercise`) are Realtime functions, so memory, mastery, the hint guard and the dashboard
-  work as with `/ask`. When the student stops talking, the server adds the latest frame to the turn.
+  work as with `/ask`. While the student talks, the server forwards the camera to the session at about one frame
+  per second (only frames that changed), and keeps only the last 3 frames in the conversation.
   Set `OPENAI_REALTIME_MODEL` and `OPENAI_REALTIME_VOICE` in `.env` (defaults `gpt-realtime-2.1-mini`, `marin`).
 - **Demo mode:** with `USE_MOCKS=1` and no key, a loudness detector ends the turn and the answers come from
   `fixtures/demo`. It sends text only, and the app reads it aloud with the phone's voice.

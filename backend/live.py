@@ -24,6 +24,8 @@ import binascii
 import json
 import os
 import struct
+import time
+from collections import deque
 
 from backend.harness.flow import live_turn
 from backend.tools import mocks
@@ -204,10 +206,18 @@ class MockLive(LiveSession):
 class RealtimeLive(LiveSession):
     """Real mode: bridges the app's WebSocket to one OpenAI Realtime session."""
 
+    FRAME_INTERVAL_S = 1.0  # at most one frame per second while the student talks
+    MAX_FRAMES = 3  # frames kept in the conversation; older ones are deleted
+
     def __init__(self, send, student_id, session_id, conn):
         super().__init__(send, student_id, session_id)
         self.conn = conn  # an open Realtime connection (or a fake in tests)
         self.frame_sent = b""  # last frame added to the conversation
+        self.frame_sent_at = None  # clock time it was added
+        self.frame_items = deque()  # ids of the frames still in the conversation, oldest first
+        self.frame_count = 0
+        self.speaking = False  # between speech_started and the end of the turn
+        self.clock = time.monotonic  # tests swap in a fake clock
         self.follow_up = False  # a tool ran during this response: ask for the spoken answer after it
 
     async def start(self) -> None:
@@ -220,6 +230,8 @@ class RealtimeLive(LiveSession):
         kind = msg.get("type")
         if kind == "frame":
             self.on_frame(msg)
+            if self.speaking:
+                await self._send_frame(throttle=True)
         elif kind == "audio":
             pcm = decode_b64(msg.get("data"))
             if pcm:
@@ -235,10 +247,14 @@ class RealtimeLive(LiveSession):
         kind = get("type")
         if kind == "input_audio_buffer.speech_started":
             await self.send({"type": "speech_started"})  # the app stops playing at once
+            self.speaking = True
+            await self._send_frame(throttle=False)  # what the camera shows as they start
         elif kind == "input_audio_buffer.speech_stopped":
+            self.speaking = False
             await self.send({"type": "speech_stopped"})
         elif kind == "input_audio_buffer.committed":
-            await self._attach_frame()
+            self.speaking = False
+            await self._send_frame(throttle=False)  # the page as it is at the end of the question
             await self.conn.send({"type": "response.create"})
         elif kind == "conversation.item.input_audio_transcription.completed":
             self.transcript = get("transcript") or ""
@@ -260,14 +276,25 @@ class RealtimeLive(LiveSession):
             message = (err.get("message") if isinstance(err, dict) else getattr(err, "message", None)) or "error"
             await self.send({"type": "error", "error": "realtime_error", "message": message})
 
-    async def _attach_frame(self) -> None:
+    async def _send_frame(self, throttle: bool) -> None:
+        """Add the latest camera frame to the conversation, unless it's the one already there.
+        With `throttle`, at most one per FRAME_INTERVAL_S. Keeps only MAX_FRAMES frames."""
         if not self.frame or self.frame == self.frame_sent:
-            return  # no camera yet, or the page hasn't changed since the last question
+            return  # no camera yet, or the page hasn't changed
+        now = self.clock()
+        if throttle and self.frame_sent_at is not None and now - self.frame_sent_at < self.FRAME_INTERVAL_S:
+            return
         self.frame_sent = self.frame
+        self.frame_sent_at = now
+        self.frame_count += 1
+        item_id = f"studylens_frame_{self.frame_count}"
         url = "data:image/jpeg;base64," + base64.b64encode(self.frame).decode("ascii")
         await self.conn.send({"type": "conversation.item.create", "item": {
-            "type": "message", "role": "user",
+            "id": item_id, "type": "message", "role": "user",
             "content": [{"type": "input_image", "image_url": url, "detail": "auto"}]}})
+        self.frame_items.append(item_id)
+        while len(self.frame_items) > self.MAX_FRAMES:
+            await self.conn.send({"type": "conversation.item.delete", "item_id": self.frame_items.popleft()})
 
     async def _on_function_call(self, name, call_id, arguments) -> None:
         try:

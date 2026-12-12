@@ -5,7 +5,7 @@
   "audio_format": { "encoding": "PCM 16-bit little-endian, mono", "sample_rate": 24000, "transfer": "base64 in \"data\"" },
   "client_to_server": {
     "audio": { "data": "base64 PCM chunk, any length (about 100 ms is a good size). Send continuously while live is on." },
-    "frame": { "data": "base64 JPEG of the page, about one per second. The server keeps only the latest." },
+    "frame": { "data": "base64 JPEG of the page, about one per second. In real mode, while the student talks, the server forwards about one per second to the tutor (only when the page changed) and keeps the last 3." },
     "commit": { "_note": "Optional: end the student's turn now instead of waiting for silence (a tap fallback)." }
   },
   "server_to_client": {
