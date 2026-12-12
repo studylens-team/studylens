@@ -51,7 +51,7 @@ class TempDb(unittest.TestCase):
 class StoreTest(TempDb):
     def test_defaults_then_partial_changes_keep_the_rest(self):
         s = self.client.get("/settings/s1").json()
-        self.assertEqual((s["max_hints"], s["allow_solution"], s["subjects"], s["language"]), (3, True, [], ""))
+        self.assertEqual((s["max_hints"], s["allow_solution"], s["subjects"], s["language"]), (3, True, [], "French"))  # French by default (Adam, Dec 12 18:18)
         self.assertFalse(s["pin_required"])
         r = self.client.post("/settings/s1", json={"max_hints": 5, "subjects": "maths, Maths , physique"})
         self.assertEqual(r.status_code, 200)
@@ -105,9 +105,17 @@ class HarnessTest(TempDb):
 
 
 class LiveRulesTest(TempDb):
-    def test_defaults_add_nothing(self):
-        self.assertEqual(live.instructions(None, memory.get_settings("s1")), live.LIVE_RULES)
+    def test_defaults_add_only_french(self):
+        rules = live.instructions(None, memory.get_settings("s1"))
+        self.assertTrue(rules.startswith(live.LIVE_RULES))
+        self.assertIn("- Always speak French, whatever language the student speaks.", rules)
         self.assertEqual(live.family_rules(None), "")
+
+    def test_a_cleared_language_means_the_students_own(self):
+        memory.save_settings("s1", {"language": ""})
+        self.assertEqual(live.instructions(None, memory.get_settings("s1")), live.LIVE_RULES)
+        self.assertEqual(live.speak_in(memory.get_settings("s1")), "in the student's language")
+        self.assertEqual(live.speak_in(memory.DEFAULT_SETTINGS), "in French")
 
     def test_live_session_carries_the_settings(self):
         memory.save_settings("s1", {"max_hints": 4, "subjects": ["maths"], "language": "Arabic"})

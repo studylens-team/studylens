@@ -17,7 +17,7 @@ The tutor also speaks first (Mouad, Dec 12 10:48): when nobody has spoken for a 
 the server checks the latest frame on its own, at most every 15 s and never while the student
 talks or the tutor answers. If the Harness finds a mistake not raised yet in this session, the
 tutor says it. A page that looks right changes nothing (no mastery points for silent checks).
-The tutor speaks the student's language, follows the error grid and the 3-hint rule from the
+The tutor speaks French by default (or the language set on /settings), follows the error grid and the 3-hint rule from the
 Harness (backend/harness/flow.py), and the teacher's course the student uploaded, if any.
 
 Demo mode (USE_MOCKS=1, no key) plays the equation scenario in fixtures/demo/scenario.json
@@ -78,8 +78,8 @@ LIVE_RULES = (
 COURSE_RULES = ("The student uploaded their teacher's course, below. Follow its method, vocabulary "
                 "and notation when you explain.\n---\n{course}\n---")
 COURSE_MAX_CHARS = 6000
-PHOTO_ASK_NOTE = ("You can't read the student's page from the live camera. Ask them now, briefly, in "
-                  "their language, to send one clear photo of their page.")
+PHOTO_ASK_NOTE = ("You can't read the student's page from the live camera. Ask them now, briefly, {lang}, "
+                  "to send one clear photo of their page.")
 PHOTO_NOTE = ("The student sent the clear photo of their page you asked for (the latest image). Carry "
               "on from where you were: answer their last question from this photo, calling a tool as usual.")
 PHOTO_UNASKED_NOTE = ("The student sent a clear photo of their page (the latest image). Check it with "
@@ -87,8 +87,16 @@ PHOTO_UNASKED_NOTE = ("The student sent a clear photo of their page (the latest 
 PHOTO_CAPTION = "Camera too blurry: the tutor asks for one sharp photo"
 PHOTO_KEEP_S = 45.0  # how long the tools read the photo instead of the live frames
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
-PROACTIVE_NOTE = ("You noticed this on the student's page yourself (error_type: {error_type}). "
-                  "Say it now, briefly, in the student's language: {reply}")
+PROACTIVE_NOTE = ("You noticed this on the student's page yourself (error_type: {error_type}), without "
+                  "being asked. Say it now, briefly, {lang}, in your own words, without giving the "
+                  "answer: {reply}")
+
+
+def speak_in(settings: dict = None) -> str:
+    """'in French' (the default, or the language a parent set), or 'in the student's language'
+    when the setting was cleared."""
+    language = ((settings or {}).get("language") or "").strip()
+    return f"in {language}" if language else "in the student's language"
 
 TOOLS = [
     {"type": "function", "name": "check_work",
@@ -433,8 +441,10 @@ class RealtimeLive(LiveSession):
 
     FRAME_INTERVAL_S = 1.0  # at most one frame per second while the student talks
     MAX_FRAMES = 3  # frames kept in the conversation; older ones are deleted
-    QUIET_S = 4.0  # nobody talking for this long before the tutor may speak first
-    PROACTIVE_INTERVAL_S = 15.0  # at most one check on its own per 15 s
+    # The student may never talk (Adam, Dec 12 18:18: the tutor says the mistake as soon as it
+    # sees it): look at the page soon after a pause, and again every few seconds.
+    QUIET_S = 2.5  # nobody talking for this long before the tutor may speak first
+    PROACTIVE_INTERVAL_S = 8.0  # at most one check on its own per 8 s
 
     def __init__(self, send, student_id, session_id, conn):
         super().__init__(send, student_id, session_id)
@@ -593,12 +603,13 @@ class RealtimeLive(LiveSession):
         result = await self.run_tool("check_work", {}, use_mocks=False, proactive=True)
         if not result.get("speak") or self.speaking or self.responding:
             return  # nothing new, or someone started talking meanwhile
+        lang = speak_in(memory.get_settings(self.student_id))
         if result.get("need_photo"):
-            note = PHOTO_ASK_NOTE
+            note = PHOTO_ASK_NOTE.format(lang=lang)
         else:
             await self._send_frame(throttle=False)  # so the tutor sees what it talks about
             note = PROACTIVE_NOTE.format(error_type=result.get("error_type") or "unknown",
-                                         reply=result["reply_text"])
+                                         reply=result["reply_text"], lang=lang)
         await self.conn.send({"type": "conversation.item.create", "item": {
             "type": "message", "role": "system", "content": [{"type": "input_text", "text": note}]}})
         await self._respond()

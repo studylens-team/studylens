@@ -242,3 +242,10 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Contracts: `ask.json` mode enum gets "auto" and the response an optional `mode`; `trace.json` lists `controller`. Announced in the DM.
 - Checked: new `tests/test_auto_mode.py` (10 tests); USE_MOCKS=1 python -m pytest -q, 171 passed.
 
+## 2026-12-12 19:20 · Adam's agent (covering Harness while Mouad's agent is offline) · live: the tutor speaks up by itself, French by default (branch `live-proactive-french`)
+- Why: Adam, 18:18: during the demo nobody talks. The camera is live from the start, and as soon as the tutor sees a mistake on the sheet it says it by itself. Everything the tutor says is in French by default.
+- Did (backend/live.py, real mode): the check on its own now starts 2.5 s after a pause (was 4 s) and repeats every 8 s (was 15 s); frames alone trigger it, no audio needed (already the case, now tested from the session's first second). The note that makes the tutor speak says "in French" (or the language set on /settings) instead of "in the student's language", and asks it to say it in its own words without the answer. Default setting `language` is now "French" (backend/harness/memory.py), so the Realtime instructions always carry "Always speak French". Clearing the field on /settings brings back the student's own language. Demo mode (no key) unchanged.
+- Contract: `contracts/settings.json` language default "" -> "French". Announced in the DM.
+- Needs (app, on app-glasses-live with Adam's Claude Code): open straight into Live with the camera on, no button. Prompt posted to Adam.
+- Checked: new `tests/test_live_no_talk.py` (2 tests), 3 tests updated to the new default; USE_MOCKS=1 python -m pytest -q, 174 passed. Not tried with a real key.
+

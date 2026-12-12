@@ -252,7 +252,10 @@ def latest_course(student_id: str):
 # how many hints before the solution, whether the full solution is given at all, which subjects
 # the tutor helps with, and the language it speaks. Only the /settings page changes them; the
 # app has no call for it.
-DEFAULT_SETTINGS = {"max_hints": MAX_HINTS, "allow_solution": True, "subjects": [], "language": ""}
+# The tutor speaks French unless a parent or teacher sets another language on /settings (Adam, Dec 12
+# 18:18). An empty language there means: answer in the student's own language.
+DEFAULT_LANGUAGE = "French"
+DEFAULT_SETTINGS = {"max_hints": MAX_HINTS, "allow_solution": True, "subjects": [], "language": DEFAULT_LANGUAGE}
 HINTS_RANGE = (1, 10)
 
 
