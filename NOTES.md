@@ -262,3 +262,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Fix: exercises now get the tutor-language note too, so with French as default the real Codex writes the exercise in French (before, only hint and check had it).
 - Contract: `contracts/courses.json` behaviour.ask_mode text only (announced in the DM).
 - Tests: 184 pass with USE_MOCKS=1 (4 new in tests/test_course_retrieval.py; the old "exercise mode does not look up the course" test is replaced).
+
+## 2026-12-12 20:20 — Mouad's Codex agent, added by Adam's agent: maths step checker
+- What: `backend/tools/math_check.py` `check_steps(lines)` returns {ok, first_wrong (0-based), reason, steps[{line, parsed}]}. Codex wrote a bounded arithmetic parser instead of sympy `parse_expr` (which evaluates Python), then compares real solution sets with `solveset`. Unreadable lines are skipped; it never raises.
+- New dependency: `sympy>=1.12,<2` in requirements.txt (run `pip install -r requirements.txt`).
+- Tests: tests/test_math_check.py (Codex's tests as unittest cases, plus the 3(x-4) → 3x-4 slip). 195 pass with pytest and with unittest.
+- Not wired into the Harness yet: next PR (harness-math-check).
