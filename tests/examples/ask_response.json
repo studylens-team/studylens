@@ -1,0 +1,7 @@
+{
+  "transcript": "I don't get where I went wrong in step 2",
+  "reply_text": "Look at step 2 again: which rule do you need for the derivative of a product like x^2 * sin(x)?",
+  "reply_audio_url": "/audio/abc-03.mp3",
+  "detected": { "concept": "derivatives", "mistake": "product rule forgotten", "step": "2" },
+  "memory_updated": true
+}
