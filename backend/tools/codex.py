@@ -35,6 +35,11 @@ def _parse_json(text: str) -> dict:
         return json.loads(match.group(0))
 
 
+def _text(value) -> str:
+    """Model text as a string: null or missing becomes "", never the word "None"."""
+    return "" if value is None else str(value).strip()
+
+
 def check_work(page_text: str, question: str, attempt: int = 0) -> dict:
     """Same shape as the mock: {concept, mistake, step, correct, explanation}.
 
@@ -56,7 +61,7 @@ def check_work(page_text: str, question: str, attempt: int = 0) -> dict:
         "mistake": None if correct else data.get("mistake"),
         "step": None if correct or step is None else str(step),
         "correct": correct,
-        "explanation": str(data.get("explanation", "")),
+        "explanation": _text(data.get("explanation")),
     }
 
 
@@ -67,7 +72,7 @@ def write_hint(page_text: str, question: str, detected: dict) -> str:
         "\n\nDetected: " + json.dumps(detected) +
         '\n\nWrite a short spoken hint that does not give the answer. Return {"hint": str}.'
     )
-    return str(data.get("hint", "")).strip()
+    return _text(data.get("hint"))
 
 
 def new_exercise(concept: str, mistake: str) -> dict:
@@ -83,7 +88,7 @@ def new_exercise(concept: str, mistake: str) -> dict:
     return {
         "concept": concept,
         "target_mistake": mistake,
-        "exercise": str(data.get("exercise", "")).strip(),
-        "expected_answer": str(data.get("expected_answer", "")).strip(),
-        "hint": str(data.get("hint", "")).strip(),
+        "exercise": _text(data.get("exercise")),
+        "expected_answer": _text(data.get("expected_answer")),
+        "hint": _text(data.get("hint")),
     }

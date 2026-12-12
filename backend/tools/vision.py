@@ -12,6 +12,11 @@ PROMPT = (
 )
 
 
+def _is_unreadable(text: str) -> bool:
+    """The model's UNREADABLE answer, also with a trailing dot, other casing or spaces."""
+    return text.strip().strip(".!").strip().upper() == "UNREADABLE"
+
+
 def read_photo(photo: bytes) -> str:
     data_url = "data:image/jpeg;base64," + base64.b64encode(photo).decode("ascii")
     result = _openai.get_client().chat.completions.create(
@@ -25,6 +30,6 @@ def read_photo(photo: bytes) -> str:
         }],
     )
     text = (result.choices[0].message.content or "").strip()
-    if text == "UNREADABLE":
+    if _is_unreadable(text):
         raise ValueError("photo unreadable")  # the harness turns this into its fallback reply
     return text
