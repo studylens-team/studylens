@@ -4,6 +4,7 @@ Run: python -m unittest discover -s tests -v
 """
 
 import asyncio
+import contextlib
 import base64
 import json
 import os
@@ -169,10 +170,13 @@ class FakeConn:
     def __aiter__(self):
         return self._gen()
 
+    replayed = False
+
     async def _gen(self):
         for event in self.events:
             await asyncio.sleep(0.01)
             yield event
+        self.replayed = True
 
 
 class RealtimeBridgeTest(TempDb):
@@ -184,7 +188,9 @@ class RealtimeBridgeTest(TempDb):
         async def receive():
             if queue:
                 return queue.pop(0)
-            await asyncio.sleep(10)  # the app stays connected until the events are replayed
+            while not conn.replayed:  # the app stays connected until the events are replayed
+                await asyncio.sleep(0.01)
+            raise AppGone()  # then it leaves (OpenAI closing first would start the demo fallback)
 
         async def send(msg):
             to_app.append(msg)
@@ -201,7 +207,11 @@ class RealtimeBridgeTest(TempDb):
                       "memory_updated": True}
         with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "test", "OPENAI_REALTIME_MODEL": ""}), \
                 mock.patch.object(live, "live_turn", return_value=tool_reply) as turn:
-            asyncio.run(live.run(receive, send, self.student, "rt-1", use_mocks=False, connect=Connect))
+            with self.assertRaises(AppGone), self.assertLogs("studylens.live", "ERROR"):
+                asyncio.run(live.run(receive, send, self.student, "rt-1", use_mocks=False, connect=Connect))
+        self.assertEqual(to_app[-2]["error"], "realtime_unavailable")  # OpenAI closed: demo mode takes over
+        self.assertTrue(to_app[-1]["mocks"])
+        del to_app[-2:]
         return conn, to_app, turn
 
     def test_full_turn_frame_tool_call_and_voice(self):
@@ -260,18 +270,106 @@ class RealtimeBridgeTest(TempDb):
         self.assertEqual(settings["model"], live.REALTIME_MODEL_DEFAULT)
         self.assertEqual(settings["voice"], live.REALTIME_VOICE_DEFAULT)
 
-    def test_real_mode_without_a_key_says_so(self):
+    def test_real_mode_without_a_key_says_so_then_runs_the_demo(self):
+        sent, receive = self._app(["commit"])
+        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
+            with self.assertRaises(AppGone):
+                asyncio.run(live.run(receive, send_to(sent), "s1", "x", use_mocks=False))
+        self.assertEqual(sent[0]["error"], "no_api_key")
+        self.assertEqual(sent[1], {"type": "ready", "mocks": True, "sample_rate": live.SAMPLE_RATE})
+        self.assertTrue(any(m["type"] == "reply_text" for m in sent))
+
+    def test_realtime_failure_falls_back_to_the_demo(self):
+        @contextlib.asynccontextmanager
+        async def connect():
+            raise OSError("401 invalid api key")
+            yield  # pragma: no cover
+
+        sent, receive = self._app(["commit"])
+        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "sk-test"}):
+            with self.assertLogs("studylens.live", "ERROR") as logs:
+                with self.assertRaises(AppGone):
+                    asyncio.run(live.run(receive, send_to(sent), "s1", "x", use_mocks=False, connect=connect))
+        self.assertIn("401 invalid api key", logs.output[0])
+        self.assertEqual(sent[0]["error"], "realtime_unavailable")
+        self.assertIn("demo mode", sent[0]["message"])
+        self.assertTrue(sent[1]["mocks"])
+        self.assertTrue(any(m["type"] == "reply_text" for m in sent))
+
+    def test_realtime_closing_mid_session_falls_back_to_the_demo(self):
+        class Conn:
+            async def send(self, event):
+                pass
+
+            def __aiter__(self):
+                return self
+
+            async def __anext__(self):
+                raise StopAsyncIteration  # OpenAI closed the session
+
+        @contextlib.asynccontextmanager
+        async def connect():
+            yield Conn()
+
+        gate = asyncio.Event()
         sent = []
 
-        async def send(msg):
-            sent.append(msg)
+        async def receive():  # the app is quiet until the fallback is announced
+            if not any(m.get("error") == "realtime_unavailable" for m in sent):
+                await gate.wait()
+            raise AppGone()
+
+        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "sk-test"}):
+            with self.assertRaises(AppGone):
+                asyncio.run(live.run(receive, send_to(sent), "s1", "x", use_mocks=False, connect=connect))
+        errors = [m for m in sent if m["type"] == "error"]
+        self.assertEqual(errors[-1]["error"], "realtime_unavailable")
+        self.assertTrue(sent[-1]["mocks"])
+
+    def test_no_fallback_when_the_app_left(self):
+        class Conn:
+            async def send(self, event):
+                pass
+
+            def __aiter__(self):
+                return self
+
+            async def __anext__(self):
+                await asyncio.sleep(3600)
+
+        @contextlib.asynccontextmanager
+        async def connect():
+            yield Conn()
+
+        sent, receive = self._app([])
+        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "sk-test"}):
+            with self.assertRaises(AppGone):
+                asyncio.run(live.run(receive, send_to(sent), "s1", "x", use_mocks=False, connect=connect))
+        self.assertFalse(any(m["type"] == "error" for m in sent))
+        self.assertFalse(any(m.get("mocks") for m in sent))
+
+    @staticmethod
+    def _app(kinds):
+        """The app: some audio, then the given messages, then it disconnects."""
+        sent = []
+        queue = [{"type": "audio", "data": pcm(1.0, 3000)}] + [{"type": k} for k in kinds] if kinds else []
 
         async def receive():
-            raise AssertionError("not reached")
+            if queue:
+                return queue.pop(0)
+            raise AppGone()
 
-        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
-            asyncio.run(live.run(receive, send, "s1", "x", use_mocks=False))
-        self.assertEqual(sent[0]["error"], "no_api_key")
+        return sent, receive
+
+
+class AppGone(Exception):
+    """Stands in for WebSocketDisconnect."""
+
+
+def send_to(sent):
+    async def send(msg):
+        sent.append(msg)
+    return send
 
 
 class FrameStreamTest(unittest.TestCase):

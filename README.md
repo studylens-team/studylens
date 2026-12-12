@@ -114,7 +114,10 @@ stops it. Push-to-talk with `POST /ask` stays as the fallback.
   equation scenario in `fixtures/demo/scenario.json` (3(x − 4) + 2 = 5x − 6: an inattention slip, yesterday's
   habit, a method mistake, then correct work). Run `python scripts/seed_demo.py` first so yesterday's habit is in
   memory. It sends text only, and the app reads it aloud with the phone's voice.
-- Not tried with a real key yet. The Android app has no live screen yet.
+- **When the real tutor fails** (no key, key refused, wrong model name, network down), the server sends an
+  `error` and the same session carries on in demo mode (a second `ready` with `mocks: true`). The cause is
+  logged on the server as a `live:` line.
+- Not tried with a real key yet. The app's live screen is in PR #25, not compiled yet. Demo runbook: `DEMO.md`.
 
 ## Tests
 

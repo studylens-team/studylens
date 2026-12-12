@@ -71,6 +71,21 @@ class SmokeRealTest(unittest.TestCase):
         self.assertIn("EMPTY new_exercise", out)
         self.assertIn("OK    check_work", out)
 
+    def test_uses_the_equation_scenario_and_shows_error_type(self):
+        seen = []
+        client = FakeClient('{"concept": "linear equations", "mistake": "slip", "step": "2", "correct": false, '
+                            '"explanation": "e", "error_type": "inattention", "hint": "h", '
+                            '"exercise": "Solve 2(x + 1) = 8.", "expected_answer": "3"}')
+        create = client.responses.create
+        client.responses.create = lambda **kw: (seen.append(kw["input"]), create(**kw))[1]
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(_openai, "get_client", return_value=client), \
+                mock.patch.object(smoke, "load_env"):
+            code, out = self.run_main({"OPENAI_API_KEY": "sk-test", "AUDIO_DIR": tmp})
+        self.assertEqual(code, 0, out)
+        self.assertIn("3(x - 4) + 2 = 5x - 6", seen[0])
+        self.assertIn("error_type: inattention", out)
+
     def test_load_env_keeps_shell_values_and_skips_empty(self):
         with tempfile.TemporaryDirectory() as tmp:
             env_file = Path(tmp) / ".env"

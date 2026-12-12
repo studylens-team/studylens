@@ -6,8 +6,10 @@ For the morning, once there's an OpenAI key in .env:
 
 It reads .env (values already set in the shell win), never prints the key, and keeps going
 when one tool fails or answers with nothing, so one run shows which tools work and which model names need changing.
+It runs the equation the pitch shows (DEMO.md, fixtures/demo/scenario.json): 3(x - 4) + 2 = 5x - 6.
 The photo and the question come from fixtures/demo/inputs/ (photo.jpg, question.m4a) when
-they're there; otherwise vision and speech-to-text are skipped and the demo text is used.
+they're there; otherwise vision and speech-to-text are skipped and the scenario's text is used.
+It also prints whether check_work gave an error_type, which the tutor's error grid uses.
 """
 
 import json
@@ -72,8 +74,9 @@ def main() -> int:
         _openai.VISION_MODEL, _openai.STT_MODEL, _openai.CODEX_MODEL, _openai.TTS_MODEL, _openai.TTS_VOICE))
     failures = 0
 
-    page = json.loads((DEMO / "vision.json").read_text(encoding="utf-8"))["text"]
-    question = json.loads((DEMO / "stt.json").read_text(encoding="utf-8"))["transcript"]
+    scenario = json.loads((DEMO / "scenario.json").read_text(encoding="utf-8"))
+    page, question = scenario["page"], scenario["transcript"]
+    first = scenario["checks"][0]
 
     photo = INPUTS / "photo.jpg"
     if photo.exists():
@@ -93,13 +96,15 @@ def main() -> int:
 
     found = step("check_work", real.check_work, page, question)
     failures += found is None
+    if found:
+        print("      error_type: " + (found.get("error_type") or "none (the server falls back on its word list)"))
     detected = {k: (found or {}).get(k) for k in ("concept", "mistake", "step")}
     hint = step("write_hint", real.write_hint, page, question, detected)
     failures += hint is None
     ex = step("new_exercise", real.new_exercise,
-              detected["concept"] or "derivatives", detected["mistake"] or "product rule forgotten")
+              detected["concept"] or first["concept"], detected["mistake"] or first["mistake"])
     failures += ex is None
-    url = step("speak", real.speak, hint or "Look at step 2 again.", "smoke")
+    url = step("speak", real.speak, hint or scenario["hint"], "smoke")
     failures += url is None
 
     print(f"\n{failures} tool(s) failed." if failures else "\nAll tools answered.")

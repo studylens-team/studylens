@@ -36,6 +36,7 @@ import asyncio
 import base64
 import binascii
 import json
+import logging
 import os
 import struct
 import time
@@ -44,6 +45,8 @@ from collections import deque
 from backend.harness import memory
 from backend.harness.flow import ASK_PHOTO, live_turn
 from backend.tools import mocks_scenario
+
+log = logging.getLogger("studylens.live")
 
 SAMPLE_RATE = 24000
 BYTES_PER_SECOND = SAMPLE_RATE * 2  # PCM 16-bit mono
@@ -540,6 +543,10 @@ async def run(receive, send, student_id: str, session_id: str, use_mocks: bool, 
 
     `receive()` returns the app's next message as a dict (raises when it disconnects), `send(dict)`
     sends one. `connect()` opens the Realtime connection as an async context manager; tests pass a fake.
+
+    Real mode never leaves the student without a tutor: with no key, or when the Realtime session
+    fails (bad key, wrong model name, no network), the app gets an `error` it can show and the
+    session carries on in demo mode (a new `ready` with mocks true), on the same socket.
     """
     lock = asyncio.Lock()
 
@@ -547,27 +554,50 @@ async def run(receive, send, student_id: str, session_id: str, use_mocks: bool, 
         async with lock:  # two tasks send in real mode
             await send(msg)
 
-    if use_mocks:
-        session = MockLive(safe_send, student_id, session_id)
-        await session.start()
-        while True:
-            await session.on_message(await receive())
-
-    if not os.getenv("OPENAI_API_KEY"):
+    if not use_mocks and not os.getenv("OPENAI_API_KEY"):
+        log.warning("live: no OPENAI_API_KEY, so this session runs in demo mode")
         await safe_send({"type": "error", "error": "no_api_key",
-                         "message": "Real mode needs OPENAI_API_KEY in .env, or set USE_MOCKS=1."})
+                         "message": "No OpenAI key on the server, so the tutor runs in demo mode."})
+        use_mocks = True
+    if use_mocks:
+        await _demo(receive, safe_send, student_id, session_id)
         return
+
     if connect is None:
         connect = _openai_connect
+    app_gone = False
+
+    async def app_receive() -> dict:
+        nonlocal app_gone
+        try:
+            return await receive()
+        except Exception:  # the app left: nothing to fall back for
+            app_gone = True
+            raise
+
     try:
-        await _bridge(receive, safe_send, student_id, session_id, connect)
+        await _bridge(app_receive, safe_send, student_id, session_id, connect)
+        reason = "the Realtime session closed"
+    except Exception as exc:
+        if app_gone:
+            raise
+        reason = f"the Realtime session failed ({type(exc).__name__}: {exc})"
+    if app_gone:
+        return
+    log.error("live: %s, falling back to demo mode", reason)
+    try:  # tell the app why (bad key, model name, no network); stops quietly if the app left
+        await safe_send({"type": "error", "error": "realtime_unavailable",
+                         "message": "The live tutor lost its connection, so it carries on in demo mode."})
     except Exception:
-        try:  # tell the app why it stopped (bad key, no network); fails quietly if the app left
-            await safe_send({"type": "error", "error": "realtime_unavailable",
-                             "message": "The live tutor stopped. Try again, or use the buttons."})
-        except Exception:
-            pass
-        raise
+        return
+    await _demo(receive, safe_send, student_id, session_id)
+
+
+async def _demo(receive, safe_send, student_id, session_id) -> None:
+    session = MockLive(safe_send, student_id, session_id)
+    await session.start()
+    while True:
+        await session.on_message(await receive())
 
 
 async def _bridge(receive, safe_send, student_id, session_id, connect) -> None:
