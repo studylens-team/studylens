@@ -100,6 +100,10 @@ stops it. Push-to-talk with `POST /ask` stays as the fallback.
   and then the solution, sorts each mistake with the error grid (inattention said briefly, method re-explained,
   habit linked to an earlier session: "same trap as yesterday"), and speaks first when it sees a new mistake
   after 4 s of quiet (at most every 15 s, never while someone talks). See `backend/harness/README.md`.
+- **Clear photo when the camera can't read (Mouad, Dec 12 13:03):** live frames are often too poor. When the
+  page can't be read, the tutor says so out loud and the server sends `photo_request`. The app sends one
+  full-resolution `photo` (proposal in `contracts/live.json`); the tutor reads it for the next 45 s, answers the
+  question that waited, and live mode carries on. In real mode the model can also ask by itself (`ask_for_photo`).
 - **Teacher's course:** `POST /courses/upload` (text, a `.txt`/`.md` file or a photo; proposal in
   `contracts/courses.json`). In real mode `/live` adds the latest course to the tutor's instructions.
 - **Demo mode:** with `USE_MOCKS=1` and no key, a loudness detector ends the turn and the answers come from the

@@ -151,9 +151,9 @@ class LiveDemoModeTest(TempDb):
 
     def test_contract_lists_every_message_the_server_sends(self):
         sent = {"ready", "speech_started", "speech_stopped", "transcript", "detected",
-                "audio", "reply_text", "reply_done", "error"}
+                "audio", "reply_text", "reply_done", "error", "photo_request"}
         self.assertEqual(set(CONTRACT["server_to_client"]), sent)
-        self.assertEqual(set(CONTRACT["client_to_server"]), {"audio", "frame", "commit"})
+        self.assertEqual(set(CONTRACT["client_to_server"]), {"audio", "frame", "commit", "photo"})
 
 
 class FakeConn:
@@ -225,7 +225,7 @@ class RealtimeBridgeTest(TempDb):
         self.assertEqual(session["audio"]["input"]["format"], {"type": "audio/pcm", "rate": 24000})
         self.assertFalse(session["audio"]["input"]["turn_detection"]["create_response"])
         self.assertTrue(session["audio"]["input"]["turn_detection"]["interrupt_response"])
-        self.assertEqual({t["name"] for t in session["tools"]}, {"check_work", "give_hint", "new_exercise"})
+        self.assertEqual({t["name"] for t in session["tools"]}, {"check_work", "give_hint", "new_exercise", "ask_for_photo"})
         self.assertIn("input_audio_buffer.append", kinds)
         # After the turn is committed: the latest frame, then the request for an answer.
         image = next(e for e in conn.sent if e["type"] == "conversation.item.create"

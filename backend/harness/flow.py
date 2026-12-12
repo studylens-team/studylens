@@ -70,12 +70,33 @@ def _run(tools, mode, photo, transcript, student_id, session_id, proactive=False
     give_solution."""
     if mode == "exercise":
         return (*_exercise(tools, student_id), {})
-    page = tools.read_photo(photo)
+    page = _read_page(tools, photo)
     if mode == "check":
         return _check(tools, page, transcript, student_id, session_id, proactive)
     return _hint(tools, page, transcript, student_id, session_id)
 
 
+class PageUnreadable(Exception):
+    """The camera image is too poor to read the sheet (Mouad, Dec 12 13:03: live mode works when the
+    tutor can read the page; otherwise the student sends one clear, high-quality photo)."""
+
+
+def _read_page(tools, photo) -> str:
+    """read_photo, with an unreadable page as its own case. The real read_photo raises
+    ValueError("photo unreadable"); an empty read counts the same."""
+    try:
+        page = tools.read_photo(photo)
+    except ValueError as exc:
+        if "unreadable" in str(exc).lower():
+            raise PageUnreadable() from exc
+        raise
+    if not (page or "").strip():
+        raise PageUnreadable()
+    return page
+
+
+ASK_PHOTO = ("I can't read your sheet well from the live camera. Take one clear photo of your page "
+             "and send it, and I'll carry on from there.")
 NO_PAGE = "I can't see your page yet. Point the camera at your work and ask again."
 THIRD_HINT = " That was your third hint. If you're still stuck, ask me again and I'll show you the solution."
 SOLUTION_INTRO = "You've had three hints, so let's go through it together. "
@@ -167,6 +188,10 @@ def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
         tools = tools or _tools(use_mocks)
         reply, detected, updated, extra = _run(tools, mode, photo, question, student_id, session_id,
                                                proactive)
+    except PageUnreadable:
+        # Live mode asks for one high-quality photo (the `photo` message in contracts/live.json).
+        return {"reply_text": ASK_PHOTO, "detected": dict(NO_DETECTION), "memory_updated": False,
+                "error": "unreadable_page", "need_photo": True, "speak": True}
     except Exception:
         return {"reply_text": FALLBACK, "detected": dict(NO_DETECTION), "memory_updated": False,
                 "error": "tool_error", "speak": not proactive}
