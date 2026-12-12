@@ -3,71 +3,185 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StudyLens · test du mode live</title>
+<meta name="theme-color" content="#050B18">
+<title>StudyLens · Session live</title>
 <style>
-  :root { color-scheme: light dark; --accent: #2f6fde; --warn: #d97706; }
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 980px; margin-inline: auto; }
-  h1 { font-size: 1.3rem; margin: 0 0 4px; }
-  p.sub { margin: 0 0 16px; opacity: .75; font-size: .9rem; }
-  .grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-  video { width: 100%; background: #111; border-radius: 10px; aspect-ratio: 4 / 3; object-fit: cover; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; align-items: center; }
-  button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #8884; cursor: pointer; }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  button:disabled { opacity: .45; cursor: default; }
-  button.ask { background: var(--warn); color: #fff; border-color: var(--warn); animation: pulse 1s infinite alternate; }
-  @keyframes pulse { to { filter: brightness(1.25); } }
-  label { font-size: .85rem; display: flex; gap: 6px; align-items: center; }
-  input, select { font: inherit; padding: 6px; border-radius: 6px; border: 1px solid #8886; }
-  #status { font-weight: 600; }
-  #meter { width: 120px; height: 8px; background: #8883; border-radius: 4px; overflow: hidden; }
-  #meter > div { height: 100%; width: 0; background: #22a35a; }
-  #log { height: 420px; overflow-y: auto; border: 1px solid #8884; border-radius: 10px; padding: 10px; font-size: .92rem; }
-  .msg { margin: 0 0 8px; }
-  .student { color: #2f6fde; }
-  .tutor { font-weight: 600; }
-  .info { opacity: .65; font-size: .85rem; }
-  .warn { color: var(--warn); font-weight: 600; }
-  .err { color: #c0392b; }
-  .stage { position: relative; }
+  /* StudyLens design (Dec 12): navy, blue, rounded cards. Inter if installed, else the system font. */
+  :root { color-scheme: dark; --bg: #050B18; --card: #0B1530; --card2: #111E40; --line: rgba(85,200,255,.16);
+          --blue: #287BFF; --sky: #55C8FF; --text: #F5F8FF; --muted: #9FB0D0;
+          --ok: #35C98A; --warn: #FFB84D; --err: #FF647C; --radius: 22px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: var(--text);
+         font: 16px/1.45 Inter, "OpenAI Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: radial-gradient(1200px 600px at 80% -10%, rgba(40,123,255,.28), transparent 60%),
+                     radial-gradient(900px 500px at -10% 110%, rgba(85,200,255,.12), transparent 60%), var(--bg); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 18px 32px; }
+  header.top { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  header.top svg { width: 46px; height: 38px; flex: none; }
+  .brand { font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .brand b { color: var(--blue); font-weight: 800; }
+  .tagline { margin: 4px 0 0; color: var(--muted); font-style: italic; font-size: .92rem; }
+  header.top .right { margin-left: auto; text-align: right; color: var(--muted); font-size: .82rem; max-width: 360px; }
+  header.top .right code { color: var(--sky); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } header.top .right { display: none; } }
+  .card { background: linear-gradient(180deg, var(--card2), var(--card)); border: 1px solid var(--line);
+          border-radius: var(--radius); padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .card h2 { margin: 0 0 10px; font-size: 1rem; font-weight: 600; }
+
+  /* Session bar: "Session Live" pill and the timer */
+  .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+          background: rgba(255,255,255,.06); border: 1px solid var(--line); font-size: .85rem; font-weight: 600; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  body.live .dot { background: var(--err); box-shadow: 0 0 0 0 rgba(255,100,124,.7); animation: beat 1.4s infinite; }
+  @keyframes beat { 70% { box-shadow: 0 0 0 8px rgba(255,100,124,0); } 100% { box-shadow: 0 0 0 0 rgba(255,100,124,0); } }
+  #timer { font-variant-numeric: tabular-nums; }
+
+  /* The camera, framed with blue corners like a scanner */
+  .stage { position: relative; border-radius: 18px; overflow: hidden; background: #02060F; }
+  video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #02060F; }
+  .corner { position: absolute; width: 38px; height: 38px; border: 3px solid var(--sky); opacity: .9; pointer-events: none; }
+  .corner.tl { top: 12px; left: 12px; border-right: 0; border-bottom: 0; border-top-left-radius: 12px; }
+  .corner.tr { top: 12px; right: 12px; border-left: 0; border-bottom: 0; border-top-right-radius: 12px; }
+  .corner.bl { bottom: 12px; left: 12px; border-right: 0; border-top: 0; border-bottom-left-radius: 12px; }
+  .corner.br { bottom: 12px; right: 12px; border-left: 0; border-top: 0; border-bottom-right-radius: 12px; }
+  .placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted);
+                 text-align: center; padding: 20px; font-size: .95rem; }
+  body.live .placeholder { display: none; }
   /* On-screen caption for filming the demo: the tutor's rule at work (contracts/live_captions.json). */
-  #caption { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 92%;
-             background: rgba(0,0,0,.72); color: #fff; padding: 8px 14px; border-radius: 8px;
-             font-size: 1.05rem; font-weight: 600; text-align: center; }
+  #caption { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); max-width: 86%;
+             background: rgba(5,11,24,.82); color: var(--text); border: 1px solid var(--sky);
+             padding: 7px 14px; border-radius: 999px; font-size: .98rem; font-weight: 600; text-align: center;
+             backdrop-filter: blur(6px); }
+
+  /* The tutor's latest words, as a chat bubble under the camera */
+  .bubble { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 6px; padding: 12px 14px;
+            background: rgba(40,123,255,.12); border: 1px solid var(--line); border-radius: 18px; min-height: 52px; }
+  .avatar { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center;
+            background: linear-gradient(135deg, var(--blue), var(--sky)); }
+  .avatar svg { width: 20px; height: 20px; }
+  #bubble { margin: 0; font-size: .98rem; }
+  #bubble:empty::before { content: "Le tuteur t'écoute. Montre ta feuille et pose ta question."; color: var(--muted); }
+
+  /* Audio waveform, following the microphone level */
+  #wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 44px; margin: 6px 0 10px; --level: 0; }
+  #wave i { width: 4px; border-radius: 3px; background: linear-gradient(var(--sky), var(--blue));
+            height: calc(6px + var(--level) * var(--h) * 34px); transition: height .08s linear; opacity: .9; }
+
+  /* Controls: a big round mic in the middle, small round actions on each side */
+  .controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+  .side { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .78rem; color: var(--muted); text-align: center; }
+  button { font: inherit; color: var(--text); cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  .round { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.06);
+           display: grid; place-items: center; }
+  .round svg { width: 24px; height: 24px; }
+  .mic { width: 84px; height: 84px; border-radius: 50%; border: 0; display: grid; place-items: center;
+         background: radial-gradient(circle at 35% 30%, var(--sky), var(--blue) 70%);
+         box-shadow: 0 0 0 6px rgba(40,123,255,.25), 0 0 34px rgba(40,123,255,.7); }
+  .mic svg { width: 36px; height: 36px; }
+  #stop { background: radial-gradient(circle at 35% 30%, #ff8a9c, var(--err) 70%); box-shadow: 0 0 0 6px rgba(255,100,124,.22), 0 0 30px rgba(255,100,124,.55); }
+  #start:disabled, #stop:disabled { display: none; }
+  .center { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  #status { font-weight: 600; font-size: .9rem; color: var(--sky); text-align: center; }
+  #photo.ask { border-color: var(--warn); background: rgba(255,184,77,.18); animation: pulse 1s infinite alternate; }
+  @keyframes pulse { to { box-shadow: 0 0 22px rgba(255,184,77,.7); } }
+
+  details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: .88rem; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  label { font-size: .85rem; display: flex; gap: 6px; align-items: center; color: var(--muted); }
+  input, select { font: inherit; color: var(--text); background: rgba(255,255,255,.06); padding: 6px 10px;
+                  border-radius: 10px; border: 1px solid var(--line); }
+
+  /* The conversation, as chat bubbles */
+  #log { height: 560px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+  @media (max-width: 820px) { #log { height: 360px; } }
+  .msg { margin: 0; padding: 9px 13px; border-radius: 16px; max-width: 88%; font-size: .93rem; }
+  .student { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 6px; }
+  .tutor { align-self: flex-start; background: rgba(255,255,255,.08); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .info { align-self: center; color: var(--muted); font-size: .8rem; padding: 2px 8px; }
+  .warn { align-self: center; color: var(--warn); font-weight: 600; background: rgba(255,184,77,.1); }
+  .err { align-self: center; color: var(--err); background: rgba(255,100,124,.1); }
 </style>
 </head>
 <body>
-<h1>StudyLens · test du mode live</h1>
-<p class="sub">Filme ta feuille et parle : le tuteur répond à voix haute. Si la caméra ne lit pas bien la feuille, envoie une photo nette.
-Sur l'ordinateur, ouvre cette page en <code>http://localhost:8000/live/test</code> (le navigateur n'autorise la caméra et le micro qu'en localhost ou en https).</p>
+<div class="wrap">
+<header class="top">
+  <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 3 1 13.5 24 24l23-10.5z" fill="#287BFF"/><path d="M10 18.5v9c0 4.4 6.3 7.5 14 7.5s14-3.1 14-7.5v-9L24 25z" fill="#55C8FF"/><path d="M43 15.5v12" stroke="#55C8FF" stroke-width="2"/><circle cx="43" cy="29" r="2.4" fill="#55C8FF"/></svg>
+  <div>
+    <div class="brand">Study<b>Lens</b></div>
+    <p class="tagline">Apprends mieux. Plus facilement.</p>
+  </div>
+  <div class="right">Filme ta feuille et parle : le tuteur répond à voix haute. Sur l'ordinateur, ouvre <code>http://localhost:8000/live/test</code> (caméra et micro seulement en localhost ou en https).</div>
+</header>
 
 <div class="grid">
-  <div>
+  <section class="card">
+    <div class="bar">
+      <span class="pill"><span class="dot"></span>Session Live</span>
+      <span class="pill"><span id="timer">00:00</span></span>
+    </div>
     <div class="stage">
       <video id="video" autoplay playsinline muted></video>
+      <div class="placeholder">Appuie sur le micro pour démarrer : la caméra filme ta feuille, tu parles, le tuteur te guide.</div>
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
       <div id="caption" hidden></div>
     </div>
-    <div class="row">
-      <button id="start" class="primary">Démarrer</button>
-      <button id="stop" disabled>Arrêter</button>
-      <button id="photo" disabled>Envoyer une photo nette</button>
-      <button id="commit" disabled title="Termine la question tout de suite au lieu d'attendre le silence">J'ai fini ma question</button>
+
+    <div class="bubble">
+      <span class="avatar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4M9 13h.01M15 13h.01M10 16h4"/></svg></span>
+      <p id="bubble" aria-live="polite"></p>
     </div>
-    <div class="row">
-      <label>Élève <input id="student" value="s1" size="6"></label>
-      <label>Voix du téléphone (mode démo)
-        <select id="lang">
-          <option value="en-US">English</option>
-          <option value="fr-FR">Français</option>
-          <option value="ar-MA">العربية</option>
-        </select>
-      </label>
-      <label><input type="checkbox" id="mute"> Couper le son du tuteur</label>
+
+    <div id="wave" aria-hidden="true"></div>
+
+    <div class="controls">
+      <div class="side">
+        <button id="photo" class="round" disabled title="Envoyer une photo nette" aria-label="Envoyer une photo nette">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        </button>
+        Photo nette
+      </div>
+      <div class="center">
+        <button id="start" class="mic" title="Démarrer" aria-label="Démarrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <button id="stop" class="mic" disabled title="Arrêter" aria-label="Arrêter">
+          <svg viewBox="0 0 24 24" fill="#fff"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+        </button>
+        <span id="status">Prêt.</span>
+      </div>
+      <div class="side">
+        <button id="commit" class="round" disabled title="J'ai fini ma question : le tuteur répond sans attendre le silence" aria-label="J'ai fini ma question">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
+        </button>
+        J'ai fini ma question
+      </div>
     </div>
-    <div class="row"><span id="status">Prêt.</span><div id="meter"><div></div></div></div>
-  </div>
-  <div id="log" aria-live="polite"></div>
+
+    <details>
+      <summary>Réglages de la séance</summary>
+      <div class="row">
+        <label>Élève <input id="student" value="s1" size="6"></label>
+        <label>Voix du téléphone (mode démo)
+          <select id="lang">
+            <option value="en-US">English</option>
+            <option value="fr-FR">Français</option>
+            <option value="ar-MA">العربية</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="mute"> Couper le son du tuteur</label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Conversation</h2>
+    <div id="log" aria-live="polite"></div>
+  </section>
+</div>
 </div>
 
 <canvas id="canvas" hidden></canvas>
@@ -84,6 +198,24 @@ const $ = (id) => document.getElementById(id);
 const video = $("video"), canvas = $("canvas");
 let ws = null, stream = null, micCtx = null, micNode = null, micSource = null, frameTimer = null;
 let playCtx = null, playAt = 0, playing = [], mocks = false, pending = [];
+
+// ---- display only: waveform bars, session timer, the tutor's bubble
+const BARS = 28;
+for (let i = 0; i < BARS; i++) {
+  const bar = document.createElement("i");
+  bar.style.setProperty("--h", (0.35 + 0.65 * Math.abs(Math.sin(i * 1.7))).toFixed(2));
+  $("wave").appendChild(bar);
+}
+function setLevel(peak) { $("wave").style.setProperty("--level", Math.min(1, peak * 1.6).toFixed(2)); }
+let clock = null, clockStart = 0;
+function startClock() {
+  clockStart = Date.now();
+  clock = setInterval(() => {
+    const s = Math.floor((Date.now() - clockStart) / 1000);
+    $("timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }, 500);
+}
+function stopClock() { clearInterval(clock); clock = null; }
 
 function log(text, cls = "info") {
   const p = document.createElement("p");
@@ -123,7 +255,7 @@ function startMic() {
       pending.push(v < 0 ? v * 0x8000 : v * 0x7fff);
     }
     pos -= input.length;
-    $("meter").firstElementChild.style.width = Math.min(100, peak * 140) + "%";
+    setLevel(peak);
     while (pending.length >= chunk) {
       const pcm = Int16Array.from(pending.splice(0, chunk));
       send({ type: "audio", data: bytesToB64(new Uint8Array(pcm.buffer)) });
@@ -215,7 +347,7 @@ function onMessage(msg) {
       break;
     }
     case "audio": playPcm(msg.data); break;
-    case "reply_text": log("Tuteur : " + msg.text, "tutor"); if (mocks) say(msg.text); break;
+    case "reply_text": log("Tuteur : " + msg.text, "tutor"); $("bubble").textContent = msg.text; if (mocks) say(msg.text); break;
     case "reply_done": status(mocks ? "En direct · mode démo" : "En direct"); break;
     case "photo_request":
       $("photo").classList.add("ask");
@@ -245,6 +377,8 @@ async function start() {
     startMic();
     frameTimer = setInterval(sendFrame, FRAME_EVERY_MS);
     ["stop", "photo", "commit"].forEach((id) => ($(id).disabled = false));
+    document.body.classList.add("live");
+    startClock();
     status("Connexion…");
   };
   ws.onmessage = (e) => { try { onMessage(JSON.parse(e.data)); } catch (_) {} };
@@ -263,6 +397,9 @@ function stop() {
   $("start").disabled = false;
   ["stop", "photo", "commit"].forEach((id) => ($(id).disabled = true));
   $("photo").classList.remove("ask");
+  document.body.classList.remove("live");
+  stopClock();
+  setLevel(0);
   status("Prêt.");
 }
 
