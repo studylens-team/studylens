@@ -56,6 +56,11 @@
              backdrop-filter: blur(6px); }
   /* The Harness at work, in colour: red when it blocks the answer, amber for a memory recall,
      green when the teacher's method is used (contracts/live_harness_visible.json). */
+  .course-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 4px; }
+  #courseBtn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px;
+               border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); font: inherit; cursor: pointer; }
+  #courseBtn svg { width: 18px; height: 18px; }
+  #courseInfo { color: var(--muted); font-size: .9rem; }
   #caption.blocked { background: rgba(120,10,24,.9); border-color: #ff4d5e; color: #fff; }
   #caption.recall { background: rgba(90,60,0,.9); border-color: #ffb020; color: #fff; }
   #caption.course { background: rgba(0,70,45,.9); border-color: #2ed18b; color: #fff; }
@@ -164,6 +169,17 @@
         </button>
         J'ai fini ma question
       </div>
+    </div>
+
+    <!-- The teacher's course (vote item 7): photo, PDF or text, sent to POST /courses/upload. The
+         Harness pulls the method out of it, and the hints cite it ("Comme dans ton cours : ..."). -->
+    <div class="course-bar">
+      <button id="courseBtn" type="button" title="Envoyer le cours du prof : photo, PDF ou texte">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h6"/></svg>
+        Envoyer le cours du prof
+      </button>
+      <input id="courseFile" type="file" accept="image/*,application/pdf,.pdf,.txt,.md,text/plain" hidden>
+      <span id="courseInfo">Photo, PDF ou texte</span>
     </div>
 
     <details>
@@ -411,6 +427,31 @@ function stop() {
   setLevel(0);
   status("Prêt.");
 }
+
+// ---- the teacher's course: same endpoint as the app's button (POST /courses/upload)
+async function uploadCourse(file) {
+  if (!file) return;
+  const form = new FormData();
+  form.append("student_id", $("student").value.trim() || "s1");
+  form.append("title", file.name.replace(/\.[^.]+$/, "") || "Cours");
+  form.append("file", file);
+  $("courseInfo").textContent = "Envoi du cours…";
+  try {
+    const r = await fetch("/courses/upload", { method: "POST", body: form });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.detail || ("HTTP " + r.status));
+    const method = body.method || [];
+    $("courseInfo").textContent = `« ${body.title} » reçu · ${method.length} ligne(s) de méthode`;
+    log(`Cours « ${body.title} » reçu (${body.chars} caractères).`);
+    method.forEach((l) => log("Méthode du cours : " + l, "info"));
+    showCaption(method.length ? "Méthode du cours extraite : " + method[0] : "Cours reçu, aucune méthode trouvée", "course");
+  } catch (e) {
+    $("courseInfo").textContent = "Cours non envoyé";
+    log("Cours non envoyé : " + e.message, "err");
+  }
+}
+$("courseBtn").onclick = () => $("courseFile").click();
+$("courseFile").onchange = (e) => { uploadCourse(e.target.files[0]); e.target.value = ""; };
 
 $("start").onclick = start;
 $("stop").onclick = stop;

@@ -82,6 +82,9 @@ LIVE_RULES = (
 )
 COURSE_RULES = ("The student uploaded their teacher's course, below. Follow its method, vocabulary "
                 "and notation when you explain.\n---\n{course}\n---")
+METHOD_RULES = ("The Harness pulled the teacher's method out of that course:\n{lines}\nWhen a hint uses one of "
+                "these steps, say so in the student's language, like 'comme dans ton cours : ...'. When a "
+                "tool result has course_method, its reply_text already cites it: keep that citation.")
 COURSE_MAX_CHARS = 6000
 MEMORY_RULES = ("Memory from an earlier session (this student's real record): {when}, they made this "
                 "mistake: {mistake} ({concept}). Mention it once, briefly, early in the session, when "
@@ -247,7 +250,7 @@ def family_rules(settings: dict = None) -> str:
     return FAMILY_RULES_HEAD + "\n" + "\n".join(lines) if lines else ""
 
 
-def instructions(course: str = None, settings: dict = None, reminder: dict = None) -> str:
+def instructions(course: str = None, settings: dict = None, reminder: dict = None, method: list = None) -> str:
     """The tutor's rules, plus the parent or teacher settings when they differ from the defaults,
     plus the teacher's course when the student uploaded one, plus the past mistake to recall."""
     parts = [LIVE_RULES]
@@ -259,17 +262,19 @@ def instructions(course: str = None, settings: dict = None, reminder: dict = Non
     course = (course or "").strip()
     if course:
         parts.append(COURSE_RULES.format(course=course[:COURSE_MAX_CHARS]))
+        if method:
+            parts.append(METHOD_RULES.format(lines="\n".join("- " + l for l in method)))
     return "\n\n".join(parts)
 
 
 def session_config(voice: str, transcribe_model: str, course: str = None, settings: dict = None,
-                   reminder: dict = None) -> dict:
+                   reminder: dict = None, method: list = None) -> dict:
     """The Realtime session: audio in and out at 24 kHz, server voice detection that does not
     answer by itself (we add the frame first), talking over the tutor interrupts it."""
     return {
         "type": "realtime",
         "output_modalities": ["audio"],
-        "instructions": instructions(course, settings, reminder),
+        "instructions": instructions(course, settings, reminder, method),
         "audio": {
             "input": {
                 "format": {"type": "audio/pcm", "rate": SAMPLE_RATE},
@@ -533,7 +538,8 @@ class RealtimeLive(LiveSession):
         await self.conn.send({"type": "session.update",
                               "session": session_config(settings["voice"], settings["transcribe"],
                                                         course["text"] if course else None,
-                                                        memory.get_settings(self.student_id), reminder)})
+                                                        memory.get_settings(self.student_id), reminder,
+                                                        memory.latest_course_method(self.student_id))})
         await self.send({"type": "ready", "mocks": False, "sample_rate": SAMPLE_RATE})
         await self.show_recall(reminder)
 
@@ -694,7 +700,7 @@ class RealtimeLive(LiveSession):
         # Only what the model needs to speak: never an expected answer (live_turn never returns one).
         output = {"reply_text": result["reply_text"], "detected": result["detected"],
                   "memory_updated": result["memory_updated"]}
-        for key in ("error_type", "hints_given", "give_solution", "need_photo", "blocked"):  # error grid, 3 hints, guard
+        for key in ("error_type", "hints_given", "give_solution", "need_photo", "blocked", "course_method"):
             if key in result:
                 output[key] = result[key]
         await self.conn.send({"type": "conversation.item.create", "item": {

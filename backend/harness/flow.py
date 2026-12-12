@@ -30,7 +30,8 @@ from datetime import datetime, timezone
 from backend.harness import controller, course, memory, wording
 from backend.harness.wording import t
 from backend.harness import trace as tracing
-from backend.harness.guard import asks_for_answer, guarded_hint
+from backend.harness import course_method
+from backend.harness.guard import asks_for_answer, guarded_hint, leaks_answer
 from backend.harness.trace import decide
 from backend.tools import mocks
 
@@ -290,10 +291,54 @@ def _hint(tools, page, transcript, student_id, session_id, asked_answer=False):
     else:
         decide(f"hint {min(given, limit)} of {limit}, no answer given",
                f"indice {min(given, limit)} sur {limit}, sans donner la réponse")
+    cited = _cite_method(student_id, page, detected, reply)
+    if cited:
+        reply = reply.rstrip() + t("course_cite", line=cited.rstrip("."))  + "."
     if given == limit and settings["allow_solution"]:
         reply += last_hint_note(limit)
     # With the solution turned off, the tutor keeps giving hints and never the answer.
-    return reply, detected, False, {"hints_given": given, "give_solution": False}
+    extra = {"hints_given": given, "give_solution": False}
+    if cited:
+        extra["course_method"] = cited
+    return reply, detected, False, extra
+
+
+def _cite_method(student_id, page, detected, hint=""):
+    """The line of the teacher's method (extracted at upload) that fits this mistake or page, noted
+    in the trace; None when there is no course, no method, or nothing fits. A line that would give
+    the answer away is never cited."""
+    lines = memory.latest_course_method(student_id)
+    if not lines:
+        return None
+    line = course_method.best_line(lines, hint or "", detected.get("mistake") or "",
+                                   detected.get("concept") or "", page or "")
+    if not line or leaks_answer(line, memory.last_expected_answer(student_id)):
+        return None
+    trace = tracing.CURRENT.get()
+    if trace is not None:
+        trace.add("course_method", 0, True, f'teacher\'s method used: "{tracing._short(line)}"',
+                  f'méthode du cours utilisée : « {tracing._short(line)} »')
+    return line
+
+
+def course_method_upload(student_id: str, saved: dict, course_text: str, use_mocks: bool) -> list:
+    """At POST /courses/upload: extract the teacher's method, keep it with the course, and note it
+    as a trace turn so the dashboard shows it. Returns the method lines ([] when none found)."""
+    lang = wording.lang_of(memory.get_settings(student_id))
+    trace = tracing.Trace(student_id, "course-upload", "course", "upload", lang)
+    start = time.monotonic()
+    lines, how = course_method.extract(course_text, use_mocks)
+    memory.save_course_method(student_id, saved["uploaded_at"], saved["title"], lines)
+    first = f': "{tracing._short(lines[0])}"' if lines else ""
+    first_fr = f' : « {tracing._short(lines[0])} »' if lines else ""
+    trace.add("course_method", int((time.monotonic() - start) * 1000), True,
+              f'{len(lines)} method line(s) from "{saved["title"]}" ({"Codex" if how == "codex" else "line rules"}){first}',
+              f'{len(lines)} ligne(s) de méthode tirée(s) de « {saved["title"]} » ({"Codex" if how == "codex" else "règles de lignes"}){first_fr}')
+    trace.decision = ("suivre la méthode du cours dans les indices" if lang == "fr"
+                      else "follow the course's method in the hints") if lines else (
+        "aucune méthode trouvée dans le cours" if lang == "fr" else "no method found in the course")
+    _save_trace(trace, "")
+    return lines
 
 
 def last_hint_note(limit: int) -> str:

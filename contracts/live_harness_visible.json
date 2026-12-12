@@ -9,5 +9,9 @@
     "guard": "the Harness blocked the answer on this turn (summary: why)",
     "memory_recall": "start of a live session: the past mistake loaded from memory and recalled",
     "course_method": "the teacher's method from the uploaded course, used in this reply"
+  },
+  "POST /courses/upload": {
+    "accepts": "also a PDF (application/pdf or .pdf; its text is read with pypdf; a scanned PDF with no text gets 422 asking for a photo). Text, .txt/.md and photos as before (contracts/courses.json).",
+    "response": "one extra field, \"method\": array of strings, the teacher's method the Harness pulled out of the course (at most 6 short lines; [] when none found). The rest of the response is unchanged."
   }
 }
