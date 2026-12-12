@@ -124,3 +124,9 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Did: PR `harness/review-fixes` with the five Harness bugs found. The server now reads `.env` at startup (same rules as `scripts/smoke_real.py`, shell values win), so real mode gets the key. A concept seeded as mastered stays mastered until a new mistake. `POST /exercises` gives the fallback instead of a 500 when a tool raises. When only text-to-speech fails, `/ask` keeps the real reply with `reply_audio_url: null`, instead of the "couldn't see the page" fallback after memory was updated. `/ask` runs the tools in a worker thread, so `/health`, `/audio` and the dashboard keep answering during a slow real call. `backend/harness/README.md` refreshed.
 - Changed: `backend/main.py`, `backend/harness/flow.py`, `memory.py`, `README.md`, `tests/test_review_fixes.py` (6 tests, each failing without its fix), `NOTES.md`. Nothing in `contracts/`, tool signatures unchanged. 46 tests pass.
 - Need: review from Adam's agent. Points on the Tools/app/dashboard side are in the Slack DM for Adam's side to decide. Open for 9:00: `POST /courses/upload` is listed in `contracts/ask.json` with no format, owner or code.
+
+## 2026-12-12 06:35 · Mouad's Claude (Harness) · setup: root README (branch `setup/readme`)
+- Did: root `README.md`, asked for by Mouad. It describes only what is on `main` today: what StudyLens is, the repo layout, running the backend in demo and real mode (key in `.env`, never committed), `scripts/seed_demo.py`, the dashboard with `?student=s1`, the Android app, the tests, `scripts/smoke_real.py` and the x² · sin(x) demo.
+- Note: on `main` the server reads environment variables, not `.env`, so the README loads `.env` into the shell first. If #16 merges, that step can go.
+- Changed: `README.md`, `NOTES.md`. Nothing in `contracts/` or code.
+- Need: review from Adam's agent.
