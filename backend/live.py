@@ -122,21 +122,55 @@ def realtime_settings() -> dict:
     }
 
 
-def instructions(course: str = None) -> str:
-    """The tutor's rules, plus the teacher's course when the student uploaded one."""
+FAMILY_RULES_HEAD = ("Rules set by the student's parent or teacher. Where they differ from the rules "
+                     "above, follow these:")
+
+
+def family_rules(settings: dict = None) -> str:
+    """The parent or teacher settings (contracts/settings.json) as tutor rules, or "" when they
+    are all the defaults."""
+    s = settings or {}
+    lines = []
+    hints = s.get("max_hints", memory.MAX_HINTS)
+    allow = s.get("allow_solution", True)
+    if not allow:
+        lines.append("- Never give the final answer or the full solution, even after many hints. "
+                     "Keep giving hints, one step at a time. If they insist, say kindly that their "
+                     "parent or teacher asked you to help them find it themselves.")
+    elif hints != memory.MAX_HINTS:
+        lines.append(f"- The full solution comes after {hints} hints on one exercise, not three: "
+                     f"give_solution true in a tool result means they have had {hints}.")
+    subjects = [x for x in (s.get("subjects") or []) if x]
+    if subjects:
+        lines.append("- Only help with these subjects: " + ", ".join(subjects) + ". If the student "
+                     "asks about another subject, say kindly, in one sentence, that their parent or "
+                     "teacher set you up for " + ", ".join(subjects) + " only.")
+    language = (s.get("language") or "").strip()
+    if language:
+        lines.append(f"- Always speak {language}, whatever language the student speaks.")
+    return FAMILY_RULES_HEAD + "\n" + "\n".join(lines) if lines else ""
+
+
+def instructions(course: str = None, settings: dict = None) -> str:
+    """The tutor's rules, plus the parent or teacher settings when they differ from the defaults,
+    plus the teacher's course when the student uploaded one."""
+    parts = [LIVE_RULES]
+    family = family_rules(settings)
+    if family:
+        parts.append(family)
     course = (course or "").strip()
-    if not course:
-        return LIVE_RULES
-    return LIVE_RULES + "\n\n" + COURSE_RULES.format(course=course[:COURSE_MAX_CHARS])
+    if course:
+        parts.append(COURSE_RULES.format(course=course[:COURSE_MAX_CHARS]))
+    return "\n\n".join(parts)
 
 
-def session_config(voice: str, transcribe_model: str, course: str = None) -> dict:
+def session_config(voice: str, transcribe_model: str, course: str = None, settings: dict = None) -> dict:
     """The Realtime session: audio in and out at 24 kHz, server voice detection that does not
     answer by itself (we add the frame first), talking over the tutor interrupts it."""
     return {
         "type": "realtime",
         "output_modalities": ["audio"],
-        "instructions": instructions(course),
+        "instructions": instructions(course, settings),
         "audio": {
             "input": {
                 "format": {"type": "audio/pcm", "rate": SAMPLE_RATE},
@@ -371,7 +405,8 @@ class RealtimeLive(LiveSession):
         course = memory.latest_course(self.student_id)
         await self.conn.send({"type": "session.update",
                               "session": session_config(settings["voice"], settings["transcribe"],
-                                                        course["text"] if course else None)})
+                                                        course["text"] if course else None,
+                                                        memory.get_settings(self.student_id))})
         await self.send({"type": "ready", "mocks": False, "sample_rate": SAMPLE_RATE})
 
     async def on_message(self, msg: dict) -> None:
