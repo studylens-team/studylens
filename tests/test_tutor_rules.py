@@ -97,9 +97,12 @@ class NearDuplicateStatementTest(TempDb):
         self.assertEqual(counts, [1, 2, 3, 3])
         self.assertTrue(self.hint(self.READS[1])["give_solution"])  # still the same exercise
 
-    def test_a_frame_with_no_text_stays_on_the_current_exercise(self):
+    def test_a_frame_with_no_text_asks_for_a_photo_and_keeps_the_count(self):
         self.hint(self.READS[0])
-        self.assertEqual(self.hint("")["hints_given"], 2)
+        blank = self.hint("")  # nothing readable: no hint counted, the tutor asks for a clear photo
+        self.assertTrue(blank["need_photo"])
+        self.assertNotIn("hints_given", blank)
+        self.assertEqual(self.hint(self.READS[1])["hints_given"], 2)
 
     def test_a_really_new_exercise_starts_again(self):
         for page in self.READS[:3]:

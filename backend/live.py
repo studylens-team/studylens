@@ -24,6 +24,12 @@ Demo mode (USE_MOCKS=1, no key) plays the equation scenario in fixtures/demo/sce
 (backend/tools/mocks_scenario.py), with a small loudness detector in place of the Realtime
 API's voice detection. It sends `reply_text` with no audio, and the app reads it aloud with the
 phone's own voice, as it does for /ask in demo mode.
+
+A clear photo when the camera can't read the sheet (Mouad, Dec 12 13:03): live frames are often
+too poor to read. When the Harness can't read the page (or, in real mode, the model can't read
+the frames), the tutor says so out loud and the server sends `photo_request`. The app then sends
+one full-resolution `photo`. For the next PHOTO_KEEP_S seconds the tools read that photo instead
+of the live frames, the tutor answers the question that was waiting, and live mode carries on.
 """
 
 import asyncio
@@ -36,7 +42,7 @@ import time
 from collections import deque
 
 from backend.harness import memory
-from backend.harness.flow import live_turn
+from backend.harness.flow import ASK_PHOTO, live_turn
 from backend.tools import mocks_scenario
 
 SAMPLE_RATE = 24000
@@ -61,11 +67,22 @@ LIVE_RULES = (
     "same trap as before, as the reply says. "
     "When a system message says you noticed a mistake on the page yourself, say it right away, briefly, "
     "without waiting for a question. "
-    "If you can't see a page, ask them to point the camera at their work."
+    "If you can't see a page, ask them to point the camera at their work. "
+    "If a tool result has need_photo true, or the camera frames are too blurry for you to read the "
+    "sheet, never guess what is written: say so and ask for one clear photo of the page (call "
+    "ask_for_photo). When a system message says the photo arrived, carry on from it."
 )
 COURSE_RULES = ("The student uploaded their teacher's course, below. Follow its method, vocabulary "
                 "and notation when you explain.\n---\n{course}\n---")
 COURSE_MAX_CHARS = 6000
+PHOTO_ASK_NOTE = ("You can't read the student's page from the live camera. Ask them now, briefly, in "
+                  "their language, to send one clear photo of their page.")
+PHOTO_NOTE = ("The student sent the clear photo of their page you asked for (the latest image). Carry "
+              "on from where you were: answer their last question from this photo, calling a tool as usual.")
+PHOTO_UNASKED_NOTE = ("The student sent a clear photo of their page (the latest image). Check it with "
+                      "check_work and tell them briefly what you see.")
+PHOTO_KEEP_S = 45.0  # how long the tools read the photo instead of the live frames
+MAX_PHOTO_BYTES = 8 * 1024 * 1024
 PROACTIVE_NOTE = ("You noticed this on the student's page yourself (error_type: {error_type}). "
                   "Say it now, briefly, in the student's language: {reply}")
 
@@ -84,6 +101,10 @@ TOOLS = [
          "required": ["question"]}},
     {"type": "function", "name": "new_exercise",
      "description": "Give the student a new practice exercise on their weakest concept.",
+     "parameters": {"type": "object", "properties": {}}},
+    {"type": "function", "name": "ask_for_photo",
+     "description": "The camera frames are too blurry to read the student's sheet: ask the app for one "
+                    "clear, high-quality photo of the page. Then ask the student out loud to take it.",
      "parameters": {"type": "object", "properties": {}}},
 ]
 TOOL_MODES = {"check_work": "check", "give_hint": "hint", "new_exercise": "exercise"}
@@ -155,6 +176,38 @@ class LiveSession:
         self.session_id = session_id
         self.frame = b""  # latest camera frame
         self.transcript = ""  # the student's last words
+        self.clock = time.monotonic  # tests swap in a fake clock
+        self.photo = b""  # the last clear photo the student sent
+        self.photo_at = None
+        self.photo_requested = False  # a photo_request is out and no photo came back yet
+        self.pending = None  # (tool, arguments) of the turn that waits for the photo
+
+    def page(self) -> bytes:
+        """What the tools read: the clear photo for PHOTO_KEEP_S after it arrives, else the live frame."""
+        if self.photo and self.photo_at is not None and self.clock() - self.photo_at < PHOTO_KEEP_S:
+            return self.photo
+        return self.frame
+
+    async def on_photo(self, msg: dict) -> bool:
+        """The app's full-resolution photo. False (and an error to the app) when it's unusable."""
+        photo = decode_b64(msg.get("data"))
+        if not photo or len(photo) > MAX_PHOTO_BYTES:
+            await self.send({"type": "error", "error": "bad_photo",
+                             "message": "That photo didn't arrive. Try again (a JPEG under 8 MB)."})
+            return False
+        self.photo = photo
+        self.photo_at = self.clock()
+        self.photo_requested = False
+        return True
+
+    async def request_photo(self, proactive: bool) -> bool:
+        """Ask the app for a clear photo. A check on its own asks only once until a photo comes;
+        an answer to the student asks every time. True when the tutor should say it."""
+        if proactive and self.photo_requested:
+            return False
+        self.photo_requested = True
+        await self.send({"type": "photo_request", "reason": "unreadable_page", "text": ASK_PHOTO})
+        return True
 
     def on_frame(self, msg: dict) -> None:
         frame = decode_b64(msg.get("data"))
@@ -168,12 +221,16 @@ class LiveSession:
         A check made on its own tells the app only when it found something to say."""
         mode = TOOL_MODES.get(name, "hint")
         question = str(arguments.get("question") or self.transcript or "")
-        frame = self.frame
+        frame = self.page()
         kwargs = {"proactive": True} if proactive else {}
         if self.tools is not None:
             kwargs["tools"] = self.tools
         result = await asyncio.to_thread(live_turn, mode, frame, question,
                                          self.student_id, self.session_id, use_mocks, **kwargs)
+        if result.get("need_photo"):
+            self.pending = (name, dict(arguments or {}))
+            result["speak"] = await self.request_photo(proactive)
+            return result
         if not proactive or result.get("speak"):
             await self.send({"type": "detected", "tool": name, "detected": result["detected"],
                              "memory_updated": result["memory_updated"]})
@@ -206,6 +263,9 @@ class MockLive(LiveSession):
         kind = msg.get("type")
         if kind == "frame":
             self.on_frame(msg)
+        elif kind == "photo":
+            if await self.on_photo(msg):
+                await self._after_photo()
         elif kind == "audio":
             await self._on_audio(decode_b64(msg.get("data")))
         elif kind == "commit":
@@ -239,12 +299,23 @@ class MockLive(LiveSession):
 
     async def _maybe_speak_first(self) -> None:
         """Nobody has talked for QUIET_S: look at the page on its own, at most every 15 s."""
-        if not self.frame or self.quiet_s < self.QUIET_S:
+        if not self.page() or self.quiet_s < self.QUIET_S:
             return
         if self.since_proactive_s is not None and self.since_proactive_s < self.PROACTIVE_INTERVAL_S:
             return
         self.since_proactive_s = 0.0
         result = await self.run_tool("check_work", {}, use_mocks=True, proactive=True)
+        if result.get("speak"):
+            self.quiet_s = 0.0
+            await self.send({"type": "reply_text", "text": result["reply_text"]})
+            await self.send({"type": "reply_done"})
+
+    async def _after_photo(self) -> None:
+        """Answer the turn that waited for the photo, or check an unasked photo on its own."""
+        name, args = self.pending or ("check_work", {})
+        proactive = self.pending is None
+        self.pending = None
+        result = await self.run_tool(name, args, use_mocks=True, proactive=proactive)
         if result.get("speak"):
             self.quiet_s = 0.0
             await self.send({"type": "reply_text", "text": result["reply_text"]})
@@ -283,7 +354,8 @@ class RealtimeLive(LiveSession):
         self.frame_items = deque()  # ids of the frames still in the conversation, oldest first
         self.frame_count = 0
         self.speaking = False  # between speech_started and the end of the turn
-        self.clock = time.monotonic  # tests swap in a fake clock
+        self.photo_item = None  # the clear photo's item in the conversation
+        self.after_photo = False  # a photo came during an answer: follow it up once that's done
         self.responding = False  # from response.create until the answer is done
         self.last_activity = self.clock()  # when someone last stopped talking
         self.last_proactive_at = None
@@ -307,6 +379,15 @@ class RealtimeLive(LiveSession):
                 await self._send_frame(throttle=True)
             else:
                 self._maybe_speak_first()
+        elif kind == "photo":
+            if await self.on_photo(msg):
+                await self._add_photo()
+                if self.speaking:
+                    pass  # their turn ends soon and the answer will see the photo
+                elif self.responding:
+                    self.after_photo = True
+                else:
+                    await self._photo_follow_up()
         elif kind == "audio":
             pcm = decode_b64(msg.get("data"))
             if pcm:
@@ -350,6 +431,9 @@ class RealtimeLive(LiveSession):
                 self.responding = False
                 self.last_activity = self.clock()
                 await self.send({"type": "reply_done"})
+                if self.after_photo:
+                    self.after_photo = False
+                    await self._photo_follow_up()
         elif kind == "error":
             err = get("error")
             message = (err.get("message") if isinstance(err, dict) else getattr(err, "message", None)) or "error"
@@ -375,6 +459,26 @@ class RealtimeLive(LiveSession):
         while len(self.frame_items) > self.MAX_FRAMES:
             await self.conn.send({"type": "conversation.item.delete", "item_id": self.frame_items.popleft()})
 
+    async def _add_photo(self) -> None:
+        """Put the clear photo in the conversation at full detail, in place of the previous one."""
+        self.frame_count += 1
+        item_id = f"studylens_photo_{self.frame_count}"
+        url = "data:image/jpeg;base64," + base64.b64encode(self.photo).decode("ascii")
+        await self.conn.send({"type": "conversation.item.create", "item": {
+            "id": item_id, "type": "message", "role": "user",
+            "content": [{"type": "input_image", "image_url": url, "detail": "high"}]}})
+        if self.photo_item:
+            await self.conn.send({"type": "conversation.item.delete", "item_id": self.photo_item})
+        self.photo_item = item_id
+
+    async def _photo_follow_up(self) -> None:
+        """The photo is in: the tutor answers what was waiting for it, or checks it."""
+        note = PHOTO_NOTE if self.pending else PHOTO_UNASKED_NOTE
+        self.pending = None
+        await self.conn.send({"type": "conversation.item.create", "item": {
+            "type": "message", "role": "system", "content": [{"type": "input_text", "text": note}]}})
+        await self._respond()
+
     async def _respond(self) -> None:
         self.responding = True
         await self.conn.send({"type": "response.create"})
@@ -398,9 +502,12 @@ class RealtimeLive(LiveSession):
         result = await self.run_tool("check_work", {}, use_mocks=False, proactive=True)
         if not result.get("speak") or self.speaking or self.responding:
             return  # nothing new, or someone started talking meanwhile
-        await self._send_frame(throttle=False)  # so the tutor sees what it talks about
-        note = PROACTIVE_NOTE.format(error_type=result.get("error_type") or "unknown",
-                                     reply=result["reply_text"])
+        if result.get("need_photo"):
+            note = PHOTO_ASK_NOTE
+        else:
+            await self._send_frame(throttle=False)  # so the tutor sees what it talks about
+            note = PROACTIVE_NOTE.format(error_type=result.get("error_type") or "unknown",
+                                         reply=result["reply_text"])
         await self.conn.send({"type": "conversation.item.create", "item": {
             "type": "message", "role": "system", "content": [{"type": "input_text", "text": note}]}})
         await self._respond()
@@ -410,11 +517,17 @@ class RealtimeLive(LiveSession):
             args = json.loads(arguments or "{}")
         except json.JSONDecodeError:
             args = {}
-        result = await self.run_tool(name or "", args if isinstance(args, dict) else {}, use_mocks=False)
+        if name == "ask_for_photo":  # the model can't read the frames itself
+            self.pending = (name, {})
+            await self.request_photo(proactive=False)
+            result = {"reply_text": ASK_PHOTO, "detected": {"concept": None, "mistake": None, "step": None},
+                      "memory_updated": False, "need_photo": True}
+        else:
+            result = await self.run_tool(name or "", args if isinstance(args, dict) else {}, use_mocks=False)
         # Only what the model needs to speak: never an expected answer (live_turn never returns one).
         output = {"reply_text": result["reply_text"], "detected": result["detected"],
                   "memory_updated": result["memory_updated"]}
-        for key in ("error_type", "hints_given", "give_solution"):  # for the error grid and the 3 hints
+        for key in ("error_type", "hints_given", "give_solution", "need_photo"):  # for the error grid and the 3 hints
             if key in result:
                 output[key] = result[key]
         await self.conn.send({"type": "conversation.item.create", "item": {
