@@ -183,7 +183,7 @@ function onMessage(msg) {
   switch (msg.type) {
     case "ready":
       mocks = msg.mocks;
-      status(mocks ? "En direct · mode démo (sans clé)" : "En direct · tuteur OpenAI Realtime");
+      status(mocks ? "En direct · mode démo" : "En direct · tuteur OpenAI Realtime");
       log(mocks ? "Mode démo : le scénario de l'équation, lu par la voix du navigateur." : "Mode réel : la voix vient du tuteur.");
       break;
     case "speech_started": stopTutor(); status("Tu parles…"); break;
@@ -197,7 +197,7 @@ function onMessage(msg) {
     }
     case "audio": playPcm(msg.data); break;
     case "reply_text": log("Tuteur : " + msg.text, "tutor"); if (mocks) say(msg.text); break;
-    case "reply_done": status(mocks ? "En direct · mode démo (sans clé)" : "En direct"); break;
+    case "reply_done": status(mocks ? "En direct · mode démo" : "En direct"); break;
     case "photo_request":
       $("photo").classList.add("ask");
       log("Le tuteur ne lit pas bien la feuille : envoie une photo nette.", "warn");
