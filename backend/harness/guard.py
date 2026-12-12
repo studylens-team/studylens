@@ -11,6 +11,11 @@ from backend.harness.wording import t
 # A derivative written out with a right-hand side: f'(x) = ..., y' = ..., dy/dx = ...
 _DERIVATIVE_RESULT = re.compile(r"\b(?:[a-z]'\s*\(\s*x\s*\)|y'|dy\s*/\s*dx)\s*=\s*[^=?]{3,}", re.I)
 _GIVEAWAY = re.compile(r"\b(the (final |correct )?answer is|the result is|it equals|so you get)\b", re.I)
+# The same giveaways in French (hints are in French by default since #43/#44), and a statement that
+# ends on a solved value ("Donc x = -2."). Questions are left alone: "Qu'est-ce qu'on obtient ?" teaches.
+_GIVEAWAY_FR = re.compile(r"\b(la (bonne |)r[ée]ponse (finale |)(est|c'est)|le r[ée]sultat (final |)est|"
+                          r"[çc]a (fait|donne) *[-−+]? *\d|on (obtient|trouve)|il faut trouver x =)", re.I)
+_SOLVED = re.compile(r"\b[a-z]\s*=\s*[-−+]?\s*\d+(?:[.,/]\d+)?\s*$", re.I)
 # Generic rule statements in u and v are teaching, not the answer.
 _RULE = re.compile(r"\(\s*uv\s*\)'\s*=\s*u'\s*v\s*\+\s*u\s*v'", re.I)
 
@@ -26,7 +31,15 @@ def leaks_answer(text: str, expected_answer: str = None) -> bool:
         if len(_plain(rhs)) >= 3 and _plain(rhs) in _plain(text):
             return True
     text = _RULE.sub("", text or "")
-    return bool(_DERIVATIVE_RESULT.search(text) or _GIVEAWAY.search(text))
+    if _DERIVATIVE_RESULT.search(text) or _GIVEAWAY.search(text):
+        return True
+    for sentence in re.split(r"(?<=[.!?\n])\s+", text):
+        sentence = sentence.strip()
+        if not sentence or sentence.endswith("?"):
+            continue
+        if _GIVEAWAY_FR.search(sentence) or _SOLVED.search(sentence.rstrip(".! ")):
+            return True
+    return False
 
 
 def safe_hint(detected: dict) -> str:
