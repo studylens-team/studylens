@@ -1,12 +1,12 @@
 // StudyLens dashboard: shows a student's weak spots from GET /student/{id}/memory.
-// Open index.html?api=http://LAPTOP_IP:8000&student=demo
+// Open index.html?api=http://LAPTOP_IP:8000&student=s1
 // Without ?api, or if the backend can't be reached, it shows sample-memory.json.
 (function () {
   "use strict";
 
   var params = new URLSearchParams(location.search);
   var api = (params.get("api") || "").replace(/\/+$/, "");
-  var student = params.get("student") || "demo";
+  var student = params.get("student") || "s1";
   var REFRESH_MS = 5000;
 
   function el(tag, cls, text) {
