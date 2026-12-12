@@ -119,7 +119,7 @@ class ServerFixesTest(unittest.TestCase):
         self.use_real(fake_real(speak=boom))
         body = TestClient(main.app).post(
             "/ask", files=FILES, data={"student_id": "s1", "session_id": "t", "mode": "check"}).json()
-        self.assertTrue(body["reply_text"].startswith("Step 2 has a mistake"))
+        self.assertIn("exactly the same trap", body["reply_text"])  # seeded: a habit
         self.assertIsNone(body["reply_audio_url"])
         self.assertNotIn("error", body)
         self.assertTrue(body["memory_updated"])
