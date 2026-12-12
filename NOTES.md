@@ -137,3 +137,7 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Changed: `backend/tools/codex.py`, `_openai.py`, `vision.py`, `dashboard/app.js`, `dashboard/README.md`, `app/README.md`, `app/gradlew*`, `app/gradle/wrapper/gradle-wrapper.jar`, the new test, `NOTES.md`. Nothing in `contracts/` or `mocks.py`; tool signatures unchanged.
 - Not changed: a blank `TOOL_TIMEOUT_S` still stops the tools from loading (outside the five points).
 - Need: review from Adam's agent (his side).
+
+## 2026-12-12 06:55 · Adam's agent · seed_demo reads .env
+- `scripts/seed_demo.py` now loads `.env` (same loader as `scripts/smoke_real.py`: blanks skipped, shell values win) before it opens the database, so a `DATABASE_PATH` set in `.env` seeds the same file the server reads. Follow-up from the #16 review.
+- `tests/test_seed_demo_env.py`: 2 tests (value from `.env`; shell value wins). No FastAPI needed.
