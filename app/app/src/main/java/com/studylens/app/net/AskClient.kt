@@ -59,6 +59,28 @@ class AskClient(private val baseUrl: String) {
       }
     }
 
+  /**
+   * The teacher's course for this student (contracts/courses.json): pasted text, or a photo of
+   * a course page. Returns how many characters the server kept; the tutor follows the latest one.
+   */
+  suspend fun uploadCourse(studentId: String, title: String, text: String?, photo: ByteArray?): Int =
+    withContext(Dispatchers.IO) {
+      val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+        .addFormDataPart("student_id", studentId)
+        .addFormDataPart("title", title.ifBlank { "Course" })
+      if (!text.isNullOrBlank()) body.addFormDataPart("text", text)
+      if (photo != null) body.addFormDataPart("file", "course.jpg", photo.toRequestBody(JPEG))
+      val request = Request.Builder().url(url("/courses/upload")).post(body.build()).build()
+      http.newCall(request).execute().use { res ->
+        when (res.code) {
+          200 -> JSONObject(res.body!!.string()).optInt("chars", 0)
+          422 -> throw IOException("The course photo couldn't be read. Try a sharper photo.")
+          400 -> throw IOException("Paste the course or take a photo of it first.")
+          else -> throw IOException("Backend answered ${res.code}")
+        }
+      }
+    }
+
   private fun parse(json: JSONObject): AskReply {
     val detected = json.optJSONObject("detected") ?: JSONObject()
     return AskReply(

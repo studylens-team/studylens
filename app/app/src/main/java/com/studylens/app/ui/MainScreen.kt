@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -53,6 +54,7 @@ import com.studylens.app.source.SourceKind
 fun MainScreen(vm: MainViewModel) {
   val state by vm.state.collectAsState()
   var showSettings by remember { mutableStateOf(false) }
+  var showCourse by remember { mutableStateOf(false) }
 
   MaterialTheme(colorScheme = darkColorScheme()) {
     Surface(Modifier.fillMaxSize(), color = Color(0xFF101418)) {
@@ -67,20 +69,44 @@ fun MainScreen(vm: MainViewModel) {
               modifier = Modifier.padding(start = 6.dp),
             )
           }
+          TextButton(onClick = { showCourse = true }) { Text("Course") }
           TextButton(onClick = { showSettings = true }) { Text("Settings") }
         }
 
         CameraPreview(vm, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp)))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Mode.entries.forEach { mode ->
-            FilterChip(selected = state.mode == mode, onClick = { vm.selectMode(mode) }, label = { Text(mode.label) })
+        if (!state.live) {  // in live mode the tutor picks check, hint or exercise from what the student says
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Mode.entries.forEach { mode ->
+              FilterChip(selected = state.mode == mode, onClick = { vm.selectMode(mode) }, label = { Text(mode.label) })
+            }
           }
         }
 
         ReplyCard(state)
 
-        HoldToTalk(state, vm::onPressStart, vm::onPressEnd)
+        // DRAFT: live mode toggle. Push-to-talk stays as the fallback when live is off.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+          FilterChip(selected = state.live, onClick = vm::toggleLive, label = { Text(if (state.live) "Live on" else "Live") })
+          if (state.live) {
+            // The live camera is often too blurry to read; a sharp photo always works (contracts/live.json `photo`).
+            Button(
+              onClick = vm::sendSharpPhoto,
+              colors = if (state.photoRequested) ButtonDefaults.buttonColors(containerColor = Color(0xFFD97706))
+              else ButtonDefaults.buttonColors(),
+            ) { Text(if (state.photoRequested) "Sharp photo needed" else "Sharp photo") }
+          }
+        }
+        if (state.live) Text("Mic open. Talk any time, the tutor answers when you stop.", fontSize = 13.sp, color = Color(0xFF9FB3C8))
+
+        if (!state.live) HoldToTalk(state, vm::onPressStart, vm::onPressEnd)
+      }
+    }
+
+    if (showCourse) {
+      CourseDialog(state, onDismiss = { showCourse = false }) { title, text, withPhoto ->
+        vm.sendCourse(title, text, withPhoto)
+        showCourse = false
       }
     }
 
@@ -184,6 +210,33 @@ private fun SettingsDialog(state: UiState, onDismiss: () -> Unit, onSave: (Strin
     },
     confirmButton = { Button(onClick = { onSave(url, student) }) { Text("Save") } },
     dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+  )
+}
+
+/** The teacher's course (contracts/courses.json): paste it, or point the camera at the page. */
+@Composable
+private fun CourseDialog(state: UiState, onDismiss: () -> Unit, onSend: (String, String, Boolean) -> Unit) {
+  var title by remember { mutableStateOf("") }
+  var text by remember { mutableStateOf("") }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Teacher's course") },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("The tutor follows your teacher's method. Paste the course, or point the camera at the course page and take a photo.", fontSize = 13.sp)
+        OutlinedTextField(title, { title = it }, label = { Text("Title, e.g. Equations") }, singleLine = true)
+        OutlinedTextField(text, { text = it }, label = { Text("Course text (optional)") }, minLines = 3, maxLines = 6)
+      }
+    },
+    confirmButton = {
+      Button(onClick = { onSend(title, text, false) }, enabled = text.isNotBlank() && !state.sendingCourse) { Text("Send text") }
+    },
+    dismissButton = {
+      Row {
+        TextButton(onClick = { onSend(title, text, true) }, enabled = !state.sendingCourse) { Text("Photo of the course") }
+        TextButton(onClick = onDismiss) { Text("Cancel") }
+      }
+    },
   )
 }
 

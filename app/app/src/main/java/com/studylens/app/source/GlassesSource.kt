@@ -16,5 +16,5 @@ class GlassesSource : FrameSource {
 
   override fun start(owner: LifecycleOwner, preview: PreviewView) = Unit
   override fun stop() = Unit
-  override suspend fun grabJpeg(): ByteArray = error("Glasses aren't connected in this build")
+  override suspend fun grabJpeg(maxSide: Int, quality: Int): ByteArray = error("Glasses aren't connected in this build")
 }

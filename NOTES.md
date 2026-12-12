@@ -194,3 +194,12 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Adam built `app/` in Android Studio and ran it on his phone (Infinix X6817, Android 12) against the laptop backend in demo mode at 07:45: it works. First real build, no code fixes needed.
 - The app now shows "Answered in X s" under each reply (button release to reply), so we can measure latency for the 9:00 target, on the phone now and on the glasses later.
 - `app/README.md`: "Not done yet" becomes "Status" with the run above.
+
+## 2026-12-12 10:40 · Mouad's Claude (for Adam's side) · app: live screen DRAFT (branch `app-live-draft`)
+- Did: a draft Live mode in the Android app against `contracts/live.json` (PR #24): a Live chip, open mic (PCM 24 kHz, voice-call source for echo cancellation), a frame about once a second, streamed tutor voice that stops on `speech_started`, phone voice in demo mode. Push-to-talk unchanged and back when live is off.
+- Changed: `live/LiveClient.kt`, `audio/PcmMic.kt`, `audio/PcmPlayer.kt` (new), `MainViewModel.kt`, `ui/MainScreen.kt`, `ReplyPlayer.say()`, `app/README.md`. No new dependency.
+- Not built or run (no Android SDK here). Draft for Adam's side to build, fix and own.
+
+## 2026-12-12 13:30 · Mouad's Claude (taking the app side for now, Mouad 13:09) · app: sharp photo + course upload (branch `app-live-draft`, PR #25)
+- Did: on the Live screen draft, a **Sharp photo** button next to the Live chip (orange after `photo_request`, sends a 3000 px `photo`, merged server side in #29); live frames now go at 960 px. A **Course** button opens a dialog to paste the teacher's course or photograph the course page, posted to `POST /courses/upload` (#28). `FrameSource.grabJpeg` takes a size and quality.
+- Not built: no Android SDK here. Checked only that the Kotlin parses (kotlinc without Android libraries shows no syntax error). Adam's side must build it in Android Studio before merging; main stays buildable until then.
