@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS concepts (
     PRIMARY KEY (student_id, concept));
 CREATE TABLE IF NOT EXISTS sessions (
     session_id TEXT PRIMARY KEY, checks INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS exercises (
+    student_id TEXT PRIMARY KEY, expected_answer TEXT);
 """
 
 
@@ -122,3 +124,19 @@ def seed(data: dict) -> int:
                    ON CONFLICT(student_id, concept) DO UPDATE SET mastered = excluded.mastered""",
                 (student_id, r["concept"], int(bool(r.get("mastered")))))
     return len(data["records"])
+
+
+def save_expected_answer(student_id: str, expected_answer) -> None:
+    """Keep the answer of the student's latest exercise on the server, for the hint check."""
+    with _db() as con:
+        con.execute(
+            """INSERT INTO exercises VALUES (?, ?)
+               ON CONFLICT(student_id) DO UPDATE SET expected_answer = excluded.expected_answer""",
+            (student_id, expected_answer or None))
+
+
+def last_expected_answer(student_id: str):
+    with _db() as con:
+        row = con.execute("SELECT expected_answer FROM exercises WHERE student_id = ?",
+                          (student_id,)).fetchone()
+    return row["expected_answer"] if row else None
