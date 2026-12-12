@@ -47,9 +47,11 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
                 reply = guarded_hint(tools.write_hint, page, transcript, detected,
                                      expected_answer=memory.last_expected_answer(student_id))
                 updated = False
-        audio_url = tools.speak(reply, session_id)
     except Exception:  # keep the app talking even if a tool breaks
         return _fallback("tool_error")
+    # The reply is ready: if only text-to-speech fails, keep it with no audio URL
+    # (the contract allows null, and the app then reads reply_text aloud itself).
+    audio_url = _speak_or_none(tools, reply, session_id)
 
     return {
         "transcript": transcript,
@@ -123,8 +125,11 @@ def new_exercise(student_id: str, use_mocks: bool = True) -> dict:
                 "exercise": None, "hint": None,
                 "reply_text": "No weak spots yet. Ask me to check your work first.",
                 "reply_audio_url": None}
-    tools = _tools(use_mocks)
-    ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+    try:
+        tools = _tools(use_mocks)
+        ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
+    except Exception:  # a failing tool gets the same fallback as an empty exercise, never a 500
+        ex = None
     if not _has_exercise(ex):
         # Same fallback text as /ask on a tool error; null exercise fields as in the contract.
         return {"student_id": student_id, "concept": None, "target_mistake": None,
@@ -135,7 +140,14 @@ def new_exercise(student_id: str, use_mocks: bool = True) -> dict:
     return {"student_id": student_id, "concept": ex["concept"],
             "target_mistake": ex["target_mistake"], "exercise": ex["exercise"],
             "hint": ex.get("hint"), "reply_text": reply,
-            "reply_audio_url": tools.speak(reply, student_id)}
+            "reply_audio_url": _speak_or_none(tools, reply, student_id)}
+
+
+def _speak_or_none(tools, text: str, session_id: str):
+    try:
+        return tools.speak(text, session_id)
+    except Exception:
+        return None
 
 
 def _has_exercise(ex) -> bool:
