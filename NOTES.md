@@ -142,6 +142,22 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - `scripts/seed_demo.py` now loads `.env` (same loader as `scripts/smoke_real.py`: blanks skipped, shell values win) before it opens the database, so a `DATABASE_PATH` set in `.env` seeds the same file the server reads. Follow-up from the #16 review.
 - `tests/test_seed_demo_env.py`: 2 tests (value from `.env`; shell value wins). No FastAPI needed.
 
+## 2026-12-12 07:05 · Adam's agent · plan: the glasses version stays in scope
+Adam, at 07:00: work on the Android version, but the Meta glasses version has to exist too. So the order is the phone demo first, then the glasses. Adam wants the glasses version built too; the 13:00 Plan A/B call still decides which one is the live demo.
+
+**What stays the same on the glasses path:** the backend, `contracts/ask.json` and the six tool signatures. The app still sends one photo and one voice clip to `POST /ask` and plays the reply. Only the source of the photo and the audio changes, behind `source/FrameSource.kt`.
+
+**What our side (Tools + Codex, app) needs for the glasses:**
+1. **Unblock the toolkit (Adam or Mouad):** accept the Meta Wearables Developer Terms and add the GitHub token for `mwdat` to `app/local.properties`, which is never committed. Nothing below can be tried before that, or without a pair of glasses on hand.
+2. **`GlassesSource`:** fill in `start`, `stop` and `grabJpeg` with the toolkit's photo capture, and keep `MAX_SIDE` and the JPEG quality the same as the phone. Written for StudyLens; no Meta sample code copied.
+3. **Audio:** record the question from the glasses' microphone (Bluetooth) and play the reply through the glasses' speakers. Check that `audio/m4a` from that route still transcribes. If it doesn't, convert it on the phone; the contract stays the same.
+4. **Vision:** test `read_photo` on real glasses photos of a page (seen from the head, at an angle, lower light). If text comes back weak, tune the prompt in `backend/tools/vision.py`, and say "UNREADABLE" sooner rather than guess.
+5. **Speech:** keep spoken replies short, since they play in the student's ear. Check `speak` and the reply length with the team at 9:00.
+6. **Latency:** time one full glasses request, from the button to the spoken reply, and compare it with the phone.
+7. **Demo fallback:** if the glasses don't connect on the day, the same app runs in phone mode with no code change.
+
+Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
+
 ## 2026-12-12 07:20 · Mouad's Claude (Harness) · setup: README after #16 (branch `setup/readme-env`)
 - Did: removed the "load `.env` into the shell" step from the root README, since #16 made the server read `.env` itself; noted that `seed_demo.py` reads `DATABASE_PATH` from `.env` too (tools-seed-env).
 - Changed: `README.md`, `NOTES.md`. Docs only.
