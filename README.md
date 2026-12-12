@@ -1,11 +1,32 @@
 # StudyLens
 
-StudyLens is a learning assistant for students, built for the Codex Hackathon in Berkane (Dec 12-13, 2026).
-The student points the phone camera (or, later, Ray-Ban Meta glasses) at their work and asks a question by voice.
-The backend reads the photo and the question, gives a hint without the answer, checks the work, finds the mistake,
-remembers it per student, and writes a targeted exercise with the OpenAI Codex model. A dashboard shows each student's weak spots.
+StudyLens is a live tutor for students, built for the Codex Hackathon in Berkane (Dec 12-13, 2026).
+The student wears Ray-Ban Meta glasses (or uses the phone camera), works on paper and talks. The tutor sees the
+sheet, hears the student and answers out loud: hints, never the answer, and the full solution only after the hints
+(3 by default). It steps in on its own after a silence, names the kind of mistake (inattention, method, habit),
+remembers it from one session to the next and follows the teacher's course. Parents and teachers set the rules on
+`/settings` and follow the student on the dashboard. When the camera is too blurry, the tutor asks for one sharp photo.
 
-Demo subject: derivatives (high school / first-year level).
+Demo: the equation 3(x - 4) + 2 = 5x - 6 (maths, any level).
+
+## Day of the demo: what's left by hand
+
+Everything else is coded. These steps need a person, a key or the hardware:
+
+1. **Key:** copy `.env.example` to `.env`, put the organisers' OpenAI key in `OPENAI_API_KEY`, set `USE_MOCKS=0`.
+   Model names only if the organisers give others than the defaults.
+2. **Start:** `python scripts/start_demo.py` (add `--seed` for "yesterday's" mistake, the habit part).
+   It checks `.env`, tests every real tool once, starts the server, prints the address for the app and opens
+   `/live/test`, `/settings` and `/dashboard/`. If the key fails: `python scripts/start_demo.py --demo`.
+3. **Parents' rules:** on `/settings`, set the rules to show in the video (3 hints, solution on, maths).
+4. **Glasses (Adam):** accept the Meta developer terms, turn on Developer Mode in the Meta AI app (or put the
+   app id and client token in `app/local.properties`, never in git), pair the glasses with the phone.
+5. **App:** in `app/local.properties`, `studylens.server_url=` the address the script printed (it can also be
+   typed in the app). Open `app/` in Android Studio on branch `app-glasses-live`, Build, Run on the phone,
+   tap Glasses, approve in Meta AI, then Live. Details: `docs/GLASSES.md`.
+6. **Film:** the 2-minute video from the script in `PITCH.md` (shared files), with the captions on screen
+   ("Hint 1 of 3", the error type, "Steps in after a silence", the sharp photo). Then a 1-minute backup cut.
+7. **Before going on stage:** video tested on the projected computer with sound, pitch timed at 5 minutes.
 
 ## Repo layout
 

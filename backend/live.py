@@ -84,6 +84,7 @@ PHOTO_NOTE = ("The student sent the clear photo of their page you asked for (the
               "on from where you were: answer their last question from this photo, calling a tool as usual.")
 PHOTO_UNASKED_NOTE = ("The student sent a clear photo of their page (the latest image). Check it with "
                       "check_work and tell them briefly what you see.")
+PHOTO_CAPTION = "Camera too blurry: the tutor asks for one sharp photo"
 PHOTO_KEEP_S = 45.0  # how long the tools read the photo instead of the live frames
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
 PROACTIVE_NOTE = ("You noticed this on the student's page yourself (error_type: {error_type}). "
@@ -111,6 +112,57 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {}}},
 ]
 TOOL_MODES = {"check_work": "check", "give_hint": "hint", "new_exercise": "exercise"}
+
+
+ERROR_LABELS = {"inattention": "Inattention slip", "method": "Method error",
+                "habit": "Same trap as before (habit)"}
+
+
+def caption(tool: str, result: dict, proactive: bool = False, settings: dict = None) -> str:
+    """One short English line that shows the tutor's rules on screen (contracts/live_captions.json),
+    for the demo video: "Hint 1 of 3, no answer given", "Method error: distributing", "Steps in
+    after a silence: ...". "" when there is nothing to show."""
+    settings = settings or memory.DEFAULT_SETTINGS
+    limit = settings.get("max_hints", memory.MAX_HINTS)
+    detected = result.get("detected") or {}
+    concept = (detected.get("concept") or "").strip()
+    if tool == "new_exercise":
+        text = "New exercise on the weakest topic"
+    elif result.get("give_solution"):
+        text = f"Solution after {limit} hints"
+    elif "hints_given" in result:
+        n = result["hints_given"]
+        if settings.get("allow_solution", True):
+            text = f"Hint {n} of {limit}, no answer given"
+        else:
+            text = f"Hint {n}, no answer given (solution off by parent setting)"
+    elif result.get("error_type") in ERROR_LABELS:
+        text = ERROR_LABELS[result["error_type"]] + (f": {concept}" if concept else "")
+        if result.get("memory_updated"):
+            text += ", remembered for next time"
+    elif detected.get("mistake"):
+        text = "Mistake found" + (f": {concept}" if concept else "")
+    elif tool == "check_work":
+        text = "No mistake on this step"
+    else:
+        text = ""
+    if proactive and text:
+        text = "Steps in after a silence. " + text
+    return text
+
+
+def detected_message(tool: str, result: dict, proactive: bool = False, settings: dict = None) -> dict:
+    """The `detected` message for the app, with the extra fields of contracts/live_captions.json
+    (all optional, so an app that ignores them still works)."""
+    settings = settings or memory.DEFAULT_SETTINGS
+    msg = {"type": "detected", "tool": tool, "detected": result["detected"],
+           "memory_updated": result["memory_updated"], "proactive": bool(proactive),
+           "max_hints": settings.get("max_hints", memory.MAX_HINTS),
+           "caption": caption(tool, result, proactive, settings)}
+    for key in ("error_type", "hints_given", "give_solution"):
+        if key in result:
+            msg[key] = result[key]
+    return msg
 
 
 def realtime_settings() -> dict:
@@ -243,7 +295,8 @@ class LiveSession:
         if proactive and self.photo_requested:
             return False
         self.photo_requested = True
-        await self.send({"type": "photo_request", "reason": "unreadable_page", "text": ASK_PHOTO})
+        await self.send({"type": "photo_request", "reason": "unreadable_page", "text": ASK_PHOTO,
+                         "caption": PHOTO_CAPTION})
         return True
 
     def on_frame(self, msg: dict) -> None:
@@ -269,8 +322,8 @@ class LiveSession:
             result["speak"] = await self.request_photo(proactive)
             return result
         if not proactive or result.get("speak"):
-            await self.send({"type": "detected", "tool": name, "detected": result["detected"],
-                             "memory_updated": result["memory_updated"]})
+            await self.send(detected_message(name, result, proactive,
+                                             memory.get_settings(self.student_id)))
         return result
 
 
