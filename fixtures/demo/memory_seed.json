@@ -6,6 +6,15 @@
       "mistake_type": "product rule forgotten",
       "count": 1,
       "last_seen": "2026-12-11T17:30:00Z",
+      "mastered": false,
+      "days_ago": 1
+    },
+    {
+      "concept": "linear equations",
+      "mistake_type": "sign not changed when moving a term to the other side",
+      "count": 1,
+      "last_seen": "2026-12-11T16:00:00Z",
+      "days_ago": 1.05,
       "mastered": false
     }
   ]

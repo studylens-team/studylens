@@ -1,0 +1,38 @@
+{
+  "$comment": "Live demo scenario (demo mode, no key): solve 3(x - 4) + 2 = 5x - 6, answer x = -2. Checks happen in this order within a session: an inattention slip, yesterday's habit (seeded in memory_seed.json), a method mistake, then correct work. Read by backend/tools/mocks_scenario.py.",
+  "page": "Exercise: solve 3(x - 4) + 2 = 5x - 6\nStep 1: 3x - 12 + 2 = 5x - 6\nStep 2: 3x - 14 = 5x - 6",
+  "transcript": "Is this right so far?",
+  "hint": "Look at the line where terms cross the equals sign. What happens to a term's sign when it moves to the other side?",
+  "checks": [
+    {
+      "concept": "linear equations",
+      "mistake": "calculation slip: -12 + 2 is not -14",
+      "step": "2",
+      "correct": false,
+      "error_type": "inattention",
+      "explanation": "-12 + 2 = -10, so the line is 3x - 10 = 5x - 6."
+    },
+    {
+      "concept": "linear equations",
+      "mistake": "sign not changed when moving a term to the other side",
+      "step": "3",
+      "correct": false,
+      "explanation": "Moving -10 to the right gives +10: 3x - 5x = -6 + 10, so -2x = 4."
+    },
+    {
+      "concept": "linear equations",
+      "mistake": "subtracted the coefficient of x instead of dividing by it",
+      "step": "5",
+      "correct": false,
+      "error_type": "method",
+      "explanation": "To isolate x in -2x = 4, divide both sides by -2: x = -2."
+    },
+    {
+      "concept": "linear equations",
+      "mistake": null,
+      "step": null,
+      "correct": true,
+      "explanation": "x = -2 is correct: 3(-2 - 4) + 2 = -16 and 5(-2) - 6 = -16."
+    }
+  ]
+}

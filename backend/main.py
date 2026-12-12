@@ -38,12 +38,13 @@ import uuid  # noqa: E402
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect  # noqa: E402
 from fastapi.concurrency import run_in_threadpool  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import HTMLResponse  # noqa: E402
 from fastapi.responses import FileResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 from backend.harness import memory  # noqa: E402
 from backend import live  # noqa: E402
-from backend.harness.flow import handle_ask, new_exercise  # noqa: E402
+from backend.harness.flow import _tools, handle_ask, new_exercise  # noqa: E402
 
 MOCK_AUDIO = ROOT / "fixtures" / "demo" / "tts.mp3"
 
@@ -121,6 +122,62 @@ class ExerciseRequest(BaseModel):
 def exercises(req: ExerciseRequest) -> dict:
     """A new exercise on the student's weakest concept."""
     return new_exercise(req.student_id, use_mocks())
+
+
+COURSE_MAX_CHARS = 20000
+
+
+@app.post("/courses/upload")
+async def courses_upload(
+    student_id: str = Form(...),
+    title: str = Form("Course"),
+    text: str = Form(""),
+    file: UploadFile = File(None),
+) -> dict:
+    """The teacher's course, sent by the student (contracts/courses.json, a proposal): pasted
+    text, a .txt/.md file, or a photo of a page (read with read_photo). The tutor follows the
+    latest one in live mode."""
+    parts = [text.strip()] if text and text.strip() else []
+    if file is not None:
+        data = await file.read()
+        kind = (file.content_type or "").lower()
+        name = (file.filename or "").lower()
+        if kind.startswith("image/"):
+            try:
+                page = await run_in_threadpool(_tools(use_mocks()).read_photo, data)
+            except Exception:
+                raise HTTPException(status_code=422, detail="Couldn't read that photo. Try a clearer one, or paste the text.")
+            parts.append(page.strip())
+        elif kind.startswith("text/") or name.endswith((".txt", ".md")):
+            parts.append(data.decode("utf-8", errors="replace").strip())
+        else:
+            raise HTTPException(status_code=415, detail="Send the course as text, a .txt or .md file, or a photo of a page.")
+    course = "\n\n".join(p for p in parts if p)
+    if not course:
+        raise HTTPException(status_code=400, detail="The course is empty: send text, a text file or a photo.")
+    return memory.save_course(student_id, (title or "Course").strip()[:120] or "Course", course[:COURSE_MAX_CHARS])
+
+
+@app.get("/courses/{student_id}")
+def courses_latest(student_id: str) -> dict:
+    """The course the tutor follows for this student, or null."""
+    course = memory.latest_course(student_id)
+    if course is None:
+        return {"student_id": student_id, "course": None}
+    return {"student_id": student_id, "course": {
+        "title": course["title"], "uploaded_at": course["uploaded_at"], "chars": len(course["text"]),
+        "preview": course["text"][:300]}}
+
+
+LIVE_TEST_PAGE = ROOT / "backend" / "static" / "live_test.html"
+
+
+@app.get("/live/test", response_class=HTMLResponse)
+def live_test_page() -> HTMLResponse:
+    """A browser page to rehearse live mode without the app: webcam + mic stream to /live, the
+    tutor's answer is played, and a button sends a sharp photo. Open it on the laptop at
+    http://localhost:8000/live/test (browsers allow the camera only on localhost or https)."""
+    return HTMLResponse(LIVE_TEST_PAGE.read_text(encoding="utf-8"))
 
 
 @app.websocket("/live")

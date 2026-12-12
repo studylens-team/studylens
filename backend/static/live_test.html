@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyLens · test du mode live</title>
+<style>
+  :root { color-scheme: light dark; --accent: #2f6fde; --warn: #d97706; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 980px; margin-inline: auto; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 16px; opacity: .75; font-size: .9rem; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  video { width: 100%; background: #111; border-radius: 10px; aspect-ratio: 4 / 3; object-fit: cover; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; align-items: center; }
+  button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #8884; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.ask { background: var(--warn); color: #fff; border-color: var(--warn); animation: pulse 1s infinite alternate; }
+  @keyframes pulse { to { filter: brightness(1.25); } }
+  label { font-size: .85rem; display: flex; gap: 6px; align-items: center; }
+  input, select { font: inherit; padding: 6px; border-radius: 6px; border: 1px solid #8886; }
+  #status { font-weight: 600; }
+  #meter { width: 120px; height: 8px; background: #8883; border-radius: 4px; overflow: hidden; }
+  #meter > div { height: 100%; width: 0; background: #22a35a; }
+  #log { height: 420px; overflow-y: auto; border: 1px solid #8884; border-radius: 10px; padding: 10px; font-size: .92rem; }
+  .msg { margin: 0 0 8px; }
+  .student { color: #2f6fde; }
+  .tutor { font-weight: 600; }
+  .info { opacity: .65; font-size: .85rem; }
+  .warn { color: var(--warn); font-weight: 600; }
+  .err { color: #c0392b; }
+</style>
+</head>
+<body>
+<h1>StudyLens · test du mode live</h1>
+<p class="sub">Filme ta feuille et parle : le tuteur répond à voix haute. Si la caméra ne lit pas bien la feuille, envoie une photo nette.
+Sur l'ordinateur, ouvre cette page en <code>http://localhost:8000/live/test</code> (le navigateur n'autorise la caméra et le micro qu'en localhost ou en https).</p>
+
+<div class="grid">
+  <div>
+    <video id="video" autoplay playsinline muted></video>
+    <div class="row">
+      <button id="start" class="primary">Démarrer</button>
+      <button id="stop" disabled>Arrêter</button>
+      <button id="photo" disabled>Envoyer une photo nette</button>
+      <button id="commit" disabled title="Termine la question tout de suite au lieu d'attendre le silence">J'ai fini ma question</button>
+    </div>
+    <div class="row">
+      <label>Élève <input id="student" value="s1" size="6"></label>
+      <label>Voix du téléphone (mode démo)
+        <select id="lang">
+          <option value="en-US">English</option>
+          <option value="fr-FR">Français</option>
+          <option value="ar-MA">العربية</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="mute"> Couper le son du tuteur</label>
+    </div>
+    <div class="row"><span id="status">Prêt.</span><div id="meter"><div></div></div></div>
+  </div>
+  <div id="log" aria-live="polite"></div>
+</div>
+
+<canvas id="canvas" hidden></canvas>
+
+<script>
+"use strict";
+// Messages: contracts/live.json. Audio in and out is PCM 16-bit, mono, 24 kHz, base64.
+const RATE = 24000;
+const FRAME_EVERY_MS = 1000;   // about one camera frame per second
+const FRAME_WIDTH = 640;       // live frames stay small; the "photo" button sends full resolution
+const CHUNK_MS = 100;
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), canvas = $("canvas");
+let ws = null, stream = null, micCtx = null, micNode = null, micSource = null, frameTimer = null;
+let playCtx = null, playAt = 0, playing = [], mocks = false, pending = [];
+
+function log(text, cls = "info") {
+  const p = document.createElement("p");
+  p.className = "msg " + cls;
+  p.textContent = text;
+  $("log").appendChild(p);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+function status(text) { $("status").textContent = text; }
+function send(msg) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg)); }
+
+function bytesToB64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function b64ToBytes(b64) {
+  const s = atob(b64), out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+async function blobToB64(blob) { return bytesToB64(new Uint8Array(await blob.arrayBuffer())); }
+
+// ---- microphone: resample to 24 kHz, send 100 ms chunks
+function startMic() {
+  micCtx = new AudioContext();
+  micSource = micCtx.createMediaStreamSource(stream);
+  micNode = micCtx.createScriptProcessor(4096, 1, 1);
+  const ratio = micCtx.sampleRate / RATE, chunk = RATE * CHUNK_MS / 1000;
+  let pos = 0;
+  micNode.onaudioprocess = (e) => {
+    const input = e.inputBuffer.getChannelData(0);
+    let peak = 0;
+    for (; pos < input.length; pos += ratio) {
+      const v = Math.max(-1, Math.min(1, input[Math.floor(pos)]));
+      peak = Math.max(peak, Math.abs(v));
+      pending.push(v < 0 ? v * 0x8000 : v * 0x7fff);
+    }
+    pos -= input.length;
+    $("meter").firstElementChild.style.width = Math.min(100, peak * 140) + "%";
+    while (pending.length >= chunk) {
+      const pcm = Int16Array.from(pending.splice(0, chunk));
+      send({ type: "audio", data: bytesToB64(new Uint8Array(pcm.buffer)) });
+    }
+  };
+  micSource.connect(micNode);
+  micNode.connect(micCtx.destination);  // ScriptProcessor only runs when connected; it outputs silence
+}
+
+// ---- camera: small frames about once a second, a full-resolution photo on demand
+function sendFrame() {
+  if (!video.videoWidth) return;
+  const w = Math.min(FRAME_WIDTH, video.videoWidth), h = Math.round(video.videoHeight * w / video.videoWidth);
+  canvas.width = w; canvas.height = h;
+  canvas.getContext("2d").drawImage(video, 0, 0, w, h);
+  canvas.toBlob(async (blob) => { if (blob) send({ type: "frame", data: await blobToB64(blob) }); }, "image/jpeg", 0.6);
+}
+
+async function sharpPhoto() {
+  const track = stream && stream.getVideoTracks()[0];
+  let blob = null;
+  if (track && "ImageCapture" in window) {
+    try { blob = await new ImageCapture(track).takePhoto(); } catch (_) { blob = null; }
+  }
+  if (!blob || blob.type !== "image/jpeg") {  // fall back to the full video size
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    blob = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", 0.92));
+  }
+  if (!blob) return log("La photo n'a pas pu être prise.", "err");
+  send({ type: "photo", data: await blobToB64(blob) });
+  $("photo").classList.remove("ask");
+  log(`Photo nette envoyée (${Math.round(blob.size / 1024)} Ko).`);
+}
+
+// ---- the tutor's voice: PCM in real mode, the browser's voice in demo mode
+function stopTutor() {
+  playing.forEach((src) => { try { src.stop(); } catch (_) {} });
+  playing = [];
+  if (playCtx) playAt = playCtx.currentTime;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
+function playPcm(b64) {
+  if ($("mute").checked) return;
+  const bytes = b64ToBytes(b64), samples = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+  if (!samples.length) return;
+  playCtx = playCtx || new AudioContext();
+  const buf = playCtx.createBuffer(1, samples.length, RATE), ch = buf.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) ch[i] = samples[i] / 0x8000;
+  const src = playCtx.createBufferSource();
+  src.buffer = buf; src.connect(playCtx.destination);
+  playAt = Math.max(playAt, playCtx.currentTime);
+  src.start(playAt); playAt += buf.duration;
+  playing.push(src);
+  src.onended = () => { playing = playing.filter((s) => s !== src); };
+}
+function say(text) {
+  if ($("mute").checked || !text || !("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = $("lang").value;
+  speechSynthesis.speak(u);
+}
+
+function onMessage(msg) {
+  switch (msg.type) {
+    case "ready":
+      mocks = msg.mocks;
+      status(mocks ? "En direct · mode démo (sans clé)" : "En direct · tuteur OpenAI Realtime");
+      log(mocks ? "Mode démo : le scénario de l'équation, lu par la voix du navigateur." : "Mode réel : la voix vient du tuteur.");
+      break;
+    case "speech_started": stopTutor(); status("Tu parles…"); break;
+    case "speech_stopped": status("Le tuteur réfléchit…"); break;
+    case "transcript": log("Élève : " + msg.text, "student"); break;
+    case "detected": {
+      const d = msg.detected || {};
+      const parts = [msg.tool, d.concept, d.step && "étape " + d.step, d.mistake].filter(Boolean);
+      log("Détecté : " + parts.join(" · ") + (msg.memory_updated ? " (mémoire mise à jour)" : ""));
+      break;
+    }
+    case "audio": playPcm(msg.data); break;
+    case "reply_text": log("Tuteur : " + msg.text, "tutor"); if (mocks) say(msg.text); break;
+    case "reply_done": status(mocks ? "En direct · mode démo (sans clé)" : "En direct"); break;
+    case "photo_request":
+      $("photo").classList.add("ask");
+      log("Le tuteur ne lit pas bien la feuille : envoie une photo nette.", "warn");
+      break;
+    case "error": log("Erreur (" + msg.error + ") : " + (msg.message || ""), "err"); break;
+  }
+}
+
+async function start() {
+  $("start").disabled = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1440 } },
+      audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+    });
+  } catch (e) {
+    $("start").disabled = false;
+    return log("Caméra ou micro refusés : " + e.message + ". Ouvre la page en localhost ou en https.", "err");
+  }
+  video.srcObject = stream;
+  const scheme = location.protocol === "https:" ? "wss" : "ws";
+  const sid = "web-" + Math.random().toString(36).slice(2, 10);
+  ws = new WebSocket(`${scheme}://${location.host}/live?student_id=${encodeURIComponent($("student").value || "s1")}&session_id=${sid}`);
+  ws.onopen = () => {
+    startMic();
+    frameTimer = setInterval(sendFrame, FRAME_EVERY_MS);
+    ["stop", "photo", "commit"].forEach((id) => ($(id).disabled = false));
+    status("Connexion…");
+  };
+  ws.onmessage = (e) => { try { onMessage(JSON.parse(e.data)); } catch (_) {} };
+  ws.onclose = () => { log("Session terminée."); stop(); };
+}
+
+function stop() {
+  clearInterval(frameTimer); frameTimer = null;
+  if (micNode) { micNode.disconnect(); micNode.onaudioprocess = null; micNode = null; }
+  if (micSource) { micSource.disconnect(); micSource = null; }
+  if (micCtx) { micCtx.close(); micCtx = null; }
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  if (ws && ws.readyState <= WebSocket.OPEN) ws.close();
+  ws = null; pending = [];
+  stopTutor();
+  $("start").disabled = false;
+  ["stop", "photo", "commit"].forEach((id) => ($(id).disabled = true));
+  $("photo").classList.remove("ask");
+  status("Prêt.");
+}
+
+$("start").onclick = start;
+$("stop").onclick = stop;
+$("photo").onclick = sharpPhoto;
+$("commit").onclick = () => send({ type: "commit" });
+</script>
+</body>
+</html>
