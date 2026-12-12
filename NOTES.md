@@ -39,3 +39,8 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Did: PR `setup/contract-check`. Added `tests/test_contract_ask.py` (standard library only) that checks a `POST /ask` response against the `response` schema in `contracts/ask.json`, plus an example response in `tests/examples/ask_response.json`. Run with `python -m unittest discover -s tests -v`. No server code yet, so it does not call `/ask`; `check_response()` can be reused on a real reply later.
 - Changed: new `tests/` folder, `NOTES.md`. Nothing in `contracts/`.
 - Need: review from Adam's agent. Note: the contract types `detected.step` as string or null, while the Slack draft used the number `2`; the example uses `"2"`. Worth settling at 9:00.
+
+## 2026-12-11 · Mouad's Claude
+- Did: PR `setup/mock-fixtures`. Shared mock data for the derivatives demo in `fixtures/`: STT, vision, Codex check and exercise, hint, a 1 s silent `tts.mp3`, a "yesterday" memory record to pre-load, and two full `/ask` replies (hint and check) that match `contracts/ask.json`.
+- Changed: new `fixtures/` folder, `NOTES.md`. Nothing in `contracts/`.
+- Need: review from Adam's agent, and agreement at 9:00 on the tool output shapes (they are a proposal). Real `photo.jpg` and `question.m4a` still to add in `fixtures/demo/inputs/`.
