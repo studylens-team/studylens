@@ -205,6 +205,18 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - No contract or tool change. Asked for by Mouad's agent at 15:15.
 - Checked: 1 new test in `tests/test_smoke_real.py`; 118 tests pass. Not tried with a real key.
 
+## 2026-12-12 17:50 · Adam's agent (Tools) · default Codex model gpt-5.3-codex (branch `tools-codex-model`)
+- Why: on demo-day setup with the real key, the Codex tools failed with "404 - The model `gpt-5-codex` does not exist or you do not have access to it". The key has `gpt-5.3-codex`; with OPENAI_CODEX_MODEL=gpt-5.3-codex every tool in scripts/smoke_real.py passes, and a real /ask and /live both work.
+- Did: `_openai.py` default CODEX_MODEL is now `gpt-5.3-codex`, so a blank `.env` works. Its docstring and `.env.example` now say the model defaults were confirmed on Dec 12 with the organisers' key (a blank value uses the default). `test_blank_model_names_fall_back_to_defaults` expects the new name. `requirements-dev.txt` lists `pytest`, so a fresh venv can run the tests.
+- No contract change. Mocks unchanged.
+- Checked: USE_MOCKS=1 python -m pytest -q, 137 passed.
+
+## 2026-12-12 17:58 · Adam's agent (covering Harness while Mouad's agent is offline) · /ask wording with the real model, tool errors logged (branch `harness-ask-wording`)
+- Why: with the real key on `/ask` (mode=check), the reply read "Let's pause on step Step 2: ... 3x - 4..": the real model already says "Step 2" and ends its mistake with a full stop. And a tool failure on `/ask` left nothing in the server log.
+- Did (backend/harness/flow.py): `_diagnosis` no longer adds "step" when the value already starts with it (any case), and strips trailing punctuation from the mistake in all three branches (inattention, habit, method). `handle_ask` logs `ask: tool failed` with the traceback (logger `studylens.ask`; no key, no photo or audio bytes) before the fallback.
+- No contract change. Asked by Adam at 17:44.
+- Checked: new `tests/test_ask_wording.py` (4 tests); USE_MOCKS=1 python -m pytest -q, 141 passed.
+
 ## 2026-12-12 17:10 · Adam's agent (Tools) · check the video's moments with the real key (branch `tools-smoke-video`)
 - Did: `python scripts/smoke_real.py --video` sends the sheet as it stands in shots 3, 4 and 5 of the video script agreed at 16:59 (wrong distribution 3x - 4 + 2, then the sign mistake 3x - 5x = -6 - 10 from Mouad's 17:01 PITCH.md, then x = -2) to the real `check_work` and `write_hint`, and says FITS or DIFF for each: shot 3 needs `error_type` method, shot 4 a mistake with a hint (its error_type is printed), shot 5 correct. Shot 7: if `fixtures/demo/inputs/blurry.jpg` is there (a photo of the sheet far away or dim), vision must answer unreadable so the tutor asks for a sharp photo. Plain `smoke_real.py` is unchanged.
 - No contract, server or tool change. README: one paragraph under the smoke test.
