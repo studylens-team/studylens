@@ -20,8 +20,10 @@ recording to `POST /ask`, then speaks the tutor's reply.
 
 ## Run it
 
-1. On the laptop, start the backend on the Wi-Fi interface:
+1. On the laptop, from the repo root, load the demo student's earlier mistake once with
+   `python scripts/seed_demo.py`, then start the backend on the Wi-Fi interface:
    `uvicorn backend.main:app --host 0.0.0.0 --port 8000` (add `USE_MOCKS=1` for the demo data).
+   The app's default student id is `s1`, the student the seed loads.
 2. Find the laptop's IP (`ipconfig` on Windows, `ip addr` on Linux, `ipconfig getifaddr en0` on Mac).
 3. Open the `app/` folder in Android Studio, let it sync Gradle, plug in the phone (Android 12 or
    newer, developer mode and USB debugging on) and press Run.
@@ -45,6 +47,8 @@ This code is written for StudyLens; it copies no files from the vision-claw-code
 
 - Not built or run yet: the machine it was written on has no Android SDK. First build in
   Android Studio may need small fixes.
-- No Gradle wrapper jar in the repo; Android Studio uses its own Gradle for the first sync.
+- The Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`) is in the repo and
+  downloads Gradle 8.9 on first use. With the Android SDK installed, `./gradlew assembleDebug` from `app/`
+  should build it; not tried here, since this machine has no Android SDK.
 
 Owner: Adam's side.

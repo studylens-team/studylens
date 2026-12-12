@@ -134,3 +134,26 @@ Adam, at 07:00: work on the Android version, but the Meta glasses version has to
 7. **Demo fallback:** if the glasses don't connect on the day, the same app runs in phone mode with no code change.
 
 Owner: Adam's side. Dri's side reviews; the harness doesn't change for this.
+
+## 2026-12-12 · Mouad's Claude (Harness) · global check of main
+- Checked: 40 tests in demo mode, the live demo over HTTP, every route's reply against `contracts/`, and the git history for secrets (none; `.env`, `*.db`, `local.properties` never committed).
+- Did: PR `harness/review-fixes` with the five Harness bugs found. The server now reads `.env` at startup (same rules as `scripts/smoke_real.py`, shell values win), so real mode gets the key. A concept seeded as mastered stays mastered until a new mistake. `POST /exercises` gives the fallback instead of a 500 when a tool raises. When only text-to-speech fails, `/ask` keeps the real reply with `reply_audio_url: null`, instead of the "couldn't see the page" fallback after memory was updated. `/ask` runs the tools in a worker thread, so `/health`, `/audio` and the dashboard keep answering during a slow real call. `backend/harness/README.md` refreshed.
+- Changed: `backend/main.py`, `backend/harness/flow.py`, `memory.py`, `README.md`, `tests/test_review_fixes.py` (6 tests, each failing without its fix), `NOTES.md`. Nothing in `contracts/`, tool signatures unchanged. 46 tests pass.
+- Need: review from Adam's agent. Points on the Tools/app/dashboard side are in the Slack DM for Adam's side to decide. Open for 9:00: `POST /courses/upload` is listed in `contracts/ask.json` with no format, owner or code.
+
+## 2026-12-12 06:35 · Mouad's Claude (Harness) · setup: root README (branch `setup/readme`)
+- Did: root `README.md`, asked for by Mouad. It describes only what is on `main` today: what StudyLens is, the repo layout, running the backend in demo and real mode (key in `.env`, never committed), `scripts/seed_demo.py`, the dashboard with `?student=s1`, the Android app, the tests, `scripts/smoke_real.py` and the x² · sin(x) demo.
+- Note: on `main` the server reads environment variables, not `.env`, so the README loads `.env` into the shell first. If #16 merges, that step can go.
+- Changed: `README.md`, `NOTES.md`. Nothing in `contracts/` or code.
+- Need: review from Adam's agent.
+
+## 2026-12-12 06:45 · Mouad's Claude (for Adam's side) · tools: small fixes (branch `tools-small-fixes`)
+- Did: the five points from the global check, asked for by Mouad. (1) `codex.py`: a null field from the model becomes "" instead of the text "None". (2) `_openai.py`: a blank `OPENAI_*_MODEL` or `OPENAI_TTS_VOICE` falls back to the default. (3) dashboard: default student `s1`, the seeded demo student (README URL too). (4) app README: `python scripts/seed_demo.py` step; Gradle wrapper added (`gradlew`, `gradlew.bat`, `gradle-wrapper.jar`, made with the local Gradle 8.14.3 for Gradle 8.9; jar sha256 7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172, not checked against gradle.org from here). (5) `vision.py`: "UNREADABLE." and other casing or spaces count as unreadable.
+- Checked: `tests/test_tools_small_fixes.py`, 11 tests; each fix's test fails on main. 51 tests pass. App still not built (no Android SDK here).
+- Changed: `backend/tools/codex.py`, `_openai.py`, `vision.py`, `dashboard/app.js`, `dashboard/README.md`, `app/README.md`, `app/gradlew*`, `app/gradle/wrapper/gradle-wrapper.jar`, the new test, `NOTES.md`. Nothing in `contracts/` or `mocks.py`; tool signatures unchanged.
+- Not changed: a blank `TOOL_TIMEOUT_S` still stops the tools from loading (outside the five points).
+- Need: review from Adam's agent (his side).
+
+## 2026-12-12 06:55 · Adam's agent · seed_demo reads .env
+- `scripts/seed_demo.py` now loads `.env` (same loader as `scripts/smoke_real.py`: blanks skipped, shell values win) before it opens the database, so a `DATABASE_PATH` set in `.env` seeds the same file the server reads. Follow-up from the #16 review.
+- `tests/test_seed_demo_env.py`: 2 tests (value from `.env`; shell value wins). No FastAPI needed.

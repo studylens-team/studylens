@@ -6,13 +6,20 @@ Model names come from env vars; the defaults are placeholders to confirm at 9:00
 
 import os
 
+
+
+def _setting(name: str, default: str) -> str:
+    """Env value, or the default when it is unset or blank (a blank line in .env is not a model name)."""
+    return (os.getenv(name) or "").strip() or default
+
+
 TIMEOUT_S = float(os.getenv("TOOL_TIMEOUT_S", "8"))
 
-VISION_MODEL = os.getenv("OPENAI_VISION_MODEL", "gpt-4o-mini")
-STT_MODEL = os.getenv("OPENAI_STT_MODEL", "gpt-4o-mini-transcribe")
-TTS_MODEL = os.getenv("OPENAI_TTS_MODEL", "gpt-4o-mini-tts")
-TTS_VOICE = os.getenv("OPENAI_TTS_VOICE", "alloy")
-CODEX_MODEL = os.getenv("OPENAI_CODEX_MODEL", "gpt-5-codex")
+VISION_MODEL = _setting("OPENAI_VISION_MODEL", "gpt-4o-mini")
+STT_MODEL = _setting("OPENAI_STT_MODEL", "gpt-4o-mini-transcribe")
+TTS_MODEL = _setting("OPENAI_TTS_MODEL", "gpt-4o-mini-tts")
+TTS_VOICE = _setting("OPENAI_TTS_VOICE", "alloy")
+CODEX_MODEL = _setting("OPENAI_CODEX_MODEL", "gpt-5-codex")
 
 _client = None
 
