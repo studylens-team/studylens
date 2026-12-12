@@ -42,7 +42,7 @@ import struct
 import time
 from collections import deque
 
-from backend.harness import memory
+from backend.harness import memory, wording
 from backend.harness.flow import ASK_PHOTO, live_turn
 from backend.tools import mocks_scenario
 
@@ -65,6 +65,10 @@ LIVE_RULES = (
     "Hints: never give the final answer or the corrected step, unless a tool result has "
     "give_solution true. That means the student has had three hints on this exercise: then walk them "
     "through the full solution, one step at a time. "
+    "If the student asks for the answer or the solution, call give_hint with their words: the Harness "
+    "decides whether the solution may come yet. "
+    "If a tool result has blocked, the Harness kept the answer back on purpose: don't give it, even if "
+    "the student insists; say the reply_text, which already says why, and give the hint. "
     "Error grid, from the tool's error_type: inattention means one short sentence that keeps the rhythm; "
     "method means pause and re-explain the principle simply; habit means say out loud that it is the "
     "same trap as before, as the reply says. "
@@ -124,50 +128,78 @@ TOOL_MODES = {"check_work": "check", "give_hint": "hint", "new_exercise": "exerc
 
 ERROR_LABELS = {"inattention": "Inattention slip", "method": "Method error",
                 "habit": "Same trap as before (habit)"}
+# The same captions in French, the tutor's default language (the /live/test page is in French).
+ERROR_LABELS_FR = {"inattention": "Étourderie", "method": "Erreur de méthode",
+                   "habit": "Même piège qu'avant (habitude)"}
+BLOCKED_LEAD = {"en": "Blocked by the Harness: ", "fr": "Bloqué par le Harness : "}
+
+
+def _caption_lang(settings: dict) -> str:
+    return wording.lang_of(settings)
 
 
 def caption(tool: str, result: dict, proactive: bool = False, settings: dict = None) -> str:
-    """One short English line that shows the tutor's rules on screen (contracts/live_captions.json),
-    for the demo video: "Hint 1 of 3, no answer given", "Method error: distributing", "Steps in
-    after a silence: ...". "" when there is nothing to show."""
+    """One short line that shows the tutor's rules on screen (contracts/live_captions.json), for the
+    demo video: "Hint 1 of 3, no answer given", "Method error: distributing", "Steps in after a
+    silence: ...", "Blocked by the Harness: ...". In French when the tutor speaks French (the
+    default), in English otherwise. "" when there is nothing to show."""
     settings = settings or memory.DEFAULT_SETTINGS
+    fr = _caption_lang(settings) == "fr"
     limit = settings.get("max_hints", memory.MAX_HINTS)
     detected = result.get("detected") or {}
     concept = (detected.get("concept") or "").strip()
+    labels = ERROR_LABELS_FR if fr else ERROR_LABELS
     if tool == "new_exercise":
-        text = "New exercise on the weakest topic"
+        text = "Nouvel exercice sur le point le plus faible" if fr else "New exercise on the weakest topic"
     elif result.get("give_solution"):
-        text = f"Solution after {limit} hints"
+        text = f"Solution après {limit} indice(s)" if fr else f"Solution after {limit} hints"
     elif "hints_given" in result:
         n = result["hints_given"]
         if settings.get("allow_solution", True):
-            text = f"Hint {n} of {limit}, no answer given"
+            text = f"Indice {n} sur {limit}, sans la réponse" if fr else f"Hint {n} of {limit}, no answer given"
         else:
-            text = f"Hint {n}, no answer given (solution off by parent setting)"
-    elif result.get("error_type") in ERROR_LABELS:
-        text = ERROR_LABELS[result["error_type"]] + (f": {concept}" if concept else "")
+            text = (f"Indice {n}, sans la réponse (solution désactivée par le parent)" if fr
+                    else f"Hint {n}, no answer given (solution off by parent setting)")
+    elif result.get("error_type") in labels:
+        text = labels[result["error_type"]] + (f" : {concept}" if fr and concept else f": {concept}" if concept else "")
         if result.get("memory_updated"):
-            text += ", remembered for next time"
+            text += ", gardé en mémoire" if fr else ", remembered for next time"
     elif detected.get("mistake"):
-        text = "Mistake found" + (f": {concept}" if concept else "")
+        text = ("Erreur trouvée" if fr else "Mistake found") + (
+            (f" : {concept}" if fr else f": {concept}") if concept else "")
     elif tool == "check_work":
-        text = "No mistake on this step"
+        text = "Pas d'erreur sur cette étape" if fr else "No mistake on this step"
     else:
         text = ""
+    if result.get("course_method"):
+        text += (" · " if text else "") + ("Méthode du cours utilisée" if fr else "Teacher's method used")
+    blocked = result.get("blocked")
+    if blocked:
+        # The guard comes first: it is what the jury should see on that turn.
+        text = BLOCKED_LEAD["fr" if fr else "en"] + _reason(blocked, fr) + (" · " + text if text else "")
     if proactive and text:
-        text = "Steps in after a silence. " + text
+        text = ("Intervient après un silence. " if fr else "Steps in after a silence. ") + text
     return text
+
+
+def _reason(blocked: dict, fr: bool) -> str:
+    reason = blocked.get("reason")
+    if reason == "solution_too_early":
+        return "réponse demandée trop tôt" if fr else "answer asked for too early"
+    if reason == "solution_off":
+        return "solution désactivée par le parent" if fr else "solution off by parent setting"
+    return "l'indice donnait la réponse" if fr else "the hint gave the answer away"
 
 
 def detected_message(tool: str, result: dict, proactive: bool = False, settings: dict = None) -> dict:
     """The `detected` message for the app, with the extra fields of contracts/live_captions.json
-    (all optional, so an app that ignores them still works)."""
+    and contracts/live_harness_visible.json (all optional, so an app that ignores them still works)."""
     settings = settings or memory.DEFAULT_SETTINGS
     msg = {"type": "detected", "tool": tool, "detected": result["detected"],
            "memory_updated": result["memory_updated"], "proactive": bool(proactive),
            "max_hints": settings.get("max_hints", memory.MAX_HINTS),
            "caption": caption(tool, result, proactive, settings)}
-    for key in ("error_type", "hints_given", "give_solution"):
+    for key in ("error_type", "hints_given", "give_solution", "blocked", "course_method"):
         if key in result:
             msg[key] = result[key]
     return msg
@@ -629,7 +661,7 @@ class RealtimeLive(LiveSession):
         # Only what the model needs to speak: never an expected answer (live_turn never returns one).
         output = {"reply_text": result["reply_text"], "detected": result["detected"],
                   "memory_updated": result["memory_updated"]}
-        for key in ("error_type", "hints_given", "give_solution", "need_photo"):  # for the error grid and the 3 hints
+        for key in ("error_type", "hints_given", "give_solution", "need_photo", "blocked"):  # error grid, 3 hints, guard
             if key in result:
                 output[key] = result[key]
         await self.conn.send({"type": "conversation.item.create", "item": {

@@ -64,6 +64,7 @@ class Trace:
         self.student_id, self.session_id, self.route, self.mode = student_id, session_id, route, mode
         self.lang = lang  # "fr" when the tutor speaks French: the trace lines are then in French
         self.steps, self.decision = [], ""
+        self.blocked = None  # set by block(): the Harness stopped the answer from going out
         self.started = time.monotonic()
 
     def add(self, tool: str, ms: int, ok: bool, summary: str, fr: str = None) -> None:
@@ -81,6 +82,24 @@ def decide(text: str, fr: str = None) -> None:
     trace = CURRENT.get()
     if trace is not None:
         trace.decision = fr if (trace.lang == "fr" and fr) else text
+
+
+def block(reason: str, text: str, fr: str = None) -> None:
+    """The Harness stopped the answer from going out on this turn (the hint guard caught a leak,
+    or the student asked for the answer before the hint limit). Shown as a "guard" step in the
+    trace and as "Bloqué par le Harness" on screen (contracts/live_harness_visible.json)."""
+    trace = CURRENT.get()
+    if trace is not None and reason == "hint_leaked":
+        # The trace never keeps an answer: hide the hint that gave it away.
+        for step in reversed(trace.steps):
+            if step["tool"] == "write_hint":
+                step["summary"] = ("indice : [masqué, il donnait la réponse]" if trace.lang == "fr"
+                                   else "hint: [hidden, it gave the answer away]")
+                break
+    if trace is not None and trace.blocked is None:  # one line per turn, even after a retry
+        shown = fr if (trace.lang == "fr" and fr) else text
+        trace.add("guard", 0, True, shown)
+        trace.blocked = {"reason": reason, "text": shown}
 
 
 class TracedTools:

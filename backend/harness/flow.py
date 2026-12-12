@@ -30,7 +30,7 @@ from datetime import datetime, timezone
 from backend.harness import controller, course, memory, wording
 from backend.harness.wording import t
 from backend.harness import trace as tracing
-from backend.harness.guard import guarded_hint
+from backend.harness.guard import asks_for_answer, guarded_hint
 from backend.harness.trace import decide
 from backend.tools import mocks
 
@@ -92,6 +92,7 @@ def _run(tools, mode, photo, transcript, student_id, session_id, proactive=False
     error_type, speak (False when a check on its own finds nothing to say), hints_given,
     give_solution."""
     page = None
+    asked = asks_for_answer(transcript)  # before the course passages are added to the question
     if mode == "auto":
         mode, page, extra = _auto(tools, photo, transcript)
         if mode == "check":
@@ -108,7 +109,7 @@ def _run(tools, mode, photo, transcript, student_id, session_id, proactive=False
         if mode == "exercise":
             return (*_exercise(tools, student_id), extra)
         reply, detected, updated, more = _hint(tools, page, _with_course(student_id, transcript, page),
-                                               student_id, session_id)
+                                               student_id, session_id, asked)
         return reply, detected, updated, {**more, **extra}
     if mode == "exercise":
         return (*_exercise(tools, student_id), {})
@@ -116,7 +117,7 @@ def _run(tools, mode, photo, transcript, student_id, session_id, proactive=False
     transcript = _with_course(student_id, transcript, page)
     if mode == "check":
         return _check(tools, page, transcript, student_id, session_id, proactive)
-    return _hint(tools, page, transcript, student_id, session_id)
+    return _hint(tools, page, transcript, student_id, session_id, asked)
 
 
 def trace_decision() -> str:
@@ -253,7 +254,7 @@ def match_exercise(student_id: str, session_id: str, key: str) -> str:
     return best
 
 
-def _hint(tools, page, transcript, student_id, session_id):
+def _hint(tools, page, transcript, student_id, session_id, asked_answer=False):
     found = tools.check_work(page, transcript)
     detected = {k: found.get(k) for k in NO_DETECTION}
     key = match_exercise(student_id, session_id, exercise_key(page, session_id))
@@ -271,6 +272,18 @@ def _hint(tools, page, transcript, student_id, session_id):
         return reply, detected, False, {"hints_given": limit, "give_solution": True}
     reply = guarded_hint(tools.write_hint, page, transcript, detected,
                          expected_answer=memory.last_expected_answer(student_id))
+    if asked_answer:
+        # The student asked for the answer before the hint limit: the Harness keeps it on the
+        # server and gives a hint instead, and says so (on screen and in the trace).
+        if settings["allow_solution"]:
+            tracing.block("solution_too_early",
+                          f"blocked: answer asked for at hint {min(given, limit)} of {limit}, a hint instead",
+                          f"bloqué : réponse demandée à l'indice {min(given, limit)} sur {limit}, un indice à la place")
+            reply = t("blocked_early") + reply
+        else:
+            tracing.block("solution_off", "blocked: the solution is turned off by a parent or teacher",
+                          "bloqué : la solution est désactivée par un parent ou un prof")
+            reply = t("blocked_off") + reply
     if not settings["allow_solution"]:
         decide(f"hint {given} (the solution is turned off by a parent or teacher)",
                f"indice {given} (la solution est désactivée par un parent ou un prof)")
@@ -309,8 +322,8 @@ def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
     if not photo and mode != "exercise":
         return {"reply_text": NO_PAGE, "detected": dict(NO_DETECTION), "memory_updated": False,
                 "error": "no_frame", "speak": not proactive}
-    trace = tracing.Trace(student_id, session_id, "live (on its own)" if proactive else "live", mode,
-                          wording.lang_of(memory.get_settings(student_id)))
+    lang = wording.lang_of(memory.get_settings(student_id))
+    trace = tracing.Trace(student_id, session_id, "live (on its own)" if proactive else "live", mode, lang)
     token = tracing.CURRENT.set(trace)
     reply = ""
     try:
@@ -336,6 +349,8 @@ def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
     result = {"reply_text": reply, "detected": detected, "memory_updated": updated,
               "speak": bool(reply)}
     result.update(extra)
+    if trace.blocked:
+        result["blocked"] = trace.blocked  # "Bloqué par le Harness" (contracts/live_harness_visible.json)
     return result
 
 
