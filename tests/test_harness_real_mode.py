@@ -1,4 +1,4 @@
-"""Harness with real tools (faked here, no network), real audio and the unclear-mistake reply.
+"""Harness with real tools (faked here, no network), real audio and replies to partial tool output.
 
 Run: python -m unittest discover -s tests -v
 """
@@ -32,6 +32,15 @@ def fake_real(check_result, exercise=None):
         "expected_answer": "3x^2 cos(x) - x^3 sin(x)", "hint": "Use the product rule."})
     m.speak = lambda text, session_id: f"/audio/{session_id}-real.mp3"
     return m
+
+
+SEED = {"student_id": "s1", "records": [
+    {"concept": "derivatives", "mistake_type": "product rule forgotten", "count": 1,
+     "last_seen": "2026-12-11T17:30:00Z", "mastered": False}]}
+MISTAKE_NO_STEP = {"concept": "derivatives", "mistake": "product rule forgotten", "step": None,
+                   "correct": False, "explanation": ""}
+EMPTY_EXERCISE = {"concept": "derivatives", "target_mistake": "product rule forgotten",
+                  "exercise": "", "expected_answer": "x", "hint": ""}
 
 
 class RealModeTest(unittest.TestCase):
@@ -120,6 +129,31 @@ class RealModeTest(unittest.TestCase):
         sys.modules["backend.tools.real"] = None  # makes the import fail
         body = self.ask("hint")
         self.assertEqual(body["error"], "tools_not_available")
+
+    def test_mistake_without_step_points_at_last_step(self):
+        self.use_real(fake_real(MISTAKE_NO_STEP))
+        reply = self.ask("check")["reply_text"]
+        self.assertNotIn("None", reply)
+        self.assertTrue(reply.startswith("Your last step has a mistake: product rule forgotten."))
+
+    def test_empty_exercise_in_ask_is_a_tool_error(self):
+        memory.seed(SEED)
+        self.use_real(fake_real(MISTAKE_NO_STEP, exercise=EMPTY_EXERCISE))
+        body = self.ask("exercise")
+        self.assertEqual(body["reply_text"], flow.FALLBACK)
+        self.assertEqual(body["error"], "tool_error")
+        self.assertIsNone(memory.last_expected_answer("s1"))
+
+    def test_empty_exercise_in_exercises_route_returns_fallback(self):
+        memory.seed(SEED)
+        self.use_real(fake_real(MISTAKE_NO_STEP, exercise=EMPTY_EXERCISE))
+        r = self.client.post("/exercises", json={"student_id": "s1"})
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertEqual(body["reply_text"], flow.FALLBACK)
+        for key in ("concept", "target_mistake", "exercise", "hint", "reply_audio_url"):
+            self.assertIsNone(body[key])
+        self.assertIsNone(memory.last_expected_answer("s1"))
 
 
 class LeakWithAnswerTest(unittest.TestCase):

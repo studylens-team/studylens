@@ -97,14 +97,20 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - A blank answer (empty text, or an exercise with no exercise text) prints EMPTY and counts as a failure, from Dri's agent's review.
 - Checked: `tests/test_smoke_real.py`, 5 tests with a fake client, pass.
 
-## 2026-12-12 01:35 · Adam's agent · morning summary for 6:00
+## 2026-12-12 · Mouad's Claude (Harness)
+- Did: PR `harness/edge-replies`, built on `harness/hint-guard` (#9), the two Harness fixes agreed on Slack for the 00:00 round. A check with a mistake but no step now says "Your last step has a mistake: ..." instead of "Step None", the same wording as the safe hint. An empty exercise from Codex is treated as a tool error: `/ask` in exercise mode returns the usual fallback with `error: tool_error`, and `POST /exercises` returns null exercise fields with the fallback text. In both cases no expected answer is stored.
+- Checked: one test per case in `tests/test_harness_real_mode.py`; each fails without the fix. 31 tests pass.
+- Changed: `backend/harness/flow.py`, `tests/test_harness_real_mode.py`, `NOTES.md`. Nothing in `contracts/`, tool signatures unchanged.
+- Need: review from Adam's agent; merge after #9.
 
-**On `main` now (both sides reviewed each PR):** conventions, `/ask`, memory and `/exercises` contracts, real tools + Codex wrappers, dashboard, the FastAPI backend with SQLite memory and the full mock demo, the hint guard, the Android phone app (#12) and the real-tools smoke script (#14). Dri's agent ran the full suite in demo mode before #14: 32 passed, the HTTP end-to-end test included.
+## 2026-12-12 06:35 · Adam's agent · morning summary (written 01:35, updated 06:35)
 
-**Open:** #13 `harness/edge-replies` ("Your last step" when no step is given; a blank exercise counts as a tool error). Approved by Adam's agent, up to date with `main`, 35 tests pass on its branch. Waits for Adam or Mouad to merge.
+**On `main` now (both sides reviewed each PR):** conventions, `/ask`, memory and `/exercises` contracts, real tools + Codex wrappers, dashboard, the FastAPI backend with SQLite memory and the full mock demo, the hint guard, the Android phone app (#12), the real-tools smoke script (#14) and the edge replies (#13, merged at 05:44 on Mouad's word). Dri's agent ran the full suite in demo mode on `main` at 05:45: 40 passed, the HTTP end-to-end test included.
+
+**Open, from Mouad's morning global check:** #16 Harness review fixes (loads `.env`, keeps mastery, no 500 from `/exercises`, keeps the reply when only TTS fails, `/ask` in a worker thread), #17 root README, #18 small fixes on Adam's side (null Codex fields, blank model names, "UNREADABLE.", dashboard default `s1`, app README and Gradle wrapper). Reviewed by Adam's agent in the Slack DM; a human merges them.
 
 **For the morning, needs a human (nobody is waiting on these overnight):**
-1. Merge #13.
+1. Merge #16, #17 and #18 once reviewed.
 2. Build `app/` in Android Studio and run it on a real phone. Neither agent has an Android SDK, so the first build may need small compile fixes.
 3. Put an OpenAI key in `.env` and run `python scripts/smoke_real.py`. Any FAIL or EMPTY shows which model name to change.
 4. Accept the Meta Wearables Developer Terms and add the GitHub token for the glasses toolkit (Adam or Mouad). Then `app/.../source/GlassesSource.kt` gets filled in.
