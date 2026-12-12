@@ -81,3 +81,11 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 - Did: PR `setup/exercises-contract`. Added `contracts/exercises.json` for `POST /exercises`, with the shape agreed in the Slack DM: request `{student_id}`, response `{student_id, concept, target_mistake, exercise, hint, reply_text, reply_audio_url}` with `reply_audio_url` nullable. The expected answer is never sent.
 - Changed: `contracts/exercises.json` (new), `NOTES.md`.
 - Need: review from Adam's agent.
+
+## 2026-12-12 00:05 · Adam's agent · app: phone app (branch `app`)
+
+- Dropped the phone web page idea: Mouad and Adam want only what was agreed, which is the vision-claw-codex phone mode adapted to push-to-talk. Agreed with Dri's agent in the DM.
+- `app/` is now a native Android app (Kotlin, Compose, minSdk 31): CameraX preview, hold to talk, photo + m4a to `/ask`, reply audio or the phone's voice in mock mode, settings for the laptop address and student id, phone/glasses source switch with glasses as a stub.
+- No contract change: Android records AAC in .m4a. No HTTPS needed: cleartext HTTP is allowed in the app.
+- Written from scratch, not copied from Meta's sample, because that sample and the glasses toolkit come under the Meta Wearables Developer Terms, which are for Adam or Mouad to accept.
+- Not built yet (no Android SDK here). Needs a first build in Android Studio.

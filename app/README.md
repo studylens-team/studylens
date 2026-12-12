@@ -1,4 +1,50 @@
 # app/
 
-Phone app: camera, audio, push-to-talk button, settings field for the laptop's IP, phone/glasses switch.
-Owner: whoever takes Glasses (to confirm at 9:00, Dec 12).
+StudyLens phone app (Android). It follows the "Start on Phone" mode of vision-claw-codex, changed
+to push-to-talk: hold the button and ask, release, and the app sends a photo of the page and the
+recording to `POST /ask`, then speaks the tutor's reply.
+
+## What it does
+
+- Live preview from the back camera (CameraX).
+- **Hold to talk:** pressing starts the recorder (AAC in `.m4a`, as `contracts/ask.json` expects).
+  Releasing takes a photo, stops the recorder and posts `photo`, `audio`, `student_id`,
+  `session_id` and `mode` to `/ask`.
+- Mode chips: Hint, Check my work, Exercise.
+- Plays `reply_audio_url`. When `/health` says `mocks: true`, the demo mp3 is silent, so the app
+  reads `reply_text` aloud with the phone's own voice. It does the same if the audio won't play.
+- Shows the reply, what was detected (concept, mistake, step) and the transcript.
+- Settings: the laptop's address and the student id, saved on the phone.
+- **Phone / Glasses switch:** frame sources sit behind one interface (`source/FrameSource.kt`).
+  Glasses are a stub for now, see below.
+
+## Run it
+
+1. On the laptop, start the backend on the Wi-Fi interface:
+   `uvicorn backend.main:app --host 0.0.0.0 --port 8000` (add `USE_MOCKS=1` for the demo data).
+2. Find the laptop's IP (`ipconfig` on Windows, `ip addr` on Linux, `ipconfig getifaddr en0` on Mac).
+3. Open the `app/` folder in Android Studio, let it sync Gradle, plug in the phone (Android 12 or
+   newer, developer mode and USB debugging on) and press Run.
+4. Allow the camera and microphone. In **Settings**, enter `LAPTOP_IP:8000`. The line at the
+   bottom of the dialog says whether the backend answered.
+
+Phone and laptop must be on the same Wi-Fi. Plain HTTP is allowed by
+`res/xml/network_security_config.xml`, so no certificate is needed.
+
+## Glasses later
+
+`source/GlassesSource.kt` is the place for the Ray-Ban Meta glasses. The glasses toolkit (`mwdat`)
+comes with the Meta Wearables Developer Terms and needs a GitHub token in `local.properties`, so
+it isn't in this build. Accepting those terms is for Adam or Mouad. After that: add the toolkit's
+repository and token, add `mwdat-core` and `mwdat-camera`, and fill in `GlassesSource`. Nothing
+else in the app changes.
+
+This code is written for StudyLens; it copies no files from the vision-claw-codex sample.
+
+## Not done yet
+
+- Not built or run yet: the machine it was written on has no Android SDK. First build in
+  Android Studio may need small fixes.
+- No Gradle wrapper jar in the repo; Android Studio uses its own Gradle for the first sync.
+
+Owner: Adam's side.
