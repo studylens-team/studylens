@@ -26,6 +26,7 @@ import com.meta.wearable.dat.core.types.RegistrationState
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,7 +58,10 @@ class GlassesSource : FrameSource {
   override val label = "Glasses"
   override val available = true
 
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+  // A failure inside one flow (a missing audio track, a bad frame) is logged, never a crash.
+  private val scope = CoroutineScope(
+    SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> Log.w(TAG, "glasses: $e") },
+  )
   private var session: DeviceSession? = null
   private var camera: Camera? = null
   @Volatile private var latest: VideoFrame? = null
