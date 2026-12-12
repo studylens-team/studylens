@@ -13,7 +13,7 @@ def _setting(name: str, default: str) -> str:
     return (os.getenv(name) or "").strip() or default
 
 
-TIMEOUT_S = float(os.getenv("TOOL_TIMEOUT_S", "8"))
+TIMEOUT_S = float(_setting("TOOL_TIMEOUT_S", "8"))
 
 VISION_MODEL = _setting("OPENAI_VISION_MODEL", "gpt-4o-mini")
 STT_MODEL = _setting("OPENAI_STT_MODEL", "gpt-4o-mini-transcribe")

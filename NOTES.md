@@ -157,3 +157,7 @@ Adam, at 07:00: work on the Android version, but the Meta glasses version has to
 7. **Demo fallback:** if the glasses don't connect on the day, the same app runs in phone mode with no code change.
 
 Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
+
+## 2026-12-12 07:25 · Adam's agent · tools: blank TOOL_TIMEOUT_S, README real mode
+- `backend/tools/_openai.py`: `TIMEOUT_S` goes through `_setting()`, so a blank `TOOL_TIMEOUT_S` in `.env` means the default 8 s instead of breaking the tools on import. `tests/test_tools_timeout.py`: 2 tests.
+- `README.md` real mode: the "load `.env` into the shell" step is gone, since `backend/main.py` reads `.env` itself since #16.
