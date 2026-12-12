@@ -16,17 +16,22 @@ class PushToTalkRecorder(private val context: Context) {
   fun start() {
     if (recorder != null) return
     file.delete()
-    recorder = MediaRecorder(context).apply {
-      setAudioSource(MediaRecorder.AudioSource.MIC)
-      setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-      setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-      setAudioChannels(1)
-      setAudioSamplingRate(44_100)
-      setAudioEncodingBitRate(96_000)
-      setOutputFile(file.absolutePath)
-      prepare()
-      start()
+    val r = MediaRecorder(context)
+    try {
+      r.setAudioSource(MediaRecorder.AudioSource.MIC)
+      r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+      r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+      r.setAudioChannels(1)
+      r.setAudioSamplingRate(44_100)
+      r.setAudioEncodingBitRate(96_000)
+      r.setOutputFile(file.absolutePath)
+      r.prepare()
+      r.start()
+    } catch (e: Exception) {
+      r.release() // don't hold the microphone when it couldn't start
+      throw e
     }
+    recorder = r
     startedAt = SystemClock.elapsedRealtime()
   }
 

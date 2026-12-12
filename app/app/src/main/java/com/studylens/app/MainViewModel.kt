@@ -116,7 +116,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       // Take the photo right away, while the student still points at the page.
       val photo = async { runCatching { currentSource().grabJpeg() } }
       val audio = recorder.stop()
-      val jpeg = photo.await().getOrNull()
+      // Exercise mode doesn't look at the page, so a failed photo needn't stop it.
+      val jpeg = photo.await().getOrNull() ?: if (_state.value.mode == Mode.EXERCISE) ByteArray(0) else null
       when {
         audio == null -> done("Hold the button a little longer while you speak.")
         jpeg == null -> done("Couldn't take the photo. Try again.")

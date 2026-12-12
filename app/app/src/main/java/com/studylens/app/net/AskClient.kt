@@ -28,8 +28,8 @@ data class AskReply(
 class AskClient(private val baseUrl: String) {
   private val http = OkHttpClient.Builder()
     .connectTimeout(5, TimeUnit.SECONDS)
-    // The backend gives each tool about 8 s; vision, Codex and TTS can run one after another.
-    .readTimeout(40, TimeUnit.SECONDS)
+    // Worst case is hint mode: up to 6 tool calls of about 8 s each on the backend (~48 s).
+    .readTimeout(60, TimeUnit.SECONDS)
     .writeTimeout(20, TimeUnit.SECONDS)
     .build()
 
