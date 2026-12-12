@@ -40,6 +40,8 @@ from fastapi.concurrency import run_in_threadpool  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import HTMLResponse  # noqa: E402
 from fastapi.responses import FileResponse  # noqa: E402
+from fastapi.responses import RedirectResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 from backend.harness import memory  # noqa: E402
@@ -116,6 +118,18 @@ def student_memory(student_id: str) -> dict:
 
 class ExerciseRequest(BaseModel):
     student_id: str
+
+
+@app.get("/student/{student_id}/errors")
+def student_errors(student_id: str) -> dict:
+    """The error grid for parents and teachers (contracts/errors.json): per concept, how many
+    inattention slips, method errors and habits, plus the totals."""
+    concepts = memory.error_counts(student_id)
+    totals = dict.fromkeys(memory.ERROR_TYPES, 0)
+    for counts in concepts.values():
+        for kind, n in counts.items():
+            totals[kind] = totals.get(kind, 0) + n
+    return {"student_id": student_id, "totals": totals, "concepts": concepts}
 
 
 @app.post("/exercises")
@@ -239,3 +253,17 @@ async def live_ws(ws: WebSocket, student_id: str = "s1", session_id: str = "") -
                        use_mocks())
     except WebSocketDisconnect:
         return
+
+
+# The dashboard, served by the same server, so the laptop has one address for everything:
+# http://LAPTOP_IP:8000/dashboard/ (it then calls this server, no ?api= needed).
+DASHBOARD_DIR = ROOT / "dashboard"
+
+
+@app.get("/dashboard", include_in_schema=False)
+def dashboard_slash() -> RedirectResponse:
+    return RedirectResponse("/dashboard/")
+
+
+if DASHBOARD_DIR.is_dir():
+    app.mount("/dashboard/", StaticFiles(directory=DASHBOARD_DIR, html=True), name="dashboard")

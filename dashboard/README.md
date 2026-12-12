@@ -3,7 +3,11 @@
 Plain HTML + JS page that shows a student's weak spots: per concept, the mistake types and counts, when it was last seen, and whether it's mastered. Weak spots come first. It refreshes every 5 seconds, so it updates live during the demo.
 
 ## Run
-From the repo root: `python -m http.server 8080`, then open
+Easiest: start the backend (`python scripts/start_demo.py`) and open `http://localhost:8000/dashboard/`.
+The backend serves this folder and the page calls that same server. It also shows the error grid
+(`GET /student/{id}/errors`) and the tutor rules parents and teachers set (`GET /settings/{id}`).
+
+Or on its own, from the repo root: `python -m http.server 8080`, then open
 `http://localhost:8080/dashboard/?api=http://LAPTOP_IP:8000&student=s1`
 
 - Without `?api=`, or when the backend can't be reached, it shows `sample-memory.json` and says so in a banner.
