@@ -95,6 +95,13 @@ class HarnessTest(TempDb):
         self.assertIn("2 of 2", replies[1])
         self.assertEqual(replies[2], "You've had two hints, so let's go through it together. " + EXPLANATION)
 
+    def test_one_hint_then_the_solution(self):
+        memory.save_settings("s1", {"max_hints": 1})
+        replies = self.hints(2)
+        self.assertIn("1 of 1", replies[0])
+        self.assertEqual(replies[1], "You've had your hint, so let's go through it together. " + EXPLANATION)
+        self.assertEqual(flow.wording.TEXTS["fr"]["solution_1"], "Tu as eu ton indice, alors faisons-le ensemble. ")
+
     def test_no_solution_keeps_giving_hints(self):
         memory.save_settings("s1", {"allow_solution": False})
         hint = mocks.write_hint("", "", {})

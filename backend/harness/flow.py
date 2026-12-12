@@ -271,6 +271,8 @@ def last_hint_note(limit: int) -> str:
 def solution_intro(limit: int) -> str:
     if limit == 3:
         return t("solution_3")
+    if limit == 1:
+        return t("solution_1")  # "un indices" reads wrong; one hint gets its own sentence
     return t("solution_n", n=wording.number(limit))
 
 
