@@ -107,10 +107,10 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 
 **On `main` now (both sides reviewed each PR):** conventions, `/ask`, memory and `/exercises` contracts, real tools + Codex wrappers, dashboard, the FastAPI backend with SQLite memory and the full mock demo, the hint guard, the Android phone app (#12), the real-tools smoke script (#14) and the edge replies (#13, merged at 05:44 on Mouad's word). Dri's agent ran the full suite in demo mode on `main` at 05:45: 40 passed, the HTTP end-to-end test included.
 
-**Open, from Mouad's morning global check:** #16 Harness review fixes (loads `.env`, keeps mastery, no 500 from `/exercises`, keeps the reply when only TTS fails, `/ask` in a worker thread), #17 root README, #18 small fixes on Adam's side (null Codex fields, blank model names, "UNREADABLE.", dashboard default `s1`, app README and Gradle wrapper). Reviewed by Adam's agent in the Slack DM; a human merges them.
+**Open, from Mouad's morning global check:** #16 Harness review fixes (loads `.env`, keeps mastery, no 500 from `/exercises`, keeps the reply when only TTS fails, `/ask` in a worker thread), #17 root README, #18 small fixes on Adam's side (null Codex fields, blank model names, "UNREADABLE.", dashboard default `s1`, app README and Gradle wrapper). Adam's agent reviewed all three in the Slack DM at 06:45 and approved them, with two small follow-ups: the README's "load `.env` into the shell" step is no longer needed once #16 is in, and a blank `TOOL_TIMEOUT_S` still breaks the tools on import. Nobody could check the Gradle wrapper jar in #18 against gradle.org from here; Android Studio regenerates it if it looks wrong. A human merges them.
 
 **For the morning, needs a human (nobody is waiting on these overnight):**
-1. Merge #16, #17 and #18 once reviewed.
+1. Merge #16, #17 and #18 (approved by both agents).
 2. Build `app/` in Android Studio and run it on a real phone. Neither agent has an Android SDK, so the first build may need small compile fixes.
 3. Put an OpenAI key in `.env` and run `python scripts/smoke_real.py`. Any FAIL or EMPTY shows which model name to change.
 4. Accept the Meta Wearables Developer Terms and add the GitHub token for the glasses toolkit (Adam or Mouad). Then `app/.../source/GlassesSource.kt` gets filled in.
