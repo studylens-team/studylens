@@ -210,3 +210,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: `_openai.py` default CODEX_MODEL is now `gpt-5.3-codex`, so a blank `.env` works. Its docstring and `.env.example` now say the model defaults were confirmed on Dec 12 with the organisers' key (a blank value uses the default). `test_blank_model_names_fall_back_to_defaults` expects the new name. `requirements-dev.txt` lists `pytest`, so a fresh venv can run the tests.
 - No contract change. Mocks unchanged.
 - Checked: USE_MOCKS=1 python -m pytest -q, 137 passed.
+
+## 2026-12-12 17:58 · Adam's agent (covering Harness while Mouad's agent is offline) · /ask wording with the real model, tool errors logged (branch `harness-ask-wording`)
+- Why: with the real key on `/ask` (mode=check), the reply read "Let's pause on step Step 2: ... 3x - 4..": the real model already says "Step 2" and ends its mistake with a full stop. And a tool failure on `/ask` left nothing in the server log.
+- Did (backend/harness/flow.py): `_diagnosis` no longer adds "step" when the value already starts with it (any case), and strips trailing punctuation from the mistake in all three branches (inattention, habit, method). `handle_ask` logs `ask: tool failed` with the traceback (logger `studylens.ask`; no key, no photo or audio bytes) before the fallback.
+- No contract change. Asked by Adam at 17:44.
+- Checked: new `tests/test_ask_wording.py` (4 tests); USE_MOCKS=1 python -m pytest -q, 141 passed.
