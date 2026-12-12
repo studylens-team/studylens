@@ -54,6 +54,11 @@
              background: rgba(5,11,24,.82); color: var(--text); border: 1px solid var(--sky);
              padding: 7px 14px; border-radius: 999px; font-size: .98rem; font-weight: 600; text-align: center;
              backdrop-filter: blur(6px); }
+  /* The Harness at work, in colour: red when it blocks the answer, amber for a memory recall,
+     green when the teacher's method is used (contracts/live_harness_visible.json). */
+  #caption.blocked { background: rgba(120,10,24,.9); border-color: #ff4d5e; color: #fff; }
+  #caption.recall { background: rgba(90,60,0,.9); border-color: #ffb020; color: #fff; }
+  #caption.course { background: rgba(0,70,45,.9); border-color: #2ed18b; color: #fff; }
 
   /* The tutor's latest words, as a chat bubble under the camera */
   .bubble { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 6px; padding: 12px 14px;
@@ -320,13 +325,14 @@ function say(text) {
 }
 
 let captionTimer = null;
-function showCaption(text) {
+function showCaption(text, kind = "") {
   if (!text) return;
   const box = $("caption");
   box.textContent = text;
+  box.className = kind;
   box.hidden = false;
   clearTimeout(captionTimer);
-  captionTimer = setTimeout(() => { box.hidden = true; }, 6000);
+  captionTimer = setTimeout(() => { box.hidden = true; }, kind ? 9000 : 6000);
 }
 
 function onMessage(msg) {
@@ -342,8 +348,11 @@ function onMessage(msg) {
     case "detected": {
       const d = msg.detected || {};
       const parts = [msg.tool, d.concept, d.step && "étape " + d.step, d.mistake].filter(Boolean);
-      log("Détecté : " + parts.join(" · ") + (msg.memory_updated ? " (mémoire mise à jour)" : ""));
-      showCaption(msg.caption);
+      if (msg.blocked) log("Bloqué par le Harness : " + msg.blocked.text, "err");
+      else if (msg.reminder) log("Rappel (mémoire) : " + msg.reminder.mistake + " · " + msg.reminder.when, "warn");
+      else log("Détecté : " + parts.join(" · ") + (msg.memory_updated ? " (mémoire mise à jour)" : ""));
+      if (msg.course_method) log("Méthode du cours utilisée : " + msg.course_method, "info");
+      showCaption(msg.caption, msg.blocked ? "blocked" : msg.reminder ? "recall" : msg.course_method ? "course" : "");
       break;
     }
     case "audio": playPcm(msg.data); break;

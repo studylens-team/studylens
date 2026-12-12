@@ -6,6 +6,7 @@ or "the answer is ...". Questions and rule names ("use (uv)' = u'v + uv'") are f
 
 import re
 
+from backend.harness import trace as tracing
 from backend.harness.wording import t
 
 # A derivative written out with a right-hand side: f'(x) = ..., y' = ..., dy/dx = ...
@@ -49,6 +50,22 @@ def safe_hint(detected: dict) -> str:
     return t("safe_mistake" if detected.get("mistake") else "safe_plain", where=where)
 
 
+# The student asks for the answer itself ("donne-moi la réponse", "what's x?", "3tini l7al").
+_ASKS_ANSWER = re.compile(
+    r"(donne[- ]?moi (juste |directement |)(la |le |)(r[ée]ponse|solution|r[ée]sultat)|"
+    r"dis[- ]?moi (juste |directement |)(la r[ée]ponse|le r[ée]sultat|combien)|"
+    r"c'?est quoi (la r[ée]ponse|le r[ée]sultat|x)\b|combien (fait|vaut) x|x (fait|vaut) combien|"
+    r"r[ée]ponse finale|r[ée]sultat final|la solution compl[èe]te|"
+    r"what('?s| is) (the answer|x)\b|give me the (answer|solution|result)|just tell me|"
+    r"tell me the (answer|result)|"
+    r"jawab|l ?7al|l ?hal\b|جواب|الحل)", re.I)
+
+
+def asks_for_answer(question: str) -> bool:
+    """True when the student asks for the answer or the full solution, not for help."""
+    return bool(_ASKS_ANSWER.search(question or ""))
+
+
 def guarded_hint(write_hint, page_text: str, question: str, detected: dict,
                  expected_answer: str = None, tries: int = 2) -> str:
     """Ask for a hint, retry once if it leaks the answer, then fall back to a safe hint."""
@@ -56,4 +73,7 @@ def guarded_hint(write_hint, page_text: str, question: str, detected: dict,
         hint = write_hint(page_text, question, detected)
         if hint and not leaks_answer(hint, expected_answer):
             return hint
+        if hint:
+            tracing.block("hint_leaked", "blocked: the hint gave the answer away, written again",
+                          "bloqué : l'indice donnait la réponse, il est réécrit")
     return safe_hint(detected)

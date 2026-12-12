@@ -81,4 +81,7 @@ footer { color:var(--muted); font-size:.8rem; padding:8px 16px 28px; }
 .steps .tool { font-weight:600; color:var(--sky); }
 .steps .ms { color:var(--muted); font-size:.8rem; margin-left:6px; }
 .steps li.failed .tool { color:var(--err); }
+.steps li.blocked .tool, .steps li.blocked .meta { color:#ff4d5e; font-weight:600; }
+.steps li.recall .tool { color:#ffb020; }
+.steps li.course .tool { color:#2ed18b; }
 .turn .reply { font-style:italic; font-size:.9rem; padding:8px 10px; margin-top:6px; border-radius:12px; background:rgba(40,123,255,.12); }
