@@ -1,0 +1,7 @@
+{
+  "concept": "derivatives",
+  "target_mistake": "product rule forgotten",
+  "exercise": "Find the derivative of g(x) = x^3 * cos(x).",
+  "expected_answer": "g'(x) = 3x^2 * cos(x) - x^3 * sin(x)",
+  "hint": "g is a product of two functions. Which rule do you use for a product?"
+}
