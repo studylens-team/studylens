@@ -32,6 +32,7 @@ def load_env(path: Path) -> None:
 # Before anything reads an env var: the key, USE_MOCKS, DATABASE_PATH, AUDIO_DIR, model names.
 load_env(ROOT / ".env")
 
+import io  # noqa: E402
 import json  # noqa: E402
 import uuid  # noqa: E402
 
@@ -46,7 +47,7 @@ from pydantic import BaseModel  # noqa: E402
 
 from backend.harness import memory  # noqa: E402
 from backend import live  # noqa: E402
-from backend.harness.flow import _tools, handle_ask, new_exercise  # noqa: E402
+from backend.harness.flow import _tools, course_method_upload, handle_ask, new_exercise  # noqa: E402
 
 MOCK_AUDIO = ROOT / "fixtures" / "demo" / "tts.mp3"
 
@@ -170,12 +171,34 @@ async def courses_upload(
             parts.append(page.strip())
         elif kind.startswith("text/") or name.endswith((".txt", ".md")):
             parts.append(data.decode("utf-8", errors="replace").strip())
+        elif kind == "application/pdf" or name.endswith(".pdf"):
+            parts.append(_pdf_text(data))
         else:
-            raise HTTPException(status_code=415, detail="Send the course as text, a .txt or .md file, or a photo of a page.")
+            raise HTTPException(status_code=415, detail="Send the course as text, a .txt, .md or PDF file, or a photo of a page.")
     course = "\n\n".join(p for p in parts if p)
     if not course:
-        raise HTTPException(status_code=400, detail="The course is empty: send text, a text file or a photo.")
-    return memory.save_course(student_id, (title or "Course").strip()[:120] or "Course", course[:COURSE_MAX_CHARS])
+        raise HTTPException(status_code=400, detail="The course is empty: send text, a text file, a PDF or a photo.")
+    saved = memory.save_course(student_id, (title or "Course").strip()[:120] or "Course", course[:COURSE_MAX_CHARS])
+    # The Harness pulls the teacher's method out of the course once, now (backend/harness/course_method.py).
+    saved["method"] = await run_in_threadpool(course_method_upload, student_id, saved, course[:COURSE_MAX_CHARS],
+                                              use_mocks())
+    return saved
+
+
+def _pdf_text(data: bytes) -> str:
+    """The text of a PDF course (pypdf). A scanned PDF has no text: ask for a photo instead."""
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        raise HTTPException(status_code=415, detail="PDF needs pypdf on the server (pip install pypdf). Send a photo or the text instead.")
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        text = "\n".join((page.extract_text() or "") for page in reader.pages[:30]).strip()
+    except Exception:
+        raise HTTPException(status_code=422, detail="Couldn't read that PDF. Send a photo of the page or the text instead.")
+    if not text:
+        raise HTTPException(status_code=422, detail="This PDF has no text (a scan?). Send a photo of the page instead.")
+    return text
 
 
 @app.get("/courses/{student_id}")

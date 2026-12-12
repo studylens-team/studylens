@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS hints (
     PRIMARY KEY (student_id, exercise_key));
 CREATE TABLE IF NOT EXISTS courses (
     student_id TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, uploaded_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS course_methods (
+    student_id TEXT NOT NULL, uploaded_at TEXT NOT NULL, title TEXT NOT NULL, method TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (
     student_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS traces (
@@ -238,6 +240,25 @@ def save_course(student_id: str, title: str, text: str) -> dict:
     with _db() as con:
         con.execute("INSERT INTO courses VALUES (?, ?, ?, ?)", (student_id, title, text, when))
     return {"student_id": student_id, "title": title, "chars": len(text), "uploaded_at": when}
+
+
+def save_course_method(student_id: str, uploaded_at: str, title: str, lines: list) -> None:
+    """The method lines extracted from one uploaded course (backend/harness/course_method.py)."""
+    with _db() as con:
+        con.execute("INSERT INTO course_methods VALUES (?, ?, ?, ?)",
+                    (student_id, uploaded_at, title, json.dumps(list(lines), ensure_ascii=False)))
+
+
+def latest_course_method(student_id: str) -> list:
+    """The method lines of the course the tutor follows now (the latest upload), or []."""
+    latest = latest_course(student_id)
+    if not latest:
+        return []
+    with _db() as con:
+        row = con.execute(
+            """SELECT method FROM course_methods WHERE student_id = ? AND uploaded_at = ? AND title = ?
+               ORDER BY rowid DESC LIMIT 1""", (student_id, latest["uploaded_at"], latest["title"])).fetchone()
+    return json.loads(row["method"]) if row else []
 
 
 def latest_course(student_id: str):

@@ -102,3 +102,16 @@ def new_exercise(concept: str, mistake: str) -> dict:
         "expected_answer": _text(data.get("expected_answer")),
         "hint": _text(data.get("hint")),
     }
+
+
+def extract_method(course_text: str) -> list:
+    """The teacher's method in a course the student uploaded: a few short steps and notation
+    conventions, in the course's own words and language (backend/harness/course_method.py).
+    Not one of the six tools: the Harness calls it once, at upload."""
+    data = _ask_json(
+        "Here is a teacher's course a student uploaded. List the method the teacher wants followed: "
+        "at most 6 short lines, each one step or one notation convention, in the course's own words "
+        "and language. No exercise answers. "
+        'JSON: {"method": ["...", "..."]}\n\nCourse:\n' + str(course_text)[:8000])
+    method = data.get("method") if isinstance(data, dict) else None
+    return [_text(x) for x in method if _text(x)] if isinstance(method, list) else []

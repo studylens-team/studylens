@@ -317,6 +317,9 @@ class CourseTest(TempDb):
         self.assertEqual(memory.latest_course("s1")["text"], mocks.read_photo(b""))
         r = self.client.post("/courses/upload", data={"student_id": "s1"},
                              files={"file": ("cours.pdf", b"%PDF", "application/pdf")})
+        self.assertEqual(r.status_code, 422)  # PDFs are read since vote item 7; a broken one is refused
+        r = self.client.post("/courses/upload", data={"student_id": "s1"},
+                             files={"file": ("cours.docx", b"PK", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")})
         self.assertEqual(r.status_code, 415)
         self.assertEqual(self.client.post("/courses/upload", data={"student_id": "s1"}).status_code, 400)
 

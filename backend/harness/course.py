@@ -26,6 +26,8 @@ SAME_IDEA = [
     {"chain", "composee", "composition", "مركبة"},
     {"power", "puissance", "exponent", "قوة"},
     {"equation", "equations", "equation", "معادلة"},
+    {"solve", "solving", "resoudre", "resolution", "resous", "حل"},
+    {"move", "moving", "passer", "passe", "transposer", "other", "autre", "membre", "side", "cote", "نقل"},
     {"distribute", "distribution", "distributivity", "developper", "expand", "توزيع", "نشر"},
     {"sign", "signe", "minus", "moins", "إشارة"},
     {"limit", "limits", "limite", "limites", "نهاية"},
