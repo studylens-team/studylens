@@ -1,5 +1,9 @@
 """Hints never give the final answer. Run: python -m unittest discover -s tests -v"""
 
+import os as _os
+
+_os.environ.setdefault("TUTOR_LANGUAGE", "English")  # what tests/conftest.py does, for python -m unittest too
+
 import unittest
 
 from backend.harness.guard import guarded_hint, leaks_answer, safe_hint

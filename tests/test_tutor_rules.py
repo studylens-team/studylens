@@ -4,6 +4,10 @@ method, habit), the tutor speaking first in live mode, and the teacher's course.
 Run: python -m unittest discover -s tests -v
 """
 
+import os as _os
+
+_os.environ.setdefault("TUTOR_LANGUAGE", "English")  # what tests/conftest.py does, for python -m unittest too
+
 import asyncio
 import base64
 import json

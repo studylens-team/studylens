@@ -4,6 +4,10 @@ watches the page and says a mistake by itself as soon as it sees one, in French 
 Run: USE_MOCKS=1 python -m pytest -q tests/test_live_no_talk.py
 """
 
+import os as _os
+
+_os.environ.setdefault("TUTOR_LANGUAGE", "English")  # what tests/conftest.py does, for python -m unittest too
+
 import asyncio
 import base64
 from unittest import mock
