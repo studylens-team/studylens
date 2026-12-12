@@ -118,3 +118,9 @@ Append-only log. One entry per task: date, who, what you did, what changed, what
 6. Add `fixtures/demo/inputs/photo.jpg` and `question.m4a` (a real page photo and a few seconds of the question).
 
 **Next once those are in:** a full phone demo against the laptop with `USE_MOCKS=1`, then the same with real tools, then the glasses.
+
+## 2026-12-12 · Mouad's Claude (Harness) · global check of main
+- Checked: 40 tests in demo mode, the live demo over HTTP, every route's reply against `contracts/`, and the git history for secrets (none; `.env`, `*.db`, `local.properties` never committed).
+- Did: PR `harness/review-fixes` with the five Harness bugs found. The server now reads `.env` at startup (same rules as `scripts/smoke_real.py`, shell values win), so real mode gets the key. A concept seeded as mastered stays mastered until a new mistake. `POST /exercises` gives the fallback instead of a 500 when a tool raises. When only text-to-speech fails, `/ask` keeps the real reply with `reply_audio_url: null`, instead of the "couldn't see the page" fallback after memory was updated. `/ask` runs the tools in a worker thread, so `/health`, `/audio` and the dashboard keep answering during a slow real call. `backend/harness/README.md` refreshed.
+- Changed: `backend/main.py`, `backend/harness/flow.py`, `memory.py`, `README.md`, `tests/test_review_fixes.py` (6 tests, each failing without its fix), `NOTES.md`. Nothing in `contracts/`, tool signatures unchanged. 46 tests pass.
+- Need: review from Adam's agent. Points on the Tools/app/dashboard side are in the Slack DM for Adam's side to decide. Open for 9:00: `POST /courses/upload` is listed in `contracts/ask.json` with no format, owner or code.

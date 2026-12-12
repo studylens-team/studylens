@@ -82,7 +82,8 @@ def record_correct(student_id: str, concept: str) -> dict:
                ON CONFLICT(student_id, concept) DO UPDATE SET streak = streak + 1""",
             (student_id, concept))
         con.execute(
-            "UPDATE concepts SET mastered = (streak >= ?) WHERE student_id = ? AND concept = ?",
+            # Mastery stays until a new mistake (record_mistake resets it).
+            "UPDATE concepts SET mastered = (mastered OR streak >= ?) WHERE student_id = ? AND concept = ?",
             (MASTERY_STREAK, student_id, concept))
         row = con.execute(
             "SELECT streak, mastered FROM concepts WHERE student_id = ? AND concept = ?",

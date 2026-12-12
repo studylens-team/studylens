@@ -11,15 +11,36 @@ import os
 import re
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from pydantic import BaseModel
-
-from backend.harness import memory
-from backend.harness.flow import handle_ask, new_exercise
-
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_env(path: Path) -> None:
+    """Read KEY=value lines from .env, like scripts/smoke_real.py: comments and blanks are
+    skipped, blank values are ignored, and a value already set in the shell wins."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if value and key not in os.environ:
+            os.environ[key] = value
+
+
+# Before anything reads an env var: the key, USE_MOCKS, DATABASE_PATH, AUDIO_DIR, model names.
+load_env(ROOT / ".env")
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile  # noqa: E402
+from fastapi.concurrency import run_in_threadpool  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import FileResponse  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
+
+from backend.harness import memory  # noqa: E402
+from backend.harness.flow import handle_ask, new_exercise  # noqa: E402
+
 MOCK_AUDIO = ROOT / "fixtures" / "demo" / "tts.mp3"
 
 # Real speak() writes to AUDIO_DIR. Resolve it from the repo root before the tools are
@@ -52,7 +73,10 @@ async def ask(
     session_id: str = Form(...),
     mode: str = Form("hint"),
 ) -> dict:
-    return handle_ask(
+    # The tools block for up to ~48 s in real mode; run them in a worker thread so the server
+    # keeps answering /health, /audio and the dashboard meanwhile.
+    return await run_in_threadpool(
+        handle_ask,
         photo=await photo.read(),
         audio=await audio.read(),
         student_id=student_id,
