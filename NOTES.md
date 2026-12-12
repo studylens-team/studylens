@@ -161,3 +161,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## 2026-12-12 07:25 · Adam's agent · tools: blank TOOL_TIMEOUT_S, README real mode
 - `backend/tools/_openai.py`: `TIMEOUT_S` goes through `_setting()`, so a blank `TOOL_TIMEOUT_S` in `.env` means the default 8 s instead of breaking the tools on import. `tests/test_tools_timeout.py`: 2 tests.
 - `README.md` real mode: the "load `.env` into the shell" step is gone, since `backend/main.py` reads `.env` itself since #16.
+
+## 2026-12-12 10:40 · Mouad's Claude (for Adam's side) · app: live screen DRAFT (branch `app-live-draft`)
+- Did: a draft Live mode in the Android app against `contracts/live.json` (PR #24): a Live chip, open mic (PCM 24 kHz, voice-call source for echo cancellation), a frame about once a second, streamed tutor voice that stops on `speech_started`, phone voice in demo mode. Push-to-talk unchanged and back when live is off.
+- Changed: `live/LiveClient.kt`, `audio/PcmMic.kt`, `audio/PcmPlayer.kt` (new), `MainViewModel.kt`, `ui/MainScreen.kt`, `ReplyPlayer.say()`, `app/README.md`. No new dependency.
+- Not built or run (no Android SDK here). Draft for Adam's side to build, fix and own.

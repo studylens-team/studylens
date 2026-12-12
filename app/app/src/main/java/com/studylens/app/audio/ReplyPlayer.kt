@@ -71,6 +71,9 @@ class ReplyPlayer(context: Context) {
     tts.shutdown()
   }
 
+  /** Live demo mode: read a reply aloud with the phone's voice (no audio comes from the server). */
+  fun say(text: String) = speak(text)
+
   private fun speak(text: String) {
     if (ttsReady && text.isNotBlank()) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reply")
   }

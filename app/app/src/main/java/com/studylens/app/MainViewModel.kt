@@ -5,8 +5,12 @@ import androidx.camera.view.PreviewView
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.viewModelScope
+import com.studylens.app.audio.PcmMic
+import com.studylens.app.audio.PcmPlayer
 import com.studylens.app.audio.PushToTalkRecorder
 import com.studylens.app.audio.ReplyPlayer
+import com.studylens.app.live.LiveClient
+import com.studylens.app.live.LiveListener
 import com.studylens.app.net.AskClient
 import com.studylens.app.net.AskReply
 import com.studylens.app.source.FrameSource
@@ -14,7 +18,10 @@ import com.studylens.app.source.GlassesSource
 import com.studylens.app.source.PhoneCameraSource
 import com.studylens.app.source.SourceKind
 import java.util.UUID
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -36,6 +43,8 @@ data class UiState(
   val mocks: Boolean? = null,
   val status: String = "Hold the button and ask your question.",
   val reply: AskReply? = null,
+  /** DRAFT live mode: mic open, a frame per second, voice answers (contracts/live.json). */
+  val live: Boolean = false,
 )
 
 /** Push-to-talk: press starts recording, release grabs a photo, stops recording and posts both. */
@@ -141,7 +150,92 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   private fun currentSource() = sources.getValue(_state.value.source)
 
+  // ---- DRAFT live mode, for Adam's side to take over -------------------------------------
+
+  private var liveClient: LiveClient? = null
+  private var mic: PcmMic? = null
+  private var pcmPlayer: PcmPlayer? = null
+  private var frameJob: Job? = null
+  private var liveMocks = false
+  private var liveReply = AskReply("", "", null, null, null, null, false, null)
+
+  fun toggleLive() = if (_state.value.live) stopLive() else startLive()
+
+  private fun startLive() {
+    if (_state.value.busy || recorder.isRecording) return
+    player.stop()
+    val client = LiveClient(settings.baseUrl, settings.studentId, sessionId, liveListener)
+    liveClient = client
+    pcmPlayer = PcmPlayer()
+    liveReply = AskReply("", "", null, null, null, null, false, null)
+    _state.update { it.copy(live = true, reply = null, status = "Connecting live…") }
+    client.connect()
+  }
+
+  private fun stopLive() {
+    frameJob?.cancel()
+    frameJob = null
+    mic?.stop()
+    mic = null
+    liveClient?.close()
+    liveClient = null
+    pcmPlayer?.release()
+    pcmPlayer = null
+    player.stop()
+    _state.update { it.copy(live = false, status = "Hold the button and ask your question.") }
+  }
+
+  private val liveListener = object : LiveListener {
+    override fun onReady(mocks: Boolean) {
+      liveMocks = mocks
+      val client = liveClient ?: return
+      mic = PcmMic { pcm -> client.sendAudio(pcm) }.also { m ->
+        runCatching { m.start() }.onFailure { onError("Couldn't open the microphone.") }
+      }
+      frameJob = viewModelScope.launch {
+        while (isActive) {  // about one frame a second; the server keeps only the latest
+          runCatching { currentSource().grabJpeg() }.getOrNull()?.let(client::sendFrame)
+          delay(1000)
+        }
+      }
+      _state.update { it.copy(status = "Live: show your page and just talk.") }
+    }
+
+    override fun onSpeechStarted() {
+      pcmPlayer?.interrupt()  // the student talks over the tutor: go quiet at once
+      player.stop()
+      _state.update { it.copy(status = "Listening…") }
+    }
+
+    override fun onTranscript(text: String) = showLive(liveReply.copy(transcript = text, replyText = ""))
+
+    override fun onDetected(concept: String?, mistake: String?, step: String?) =
+      showLive(liveReply.copy(concept = concept, mistake = mistake, step = step))
+
+    override fun onAudio(pcm: ByteArray) {
+      pcmPlayer?.write(pcm)
+    }
+
+    override fun onReplyText(text: String) {
+      showLive(liveReply.copy(replyText = text))
+      if (liveMocks) player.say(text)  // demo mode sends no audio
+      _state.update { it.copy(status = "Live: show your page and just talk.") }
+    }
+
+    override fun onError(message: String) = _state.update { it.copy(status = message) }
+
+    override fun onClosed() {
+      if (_state.value.live) viewModelScope.launch { stopLive() }
+    }
+  }
+
+  private fun showLive(reply: AskReply) {
+    liveReply = reply
+    _state.update { it.copy(reply = reply) }
+  }
+
   override fun onCleared() {
+    stopLive()
     recorder.release()
     player.shutdown()
     currentSource().stop()

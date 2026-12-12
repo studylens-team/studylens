@@ -72,15 +72,23 @@ fun MainScreen(vm: MainViewModel) {
 
         CameraPreview(vm, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp)))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Mode.entries.forEach { mode ->
-            FilterChip(selected = state.mode == mode, onClick = { vm.selectMode(mode) }, label = { Text(mode.label) })
+        if (!state.live) {  // in live mode the tutor picks check, hint or exercise from what the student says
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Mode.entries.forEach { mode ->
+              FilterChip(selected = state.mode == mode, onClick = { vm.selectMode(mode) }, label = { Text(mode.label) })
+            }
           }
         }
 
         ReplyCard(state)
 
-        HoldToTalk(state, vm::onPressStart, vm::onPressEnd)
+        // DRAFT: live mode toggle. Push-to-talk stays as the fallback when live is off.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+          FilterChip(selected = state.live, onClick = vm::toggleLive, label = { Text(if (state.live) "Live on" else "Live") })
+          if (state.live) Text("Mic open. Talk any time, the tutor answers when you stop.", fontSize = 13.sp, color = Color(0xFF9FB3C8))
+        }
+
+        if (!state.live) HoldToTalk(state, vm::onPressStart, vm::onPressEnd)
       }
     }
 

@@ -33,6 +33,19 @@ recording to `POST /ask`, then speaks the tutor's reply.
 Phone and laptop must be on the same Wi-Fi. Plain HTTP is allowed by
 `res/xml/network_security_config.xml`, so no certificate is needed.
 
+## Live mode (DRAFT, for Adam's side to take over)
+
+A **Live** chip under the camera turns on the Gemini Live style mode from `contracts/live.json`
+(server side: PR #24). The mic stays open (`audio/PcmMic.kt`, PCM 16-bit 24 kHz from the
+voice-call source, which cancels echo), the app sends a frame about once a second, and the tutor
+answers when the student stops talking (`live/LiveClient.kt`, OkHttp WebSocket to `/live`). Its
+voice streams through `audio/PcmPlayer.kt`, which goes quiet at once on `speech_started`. In
+demo mode the server sends text only and the phone reads it aloud. Mode chips and the hold
+button are hidden while live is on; turning it off brings push-to-talk back.
+
+Not done yet: not built or run (no Android SDK here). In demo mode the phone's own voice may
+be picked up by the mic, so use headphones until that's handled.
+
 ## Glasses later
 
 `source/GlassesSource.kt` is the place for the Ray-Ban Meta glasses. The glasses toolkit (`mwdat`)
