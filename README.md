@@ -86,7 +86,7 @@ The app has not been built yet, and the glasses source is a stub. See `app/READM
 ## Tests
 
 ```
-python -m unittest discover -s tests -t .
+python -m unittest discover -s tests
 ```
 
 `tests/test_e2e_http.py` starts a real uvicorn server with mocks and a fresh database and plays the whole demo.
