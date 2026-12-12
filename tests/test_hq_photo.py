@@ -87,7 +87,7 @@ class DemoModeTest(TempDb):
             speak_then_pause(ws)  # "help me": the frame can't be read
             request, seen = until(ws, "photo_request")
             self.assertEqual(request, {"type": "photo_request", "reason": "unreadable_page",
-                                       "text": flow.ASK_PHOTO})
+                                       "text": flow.ASK_PHOTO, "caption": live.PHOTO_CAPTION})
             reply, _ = until(ws, "reply_text")
             self.assertEqual(reply["text"], flow.ASK_PHOTO)  # said out loud too
             until(ws, "reply_done")

@@ -4,7 +4,7 @@
 }
 * { box-sizing: border-box; }
 body { margin:0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
-header, #summary, main, footer, #banner { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+header, #summary, main, footer, #banner, .panel { max-width: 760px; margin: 0 auto; padding: 0 16px; }
 header { padding-top: 20px; }
 h1 { margin: 0; font-size: 1.4rem; }
 #who { margin: 2px 0 12px; color: var(--muted); }
@@ -22,3 +22,8 @@ h1 { margin: 0; font-size: 1.4rem; }
 .concept li { color: var(--text); }
 .concept .meta { color: var(--muted); font-size: .85rem; }
 footer { color: var(--muted); font-size: .8rem; padding-bottom: 24px; }
+.panel { margin: 12px auto; }
+.panel h2 { font-size: 1rem; margin: 0 0 6px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.panel ul { margin: 0 0 6px; padding-left: 18px; }
+.panel a { color: inherit; font-weight: 600; }

@@ -1,0 +1,13 @@
+{
+  "$comment": "New file (Dec 12, 17:00): the error grid for parents and teachers, shown on the dashboard. No other contract changes.",
+  "endpoints": {
+    "GET /student/{student_id}/errors": {
+      "response": {
+        "student_id": "string",
+        "totals": {"inattention": "integer", "method": "integer", "habit": "integer"},
+        "concepts": "object: concept name -> {inattention, method, habit} counts"
+      }
+    },
+    "GET /dashboard/": "the dashboard, served by the backend; it calls the same server, so no ?api= is needed"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "$comment": "New file (Dec 12, 16:46): parent and teacher settings for the tutor, since the pitch says parents set the rules. No other contract changes. The app has no call for these: only the /settings web page on the laptop changes them, so a student can't from the phone.",
+  "settings": {
+    "max_hints": "integer 1 to 10, default 3: hints on one exercise before the full solution",
+    "allow_solution": "boolean, default true: false means the tutor keeps giving hints and never the solution (give_solution stays false)",
+    "subjects": "list of strings, default [] (all subjects): live mode only helps with these and says so kindly otherwise",
+    "language": "string, default \"\" (the student's language): live mode always speaks this one"
+  },
+  "endpoints": {
+    "GET /settings": "HTML page for parents and teachers (open http://localhost:8000/settings on the laptop)",
+    "GET /settings/{student_id}": {
+      "response": {
+        "student_id": "string",
+        "pin_required": "boolean, true when SETTINGS_PIN is set in .env",
+        "max_hints": "integer",
+        "allow_solution": "boolean",
+        "subjects": "list of strings",
+        "language": "string",
+        "updated_at": "string date-time, or null when never changed"
+      }
+    },
+    "POST /settings/{student_id}": {
+      "content_type": "application/json",
+      "body": "any of the four settings (keys not sent stay as they are), plus \"pin\" when SETTINGS_PIN is set",
+      "response": "same as GET /settings/{student_id}",
+      "errors": {
+        "403": "wrong or missing PIN",
+        "422": "a value out of range or of the wrong kind (detail says which)"
+      }
+    }
+  },
+  "where_it_applies": {
+    "POST /ask and live tools (Harness)": "max_hints and allow_solution, on every hint",
+    "WS /live (OpenAI Realtime)": "all four, added to the tutor's rules when the session starts (only when they differ from the defaults)"
+  }
+}

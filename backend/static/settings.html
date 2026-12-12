@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyLens · réglages parents et profs</title>
+<style>
+  :root { color-scheme: light dark; --accent: #2f6fde; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; max-width: 560px; margin-inline: auto; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 16px; opacity: .75; font-size: .9rem; }
+  form { display: grid; gap: 14px; }
+  label { display: grid; gap: 4px; font-size: .92rem; }
+  label.check { display: flex; gap: 8px; align-items: center; }
+  input, select { font: inherit; padding: 8px; border-radius: 6px; border: 1px solid #8886; }
+  small { opacity: .65; }
+  button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--accent);
+           background: var(--accent); color: #fff; cursor: pointer; }
+  #status { min-height: 1.4em; font-weight: 600; }
+  .ok { color: #22a35a; } .err { color: #c0392b; }
+  #pinRow[hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>Réglages du tuteur</h1>
+<p class="sub">Pour les parents et les profs : ces règles s'appliquent au tuteur de l'élève, en mode live comme avec la photo.
+L'élève ne peut pas les changer depuis l'application.</p>
+
+<form id="form">
+  <label>Élève (identifiant)
+    <input id="student" value="s1" required>
+  </label>
+  <label>Nombre d'indices avant la solution
+    <input id="max_hints" type="number" min="1" max="10" value="3" required>
+  </label>
+  <label class="check"><input id="allow_solution" type="checkbox" checked> Le tuteur peut donner la solution complète après ces indices</label>
+  <label>Matières autorisées
+    <input id="subjects" placeholder="ex. maths, physique">
+    <small>Séparées par des virgules. Vide = toutes les matières.</small>
+  </label>
+  <label>Langue du tuteur
+    <input id="language" list="langs" placeholder="vide = la langue de l'élève">
+    <datalist id="langs"><option value="French"><option value="Moroccan Darija"><option value="Arabic"><option value="English"></datalist>
+  </label>
+  <label id="pinRow" hidden>Code PIN
+    <input id="pin" type="password" autocomplete="off">
+  </label>
+  <button type="submit">Enregistrer</button>
+  <div id="status"></div>
+</form>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const say = (text, cls) => { $("status").textContent = text; $("status").className = cls || ""; };
+
+function show(s) {
+  $("max_hints").value = s.max_hints;
+  $("allow_solution").checked = s.allow_solution;
+  $("subjects").value = (s.subjects || []).join(", ");
+  $("language").value = s.language || "";
+  $("pinRow").hidden = !s.pin_required;
+}
+
+async function load() {
+  const id = $("student").value.trim();
+  if (!id) return;
+  try {
+    const r = await fetch("/settings/" + encodeURIComponent(id));
+    show(await r.json());
+    say("");
+  } catch (e) { say("Serveur injoignable.", "err"); }
+}
+
+$("student").addEventListener("change", load);
+$("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const id = $("student").value.trim();
+  const body = {
+    max_hints: Number($("max_hints").value),
+    allow_solution: $("allow_solution").checked,
+    subjects: $("subjects").value.split(",").map((x) => x.trim()).filter(Boolean),
+    language: $("language").value.trim(),
+    pin: $("pin").value,
+  };
+  try {
+    const r = await fetch("/settings/" + encodeURIComponent(id), {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const data = await r.json();
+    if (!r.ok) { say(data.detail || "Erreur.", "err"); return; }
+    show(data);
+    say("Enregistré. Le tuteur les suit dès la prochaine question (et au prochain live).", "ok");
+  } catch (e) { say("Serveur injoignable.", "err"); }
+});
+load();
+</script>
+</body>
+</html>
