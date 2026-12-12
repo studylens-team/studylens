@@ -20,46 +20,67 @@ def _short(text) -> str:
     return text if len(text) <= MAX_TEXT else text[:MAX_TEXT - 1] + "…"
 
 
-def summarize(name: str, result) -> str:
-    """One line on what a tool gave back, without anything that must stay on the server."""
+def summarize(name: str, result, lang: str = "en") -> str:
+    """One line on what a tool gave back, without anything that must stay on the server.
+    In French when the tutor speaks French (the dashboard is in French)."""
+    fr = lang == "fr"
     if name == "transcribe":
-        return f'heard "{_short(result)}"'
+        return f'{"entendu" if fr else "heard"} "{_short(result)}"'
     if name == "read_photo":
         lines = [l for l in str(result or "").splitlines() if l.strip()]
-        return f"read {len(lines)} line(s): {_short(lines[0]) if lines else ''}"
+        first = _short(lines[0]) if lines else ""
+        return f"{len(lines)} ligne(s) lue(s) : {first}" if fr else f"read {len(lines)} line(s): {first}"
     if name == "check_work" and isinstance(result, dict):
         if result.get("correct"):
-            return f"correct ({result.get('concept') or 'no concept named'})"
+            named = result.get("concept") or ("aucune notion nommée" if fr else "no concept named")
+            return f"{'juste' if fr else 'correct'} ({named})"
+        if fr:
+            where = f" à l'étape {result['step']}" if result.get("step") else ""
+            kind = f", {KIND_FR.get(result['error_type'], result['error_type'])}" if result.get("error_type") else ""
+            return f"erreur{where}{kind} : {_short(result.get('mistake'))} ({result.get('concept')})"
         where = f" at step {result['step']}" if result.get("step") else ""
         kind = f", {result['error_type']}" if result.get("error_type") else ""
         return f"mistake{where}{kind}: {_short(result.get('mistake'))} ({result.get('concept')})"
     if name == "write_hint":
-        return f'hint: "{_short(result)}"'
+        return f'indice : "{_short(result)}"' if fr else f'hint: "{_short(result)}"'
     if name == "new_exercise" and isinstance(result, dict):
+        if fr:
+            return f'exercice sur {result.get("target_mistake")} : "{_short(result.get("exercise"))}"'
         return f'exercise on {result.get("target_mistake")}: "{_short(result.get("exercise"))}"'
     if name == "speak":
+        if fr:
+            return "voix prête" if result else "pas de voix (l'app lit le texte)"
         return "voice ready" if result else "no voice (the app reads the text)"
     return _short(result)
 
 
+# The words the trace uses for the three error kinds and the three modes, in French.
+KIND_FR = {"inattention": "étourderie", "method": "méthode", "habit": "habitude"}
+MODE_FR = {"hint": "indice", "check": "vérification", "exercise": "exercice"}
+
+
 class Trace:
-    def __init__(self, student_id: str, session_id: str, route: str, mode: str):
+    def __init__(self, student_id: str, session_id: str, route: str, mode: str, lang: str = "en"):
         self.student_id, self.session_id, self.route, self.mode = student_id, session_id, route, mode
+        self.lang = lang  # "fr" when the tutor speaks French: the trace lines are then in French
         self.steps, self.decision = [], ""
         self.started = time.monotonic()
 
-    def add(self, tool: str, ms: int, ok: bool, summary: str) -> None:
+    def add(self, tool: str, ms: int, ok: bool, summary: str, fr: str = None) -> None:
+        if self.lang == "fr" and fr:
+            summary = fr
         self.steps.append({"tool": tool, "ms": ms, "ok": ok, "summary": summary})
 
     def total_ms(self) -> int:
         return int((time.monotonic() - self.started) * 1000)
 
 
-def decide(text: str) -> None:
-    """Note what the Harness chose to do on this turn (no-op outside a traced turn)."""
+def decide(text: str, fr: str = None) -> None:
+    """Note what the Harness chose to do on this turn (no-op outside a traced turn),
+    in French when the trace is in French and a French text is given."""
     trace = CURRENT.get()
     if trace is not None:
-        trace.decision = text
+        trace.decision = fr if (trace.lang == "fr" and fr) else text
 
 
 class TracedTools:
@@ -81,7 +102,7 @@ class TracedTools:
                 self._trace.add(name, int((time.monotonic() - start) * 1000), False,
                                 _short(f"{type(exc).__name__}: {exc}"))
                 raise
-            self._trace.add(name, int((time.monotonic() - start) * 1000), True, summarize(name, result))
+            self._trace.add(name, int((time.monotonic() - start) * 1000), True, summarize(name, result, self._trace.lang))
             return result
 
         return traced

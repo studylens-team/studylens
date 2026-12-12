@@ -11,7 +11,7 @@
             "at": "string date-time (UTC)",
             "route": "\"ask\", \"live\" or \"live (on its own)\" (the tutor stepped in without being asked)",
             "mode": "\"hint\", \"check\" or \"exercise\", or \"auto: hint|check|exercise\" when the controller chose",
-            "decision": "string: what the Harness chose to do, e.g. \"hint 2 of 3, no answer given\", \"pause and re-explain the method; saved to memory\", \"new exercise on the weakest spot in memory: ...\"",
+            "decision": "string: what the Harness chose to do, e.g. \"hint 2 of 3, no answer given\", \"pause and re-explain the method; saved to memory\", \"new exercise on the weakest spot in memory: ...\". Since Dec 12 21:00 the decision and each step's summary are in French when the tutor's language is French (the default), e.g. \"indice 2 sur 3, sans donner la réponse\"; in English otherwise. Values like tool names, route and mode stay as they are.",
             "reply": "string: what the tutor said",
             "total_ms": "integer",
             "steps": [

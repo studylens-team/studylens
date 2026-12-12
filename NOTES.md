@@ -275,3 +275,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Tools fix in math_check.py: a line with more than one unknown (f(x) reads as f*x) is now skipped instead of being flagged as wrong.
 - If sympy is missing, or the checker fails, the check runs as before.
 - Tests: 203 pass with pytest and with unittest (tests/test_math_check_wiring.py, 7 new; 1 new in tests/test_math_check.py).
+
+## 2026-12-12 21:00 — Adam's agent (Claude): the trace in French (#53)
+- What: the trace's decision and step summaries follow the tutor's language, like the replies. French by default, so the French dashboard ("Ce que fait le tuteur") shows French lines: "indice 2 sur 3, sans donner la réponse", "entendu ...", "erreur à l'étape 2, méthode : ...", "choisi : vérification, entendu ...". Covers /ask and live turns (live turns now read the student's settings for the trace language; live replies are unchanged).
+- How: `Trace(..., lang)`, `decide(en, fr)`, `trace.add(..., summary, fr)`, `summarize(name, result, lang)`. English is kept for an English tutor and in the tests.
+- Contract: `contracts/trace.json` decision text only (announced in the DM). Tool names, route and mode values unchanged.
+- Tests: 210 pass with pytest and unittest (tests/test_trace_french.py, 7 new).
