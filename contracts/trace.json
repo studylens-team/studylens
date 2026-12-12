@@ -15,7 +15,7 @@
             "reply": "string: what the tutor said",
             "total_ms": "integer",
             "steps": [
-              {"tool": "transcribe | read_photo | controller | course | check_work | write_hint | new_exercise | speak (course: which passages of the student's uploaded course were used, see contracts/courses.json; controller: in mode auto, the mode chosen and why)",
+              {"tool": "transcribe | read_photo | controller | course | math_check | check_work | write_hint | new_exercise | speak (course: which passages of the student's uploaded course were used, see contracts/courses.json; controller: in mode auto, the mode chosen and why; math_check: when the page has two or more equation steps, whether a step changes the solutions, checked with sympy before check_work)",
                "ms": "integer", "ok": "boolean", "summary": "string, one line"}
             ]
           }

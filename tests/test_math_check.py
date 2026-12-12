@@ -52,6 +52,12 @@ class CheckStepsTest(unittest.TestCase):
         result = check_steps(["3(x-4)+2 = 5x-6", "3x-4+2 = 5x-6", "x = -2"])
         self.assertEqual(result["first_wrong"], 1)
 
+    def test_function_notation_is_skipped_not_flagged(self):
+        # a derivative page: f(x) reads as f*x, two unknowns, so the checker leaves it alone
+        result = check_steps(["f(x) = x^2+1", "f'(x) = 2x", "g(x) = 3x"])
+        self.assertIsNone(result["first_wrong"])
+        self.assertFalse(any(step["parsed"] for step in result["steps"]))
+
 
 if __name__ == "__main__":
     unittest.main()
