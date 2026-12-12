@@ -14,6 +14,8 @@ After a check, `practice_nudge` offers an exercise when the same mistake keeps c
 import re
 import unicodedata
 
+from backend.harness.wording import t
+
 # Asking for practice, not talking about the exercise on the page ("is this exercise right?").
 EXERCISE_WORDS = ("another exercise", "new exercise", "an exercise", "give me another", "another one",
                   "practice", "practise", "quiz me", "train me",
@@ -67,6 +69,5 @@ def choose(question: str, page: str = "") -> tuple:
 def practice_nudge(count: int) -> str:
     """A line added after a check when this mistake keeps coming back ('' otherwise)."""
     if count >= NUDGE_AFTER:
-        return (f" That's {count} times with this one. Say \"exercise\" and I'll give you one "
-                "made for it.")
+        return t("nudge", count=count)
     return ""

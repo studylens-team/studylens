@@ -253,8 +253,13 @@ def latest_course(student_id: str):
 # the tutor helps with, and the language it speaks. Only the /settings page changes them; the
 # app has no call for it.
 # The tutor speaks French unless a parent or teacher sets another language on /settings (Adam, Dec 12
-# 18:18). An empty language there means: answer in the student's own language.
-DEFAULT_LANGUAGE = "French"
+# 18:18). An empty language there means: answer in the student's own language. TUTOR_LANGUAGE in .env
+# changes the default for every student (the test suite sets English, see tests/conftest.py).
+def default_language(env=None) -> str:
+    return str((env if env is not None else os.environ).get("TUTOR_LANGUAGE") or "").strip()[:40] or "French"
+
+
+DEFAULT_LANGUAGE = default_language()
 DEFAULT_SETTINGS = {"max_hints": MAX_HINTS, "allow_solution": True, "subjects": [], "language": DEFAULT_LANGUAGE}
 HINTS_RANGE = (1, 10)
 

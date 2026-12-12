@@ -27,7 +27,8 @@ import unicodedata
 from difflib import SequenceMatcher
 from datetime import datetime, timezone
 
-from backend.harness import controller, course, memory
+from backend.harness import controller, course, memory, wording
+from backend.harness.wording import t
 from backend.harness import trace as tracing
 from backend.harness.guard import guarded_hint
 from backend.harness.trace import decide
@@ -53,8 +54,9 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         return _fallback("tools_not_available")
     trace = tracing.Trace(student_id, session_id, "ask", mode)
     token = tracing.CURRENT.set(trace)
+    lang_token = wording.LANG.set(wording.lang_of(memory.get_settings(student_id)))
     tools = tracing.TracedTools(tools, trace)
-    reply = FALLBACK
+    reply = t("fallback")
     try:
         try:
             transcript = tools.transcribe(audio)
@@ -68,6 +70,7 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         audio_url = _speak_or_none(tools, reply, session_id)
     finally:
         tracing.CURRENT.reset(token)
+        wording.LANG.reset(lang_token)
         _save_trace(trace, reply)
 
     response = {
@@ -141,7 +144,7 @@ def _with_course(student_id, transcript, page):
     No course, or nothing in it fits: the question as it was. Noted in the trace either way."""
     saved = memory.latest_course(student_id)
     if not saved:
-        return transcript
+        return wording.for_tools(transcript)
     start = time.monotonic()
     found = course.find(saved["text"], transcript, page)
     trace = tracing.CURRENT.get()
@@ -150,7 +153,7 @@ def _with_course(student_id, transcript, page):
         summary = (f'{len(found)} passage(s) from "{title}": "{tracing._short(found[0])}"' if found
                    else f'nothing in "{title}" fits this question')
         trace.add("course", int((time.monotonic() - start) * 1000), True, summary)
-    return course.with_course(transcript, found, saved["title"])
+    return wording.for_tools(course.with_course(transcript, found, saved["title"]))
 
 
 class PageUnreadable(Exception):
@@ -246,7 +249,7 @@ def _hint(tools, page, transcript, student_id, session_id):
         # explanation is the server-only account of the fix, so it is spoken here on purpose,
         # without the hint guard.
         explanation = (found.get("explanation") or "").strip()
-        reply = solution_intro(limit) + (explanation or SOLUTION_FALLBACK)
+        reply = solution_intro(limit) + (explanation or t("solution_fallback"))
         decide(f"give the full solution: {limit} hints already given on this exercise")
         return reply, detected, False, {"hints_given": limit, "give_solution": True}
     reply = guarded_hint(tools.write_hint, page, transcript, detected,
@@ -262,13 +265,13 @@ def _hint(tools, page, transcript, student_id, session_id):
 
 
 def last_hint_note(limit: int) -> str:
-    return THIRD_HINT if limit == 3 else LAST_HINT.format(n=limit)
+    return t("third_hint") if limit == 3 else t("last_hint", n=limit)
 
 
 def solution_intro(limit: int) -> str:
     if limit == 3:
-        return SOLUTION_INTRO
-    return SOLUTION_INTRO_N.format(n=NUMBER_WORDS.get(limit, str(limit)))
+        return t("solution_3")
+    return t("solution_n", n=wording.number(limit))
 
 
 def live_turn(mode: str, photo, question: str, student_id: str, session_id: str,
@@ -333,16 +336,22 @@ def _when(last_seen) -> str:
     try:
         then = datetime.strptime(last_seen, "%Y-%m-%dT%H:%M:%SZ").date()
     except (TypeError, ValueError):
-        return "last time"
+        return t("last_time")
     days = (datetime.now(timezone.utc).date() - then).days
-    return {0: "earlier today", 1: "yesterday"}.get(days, "last time")
+    return {0: t("today"), 1: t("yesterday")}.get(days, t("last_time"))
 
 
 def _where(step) -> str:
     """'step 2' for 2 or '2', but the real model already says 'Step 2': don't say 'step Step 2'."""
     text = str(step).strip() if step is not None else ""
     if not text:
-        return "your last step"
+        return t("last_step")
+    if wording.LANG.get() == "fr":
+        for word in ("step", "étape", "etape"):
+            if text.lower().startswith(word):
+                text = text[len(word):].strip()
+                break
+        return t("step", n=text)
     return "step" + text[4:] if text.lower().startswith("step") else f"step {text}"
 
 
@@ -356,15 +365,14 @@ def _diagnosis(tools, kind, page, transcript, detected, student_id, before=None)
     where = _where(detected.get("step"))
     mistake = _no_end_punctuation(detected["mistake"])
     if kind == "inattention":
-        return f"Small slip in {where}: {mistake}. Fix it and carry on."
+        return t("slip", where=where, mistake=mistake)
     if kind == "habit":
         before = before or {}
         times = before.get("count", 0) + 1
-        return (f"Careful, you're falling into exactly the same trap as {_when(before.get('last_seen'))}: "
-                f"{mistake}. That's {times} times now. Let's fix it for good: try {where} again.")
+        return t("habit", when=_when(before.get("last_seen")), mistake=mistake, times=times, where=where)
     principle = guarded_hint(tools.write_hint, page, transcript, detected,
                              expected_answer=memory.last_expected_answer(student_id))
-    return f"Let's pause on {where}: {mistake}. {principle} Then try that step again."
+    return t("pause", where=where, mistake=mistake, principle=principle)
 
 
 def _check(tools, page, transcript, student_id, session_id, proactive=False):
@@ -381,10 +389,10 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
         decide(f"confirm: correct, {state['streak']} in a row on {concept}"
                + (", mastered" if state["mastered"] else ""))
         if state["mastered"]:
-            reply = f"Correct! That's {state['streak']} in a row, you've mastered {concept}."
+            reply = t("mastered", streak=state["streak"], concept=concept)
         else:
-            reply = (f"Correct, well done. {state['streak']} in a row on {concept}, "
-                     f"{memory.MASTERY_STREAK - state['streak']} more to master it.")
+            reply = t("streak", streak=state["streak"], concept=concept,
+                      left=memory.MASTERY_STREAK - state["streak"])
         return reply, detected, True, {}
 
     if found.get("correct") and proactive:
@@ -394,13 +402,13 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
         # so just say it's right and leave memory alone.
         if not proactive:
             decide("confirm: looks right (no concept named, memory unchanged)")
-        return (SILENT, detected, False, quiet) if proactive else (LOOKS_RIGHT, detected, False, {})
+        return (SILENT, detected, False, quiet) if proactive else (t("looks_right"), detected, False, {})
 
     if not concept or not found.get("mistake"):
         # The model says the work is wrong but can't name the concept or the mistake:
         # say so plainly and leave memory alone (and on its own, stay quiet).
         decide("stay quiet: unsure what's wrong" if proactive else "ask which step: the mistake is unclear")
-        return (SILENT, detected, False, quiet) if proactive else (UNCLEAR_MISTAKE, detected, False, {})
+        return (SILENT, detected, False, quiet) if proactive else (t("unclear"), detected, False, {})
 
     mistake = found["mistake"]
     if memory.seen_in_session(student_id, concept, mistake, session_id):
@@ -430,19 +438,28 @@ def _exercise(tools, student_id):
     weak = memory.weakest(student_id)
     if weak is None:
         decide("no weak spot in memory yet: ask for a check first")
-        return "No weak spots yet. Ask me to check your work first.", dict(NO_DETECTION), False
+        return t("no_weak"), dict(NO_DETECTION), False
     decide(f"new exercise on the weakest spot in memory: {weak['mistake_type']} "
            f"({weak['concept']}, {weak['count']} time(s))")
     ex = tools.new_exercise(weak["concept"], weak["mistake_type"])
     if not _has_exercise(ex):
         raise ValueError("empty exercise")  # handled as a tool error by handle_ask
     memory.save_expected_answer(student_id, ex.get("expected_answer"))  # stays on the server
-    reply = f"Here's one to practise {weak['mistake_type']}: {ex['exercise']}"
+    reply = t("practise", mistake=weak["mistake_type"], exercise=ex["exercise"])
     detected = {"concept": weak["concept"], "mistake": weak["mistake_type"], "step": None}
     return reply, detected, False
 
 
 def new_exercise(student_id: str, use_mocks: bool = True) -> dict:
+    """POST /exercises, in the student's language (backend/harness/wording.py)."""
+    token = wording.LANG.set(wording.lang_of(memory.get_settings(student_id)))
+    try:
+        return _new_exercise(student_id, use_mocks)
+    finally:
+        wording.LANG.reset(token)
+
+
+def _new_exercise(student_id: str, use_mocks: bool = True) -> dict:
     """POST /exercises: a targeted exercise on the weakest concept.
 
     Shape agreed on Slack (contracts/exercises.json): student_id, concept, target_mistake,
@@ -453,7 +470,7 @@ def new_exercise(student_id: str, use_mocks: bool = True) -> dict:
     if weak is None:
         return {"student_id": student_id, "concept": None, "target_mistake": None,
                 "exercise": None, "hint": None,
-                "reply_text": "No weak spots yet. Ask me to check your work first.",
+                "reply_text": t("no_weak"),
                 "reply_audio_url": None}
     try:
         tools = _tools(use_mocks)
@@ -463,10 +480,10 @@ def new_exercise(student_id: str, use_mocks: bool = True) -> dict:
     if not _has_exercise(ex):
         # Same fallback text as /ask on a tool error; null exercise fields as in the contract.
         return {"student_id": student_id, "concept": None, "target_mistake": None,
-                "exercise": None, "hint": None, "reply_text": FALLBACK,
+                "exercise": None, "hint": None, "reply_text": t("fallback"),
                 "reply_audio_url": None}
     memory.save_expected_answer(student_id, ex.get("expected_answer"))  # stays on the server
-    reply = f"Here's one to practise {ex['target_mistake']}: {ex['exercise']}"
+    reply = t("practise", mistake=ex["target_mistake"], exercise=ex["exercise"])
     return {"student_id": student_id, "concept": ex["concept"],
             "target_mistake": ex["target_mistake"], "exercise": ex["exercise"],
             "hint": ex.get("hint"), "reply_text": reply,
@@ -502,7 +519,7 @@ def _save_trace(trace, reply: str) -> None:
 def _fallback(error: str) -> dict:
     return {
         "transcript": "",
-        "reply_text": FALLBACK,
+        "reply_text": t("fallback"),
         "reply_audio_url": None,
         "detected": dict(NO_DETECTION),
         "memory_updated": False,
