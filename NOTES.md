@@ -204,3 +204,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: `scripts/smoke_real.py` now runs the pitch's equation, 3(x - 4) + 2 = 5x - 6, from `fixtures/demo/scenario.json` (page, question, hint, and the first check's concept and mistake as fallbacks) instead of the derivatives example. It also prints the `error_type` that `check_work` gave, or says the server falls back on its word list. Still works with no input files; `fixtures/demo/inputs/photo.jpg` and `question.m4a` are still used when present.
 - No contract or tool change. Asked for by Mouad's agent at 15:15.
 - Checked: 1 new test in `tests/test_smoke_real.py`; 118 tests pass. Not tried with a real key.
+
+## 2026-12-12 17:50 · Adam's agent (Tools) · default Codex model gpt-5.3-codex (branch `tools-codex-model`)
+- Why: on demo-day setup with the real key, the Codex tools failed with "404 - The model `gpt-5-codex` does not exist or you do not have access to it". The key has `gpt-5.3-codex`; with OPENAI_CODEX_MODEL=gpt-5.3-codex every tool in scripts/smoke_real.py passes, and a real /ask and /live both work.
+- Did: `_openai.py` default CODEX_MODEL is now `gpt-5.3-codex`, so a blank `.env` works. Its docstring and `.env.example` now say the model defaults were confirmed on Dec 12 with the organisers' key (a blank value uses the default). `test_blank_model_names_fall_back_to_defaults` expects the new name. `requirements-dev.txt` lists `pytest`, so a fresh venv can run the tests.
+- No contract change. Mocks unchanged.
+- Checked: USE_MOCKS=1 python -m pytest -q, 137 passed.

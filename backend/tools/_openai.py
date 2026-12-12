@@ -1,7 +1,9 @@
 """Shared OpenAI client and settings for the real tools.
 
 The SDK is imported only when a real call runs, so USE_MOCKS=1 works without it.
-Model names come from env vars; the defaults are placeholders to confirm at 9:00 Dec 12.
+Model names come from env vars. The defaults were confirmed on Dec 12 with the organisers' key: vision
+gpt-4o-mini, stt gpt-4o-mini-transcribe, tts gpt-4o-mini-tts/alloy, codex gpt-5.3-codex, realtime
+gpt-realtime-2.1-mini (the realtime default lives in backend/live.py).
 """
 
 import os
@@ -19,7 +21,7 @@ VISION_MODEL = _setting("OPENAI_VISION_MODEL", "gpt-4o-mini")
 STT_MODEL = _setting("OPENAI_STT_MODEL", "gpt-4o-mini-transcribe")
 TTS_MODEL = _setting("OPENAI_TTS_MODEL", "gpt-4o-mini-tts")
 TTS_VOICE = _setting("OPENAI_TTS_VOICE", "alloy")
-CODEX_MODEL = _setting("OPENAI_CODEX_MODEL", "gpt-5-codex")
+CODEX_MODEL = _setting("OPENAI_CODEX_MODEL", "gpt-5.3-codex")
 
 _client = None
 
