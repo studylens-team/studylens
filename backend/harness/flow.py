@@ -30,7 +30,7 @@ from datetime import datetime, timezone
 from backend.harness import controller, course, memory, wording
 from backend.harness.wording import t
 from backend.harness import trace as tracing
-from backend.harness import course_method
+from backend.harness import course_method, similar
 from backend.harness.guard import asks_for_answer, guarded_hint, leaks_answer
 from backend.harness.trace import decide
 from backend.tools import mocks
@@ -581,7 +581,9 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
         return (SILENT, detected, False, quiet) if proactive else (t("unclear"), detected, False, {})
 
     mistake = found["mistake"]
-    if memory.seen_in_session(student_id, concept, mistake, session_id):
+    # The same mistake may come back in other words (the model rewords it each time): match on
+    # meaning (backend/harness/similar.py), so the habit and the session's repeats are recognised.
+    if similar.match(memory.session_mistakes(student_id, session_id), concept, mistake):
         # Already raised in this session: on its own the tutor doesn't repeat itself; asked, it
         # answers again without counting the same mistake twice.
         if proactive:
@@ -593,7 +595,14 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
         reply = _diagnosis(tools, kind, page, transcript, detected, student_id)
         return reply, detected, False, {"error_type": kind}
 
-    before = memory.find(student_id, concept, mistake)  # seen before, so in an earlier session
+    before = similar.match(memory.get_records(student_id), concept, mistake)  # so in an earlier session
+    if before and (before["concept"], before["mistake_type"]) != (concept, mistake):
+        trace = tracing.CURRENT.get()
+        if trace is not None:
+            trace.add("memory", 0, True,
+                      f'same mistake as before, in other words: "{tracing._short(before["mistake_type"])}"',
+                      f'même erreur qu\'avant, avec d\'autres mots : « {tracing._short(before["mistake_type"])} »')
+        concept, mistake = before["concept"], before["mistake_type"]  # count it on the record it repeats
     kind = "habit" if before else classify(found)
     decide({"inattention": "point out a quick slip, keep the rhythm",
             "method": "pause and re-explain the method",
