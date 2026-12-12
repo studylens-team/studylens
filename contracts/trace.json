@@ -10,12 +10,12 @@
             "session_id": "string",
             "at": "string date-time (UTC)",
             "route": "\"ask\", \"live\" or \"live (on its own)\" (the tutor stepped in without being asked)",
-            "mode": "\"hint\", \"check\" or \"exercise\"",
+            "mode": "\"hint\", \"check\" or \"exercise\", or \"auto: hint|check|exercise\" when the controller chose",
             "decision": "string: what the Harness chose to do, e.g. \"hint 2 of 3, no answer given\", \"pause and re-explain the method; saved to memory\", \"new exercise on the weakest spot in memory: ...\"",
             "reply": "string: what the tutor said",
             "total_ms": "integer",
             "steps": [
-              {"tool": "transcribe | read_photo | course | check_work | write_hint | new_exercise | speak (course: which passages of the student's uploaded course were used, see contracts/courses.json)",
+              {"tool": "transcribe | read_photo | controller | course | check_work | write_hint | new_exercise | speak (course: which passages of the student's uploaded course were used, see contracts/courses.json; controller: in mode auto, the mode chosen and why)",
                "ms": "integer", "ok": "boolean", "summary": "string, one line"}
             ]
           }
