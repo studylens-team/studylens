@@ -1,5 +1,5 @@
 # StudyLens
-HIIIIII
+HIIIIIII
 
 StudyLens is a learning assistant for students, built for the Codex Hackathon in Berkane (Dec 12-13, 2026).
 The student points the phone camera (or, later, Ray-Ban Meta glasses) at their work and asks a question by voice.
