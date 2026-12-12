@@ -1,0 +1,204 @@
+package com.studylens.app.ui
+
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.studylens.app.Mode
+import com.studylens.app.MainViewModel
+import com.studylens.app.UiState
+import com.studylens.app.source.SourceKind
+
+@Composable
+fun MainScreen(vm: MainViewModel) {
+  val state by vm.state.collectAsState()
+  var showSettings by remember { mutableStateOf(false) }
+
+  MaterialTheme(colorScheme = darkColorScheme()) {
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF101418)) {
+      Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text("StudyLens", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+          SourceKind.entries.forEach { kind ->
+            FilterChip(
+              selected = state.source == kind,
+              onClick = { vm.selectSource(kind) },
+              label = { Text(if (kind == SourceKind.PHONE) "Phone" else "Glasses") },
+              modifier = Modifier.padding(start = 6.dp),
+            )
+          }
+          TextButton(onClick = { showSettings = true }) { Text("Settings") }
+        }
+
+        CameraPreview(vm, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp)))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Mode.entries.forEach { mode ->
+            FilterChip(selected = state.mode == mode, onClick = { vm.selectMode(mode) }, label = { Text(mode.label) })
+          }
+        }
+
+        ReplyCard(state)
+
+        HoldToTalk(state, vm::onPressStart, vm::onPressEnd)
+      }
+    }
+
+    if (showSettings) {
+      SettingsDialog(state, onDismiss = { showSettings = false }) { url, student ->
+        vm.saveSettings(url, student)
+        showSettings = false
+      }
+    }
+  }
+}
+
+@Composable
+private fun CameraPreview(vm: MainViewModel, modifier: Modifier) {
+  val owner = LocalLifecycleOwner.current
+  AndroidView(
+    modifier = modifier.background(Color.Black),
+    factory = { ctx ->
+      PreviewView(ctx).apply {
+        scaleType = PreviewView.ScaleType.FILL_CENTER
+        vm.bindCamera(owner, this)
+      }
+    },
+  )
+}
+
+@Composable
+private fun ReplyCard(state: UiState) {
+  Column(
+    Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp))
+      .background(Color(0xFF1B2229)).padding(12.dp).verticalScroll(rememberScrollState()),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    if (state.status.isNotEmpty()) Text(state.status, color = Color(0xFF9FB3C8), fontSize = 14.sp)
+    val reply = state.reply ?: return@Column
+    Text(reply.replyText, fontSize = 18.sp)
+    val detected = listOfNotNull(
+      reply.concept?.let { "Concept: $it" },
+      reply.mistake?.let { "Mistake: $it" },
+      reply.step?.let { "Step: $it" },
+    )
+    if (detected.isNotEmpty()) Text(detected.joinToString("  ·  "), color = Color(0xFFF2C14E), fontSize = 13.sp)
+    if (reply.transcript.isNotEmpty()) Text("You said: ${reply.transcript}", color = Color(0xFF9FB3C8), fontSize = 13.sp)
+  }
+}
+
+@Composable
+private fun HoldToTalk(state: UiState, onStart: () -> Unit, onEnd: () -> Unit) {
+  val start by rememberUpdatedState(onStart)
+  val end by rememberUpdatedState(onEnd)
+  val label = when {
+    state.recording -> "Release to send"
+    state.busy -> "Thinking…"
+    else -> "Hold to talk"
+  }
+  val color = when {
+    state.recording -> Color(0xFFE5484D)
+    state.busy -> Color(0xFF3A4550)
+    else -> Color(0xFF2F80ED)
+  }
+  Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box(
+      Modifier.size(132.dp).clip(CircleShape).background(color).pointerInput(Unit) {
+        detectTapGestures(onPress = {
+          start()
+          try {
+            tryAwaitRelease()
+          } finally {
+            end()
+          }
+        })
+      },
+      contentAlignment = Alignment.Center,
+    ) {
+      Text(label, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(12.dp))
+    }
+  }
+}
+
+@Composable
+private fun SettingsDialog(state: UiState, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+  var url by remember { mutableStateOf(state.baseUrl) }
+  var student by remember { mutableStateOf(state.studentId) }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Settings") },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(url, { url = it }, label = { Text("Laptop address, e.g. 192.168.1.20:8000") }, singleLine = true)
+        OutlinedTextField(student, { student = it }, label = { Text("Student id") }, singleLine = true)
+        Text(
+          when (state.mocks) {
+            true -> "Backend reachable, demo mode."
+            false -> "Backend reachable."
+            null -> "Backend not reached yet."
+          },
+          fontSize = 13.sp,
+        )
+      }
+    },
+    confirmButton = { Button(onClick = { onSave(url, student) }) { Text("Save") } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+  )
+}
+
+@Composable
+fun PermissionScreen(onAsk: () -> Unit) {
+  MaterialTheme(colorScheme = darkColorScheme()) {
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF101418)) {
+      Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        Text("StudyLens needs the camera to see your page and the microphone to hear your question.", textAlign = TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onAsk) { Text("Allow camera and microphone") }
+      }
+    }
+  }
+}
