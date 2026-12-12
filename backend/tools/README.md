@@ -3,7 +3,8 @@
 Wrappers around the OpenAI models, behind the same six functions as `mocks.py`:
 `transcribe(audio)`, `read_photo(photo)`, `check_work(page_text, question, attempt=0)`,
 `write_hint(page_text, question, detected)`, `new_exercise(concept, mistake)`, `speak(text, session_id)`.
-`check_work` returns `{concept, mistake, step, correct, explanation}` and `new_exercise` returns
+`check_work` returns `{concept, mistake, step, correct, explanation}`, plus `error_type`
+(`inattention` or `method`) from the real model when it gives one, and `new_exercise` returns
 `{concept, target_mistake, exercise, expected_answer, hint}`, the same shapes as the mocks on `setup/demo-flow`.
 `expected_answer` and `explanation` are for the server only.
 
