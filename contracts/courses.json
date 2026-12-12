@@ -33,6 +33,6 @@
   "behaviour": {
     "latest_wins": "The tutor follows the latest course the student sent.",
     "live_mode": "In real mode, /live adds the course (first 6000 characters) to the tutor's instructions: follow its method, vocabulary and notation.",
-    "ask_mode": "POST /ask does not use the course yet (the six tool signatures stay as agreed)."
+    "ask_mode": "Since Dec 12 18:50: on /ask (hint and check) and on each live turn, the Harness picks the passages of the latest course that fit the question and the page (keyword scoring, at most 2 passages, 1500 characters) and adds them to the question it hands to check_work and write_hint, marked as context. The six tool signatures stay as agreed. Exercise mode does not use the course yet. The trace (contracts/trace.json) shows the passages used as the tool \"course\"."
   }
 }

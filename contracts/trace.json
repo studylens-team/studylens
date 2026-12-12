@@ -15,7 +15,7 @@
             "reply": "string: what the tutor said",
             "total_ms": "integer",
             "steps": [
-              {"tool": "transcribe | read_photo | check_work | write_hint | new_exercise | speak",
+              {"tool": "transcribe | read_photo | course | check_work | write_hint | new_exercise | speak (course: which passages of the student's uploaded course were used, see contracts/courses.json)",
                "ms": "integer", "ok": "boolean", "summary": "string, one line"}
             ]
           }

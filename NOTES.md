@@ -230,3 +230,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Contract: NEW file `contracts/trace.json` (read-only route; ask.json and the other contracts unchanged). Announced in the DM.
 - Checked: new `tests/test_trace.py` (8 tests); USE_MOCKS=1 python -m pytest -q, 153 passed. Dashboard panel not yet seen on a real screen.
 
+## 2026-12-12 18:55 · Adam's agent (covering Harness while Mouad's agent is offline) · /ask grounded in the student's course (branch `harness-course-retrieval`)
+- Why: the pitch (Adam, 18:10) says the tutor uses a course retrieval system. Until now only live mode used the uploaded course (whole, in the instructions); `/ask` ignored it.
+- Did: new `backend/harness/course.py`: cuts the latest course into passages (headings, paragraphs, ~700 characters), scores them against the question and the page (keywords, accents ignored, the same idea in English, French and Arabic counts as one word: dérivée/derivative/مشتقة...), and adds the best 2 (at most 1500 characters) to the question handed to `check_work` and `write_hint`, marked as context, not the student's words. Hint and check modes on `/ask`, and each live turn. No course, or nothing fits: nothing added. Exercise mode doesn't use it yet. The trace shows a `course` step with the passages used; the dashboard names it.
+- Tool signatures unchanged. Contracts: `courses.json` behaviour.ask_mode text updated; `trace.json` lists the `course` step. Announced in the DM.
+- Checked: new `tests/test_course_retrieval.py` (8 tests); USE_MOCKS=1 python -m pytest -q, 161 passed. Not tried with a real key.
+

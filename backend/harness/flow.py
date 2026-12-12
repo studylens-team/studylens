@@ -22,11 +22,12 @@ Tools: mocks when USE_MOCKS=1, otherwise the real wrappers in backend/tools/real
 
 import logging
 import re
+import time
 import unicodedata
 from difflib import SequenceMatcher
 from datetime import datetime, timezone
 
-from backend.harness import memory
+from backend.harness import course, memory
 from backend.harness import trace as tracing
 from backend.harness.guard import guarded_hint
 from backend.harness.trace import decide
@@ -86,9 +87,27 @@ def _run(tools, mode, photo, transcript, student_id, session_id, proactive=False
     if mode == "exercise":
         return (*_exercise(tools, student_id), {})
     page = _read_page(tools, photo)
+    transcript = _with_course(student_id, transcript, page)
     if mode == "check":
         return _check(tools, page, transcript, student_id, session_id, proactive)
     return _hint(tools, page, transcript, student_id, session_id)
+
+
+def _with_course(student_id, transcript, page):
+    """The question with the passages of the student's course that fit it (backend/harness/course.py).
+    No course, or nothing in it fits: the question as it was. Noted in the trace either way."""
+    saved = memory.latest_course(student_id)
+    if not saved:
+        return transcript
+    start = time.monotonic()
+    found = course.find(saved["text"], transcript, page)
+    trace = tracing.CURRENT.get()
+    if trace is not None:
+        title = saved["title"]
+        summary = (f'{len(found)} passage(s) from "{title}": "{tracing._short(found[0])}"' if found
+                   else f'nothing in "{title}" fits this question')
+        trace.add("course", int((time.monotonic() - start) * 1000), True, summary)
+    return course.with_course(transcript, found, saved["title"])
 
 
 class PageUnreadable(Exception):
