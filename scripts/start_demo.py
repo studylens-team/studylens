@@ -10,6 +10,8 @@ It:
 2. in real mode, runs scripts/smoke_real.py once, so a wrong key or model name shows before the
    jury does (skip with --no-smoke);
 3. with --seed, loads "yesterday's" mistake (scripts/seed_demo.py) for the habit part of the demo;
+   with --recall, also the demo's past mistake in French, recalled at the start of a live session
+   ("Rappel : ..."; DEMO ONLY);
 4. starts the server on all interfaces and waits for /health;
 5. prints the address to type in the app (or to put in app/local.properties before Build);
 6. opens the live test page, the parents' settings and the dashboard in the browser
@@ -93,6 +95,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-smoke", action="store_true", help="skip the real-tools test")
     ap.add_argument("--no-browser", action="store_true", help="don't open the pages")
     ap.add_argument("--seed", action="store_true", help="load yesterday's mistake for the habit demo")
+    ap.add_argument("--recall", action="store_true",
+                    help="also load the demo's past mistake for the 'Rappel' at the start of a session (demo only)")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = ap.parse_args(argv)
 
@@ -117,8 +121,9 @@ def main(argv=None) -> int:
         code = subprocess.call([sys.executable, str(ROOT / "scripts" / "smoke_real.py")], cwd=ROOT, env=env)
         if code != 0:
             print("! Some tools failed above. Fix the model names in .env, or run with --demo as a backup.")
-    if args.seed:
-        subprocess.call([sys.executable, str(ROOT / "scripts" / "seed_demo.py")], cwd=ROOT, env=env)
+    if args.seed or args.recall:
+        subprocess.call([sys.executable, str(ROOT / "scripts" / "seed_demo.py")] + (["--recall"] if args.recall else []),
+                        cwd=ROOT, env=env)
 
     print(f"\nStarting the server on port {args.port} ({'demo' if args.demo else 'real'} mode)...")
     proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "backend.main:app", "--host", "0.0.0.0",

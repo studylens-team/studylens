@@ -1,0 +1,13 @@
+{
+  "$comment": "DEMO ONLY, loaded only with `python scripts/seed_demo.py --recall` (or start_demo.py --recall): one realistic past mistake for the demo student, so the start of a live session shows \"Rappel : ...\" on camera. It is written to the real memory (SQLite) like any mistake, so the recall the video shows is read from the database, not scripted. The equation of the demo: 3(x - 4) + 2 = 5x - 6 gives 3x - 10 = 5x - 6, and moving -10 to the other side gives +10. Do not load it for a real student.",
+  "student_id": "s1",
+  "records": [
+    {
+      "concept": "équations du premier degré",
+      "mistake_type": "signe du −10 pas changé en le passant de l'autre côté",
+      "count": 2,
+      "days_ago": 0.9,
+      "mastered": false
+    }
+  ]
+}

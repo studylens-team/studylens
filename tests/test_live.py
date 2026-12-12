@@ -68,6 +68,11 @@ class TempDb(unittest.TestCase):
         os.environ["DATABASE_PATH"] = os.path.join(tempfile.mkdtemp(), "live.db")
         memory.seed(SEED)
         self.student = SEED["student_id"]
+        # The recall of a past mistake at the start of a session has its own tests
+        # (tests/test_visible_memory.py); these tests count the messages of a turn without it.
+        recall = mock.patch.object(live.LiveSession, "load_recall", return_value=None)
+        recall.start()
+        self.addCleanup(recall.stop)
 
     def tearDown(self):
         if self._old_db is None:
