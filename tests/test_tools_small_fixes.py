@@ -62,7 +62,7 @@ class BlankModelNameTest(unittest.TestCase):
             self.assertEqual(_openai.STT_MODEL, "gpt-4o-mini-transcribe")
             self.assertEqual(_openai.TTS_MODEL, "gpt-4o-mini-tts")
             self.assertEqual(_openai.TTS_VOICE, "alloy")
-            self.assertEqual(_openai.CODEX_MODEL, "gpt-5-codex")
+            self.assertEqual(_openai.CODEX_MODEL, "gpt-5.3-codex")
 
     def test_set_model_name_wins(self):
         with mock.patch.dict(os.environ, {"OPENAI_CODEX_MODEL": "my-model"}):
