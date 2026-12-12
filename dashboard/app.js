@@ -148,7 +148,7 @@
     box.appendChild(a);
   }
 
-  var TOOL_NAMES = { transcribe: "Speech to text", course: "Course: find the right passage", controller: "Controller: choose hint, check or exercise", read_photo: "Vision: read the page", check_work: "Codex: check the work",
+  var TOOL_NAMES = { transcribe: "Speech to text", course: "Course: find the right passage", controller: "Controller: choose hint, check or exercise", read_photo: "Vision: read the page", math_check: "Maths: check each step", check_work: "Codex: check the work",
                      write_hint: "Codex: write a hint", new_exercise: "Codex: new exercise", speak: "Voice" };
 
   // What the harness did on the latest turns (GET /student/{id}/trace): its decision, then each tool call.

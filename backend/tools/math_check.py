@@ -144,6 +144,10 @@ def check_steps(lines: list[str]) -> dict[str, Any]:
             equation = _equation_difference(line)
         except (_InvalidStep, TypeError, ValueError, RecursionError, MemoryError):
             continue
+        if len(equation.free_symbols) > 1:
+            # f(x) = x^2+1 reads as f*x = ...: not a one-unknown equation, so not checkable here.
+            # Skipping it avoids flagging a correct derivative page as wrong (Adam's agent).
+            continue
         step["parsed"] = True
         parsed.append((index, equation))
 
