@@ -31,9 +31,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class Mode(val wire: String, val label: String) {
-  HINT("hint", "Hint"),
-  CHECK("check", "Check my work"),
-  EXERCISE("exercise", "Exercise"),
+  HINT("hint", "Indice"),
+  CHECK("check", "Vérifier"),
+  EXERCISE("exercise", "Exercice"),
 }
 
 data class UiState(
@@ -44,7 +44,7 @@ data class UiState(
   val recording: Boolean = false,
   val busy: Boolean = false,
   val mocks: Boolean? = null,
-  val status: String = "Hold the button and ask your question.",
+  val status: String = "Connexion au Live…",
   val reply: AskReply? = null,
   /** Time from releasing the button to the reply arriving, for the latency target. */
   val replyMs: Long? = null,
@@ -58,6 +58,9 @@ data class UiState(
   /** The tutor's voice plays as media so the screen recorder captures it (headphones advised). */
   val recordingMode: Boolean = false,
 )
+
+private const val MAX_RECONNECTS = 5
+private const val LIVE_STATUS = "Live : montre ta feuille. Le tuteur regarde et te dit s'il voit une erreur."
 
 /** Push-to-talk: press starts recording, release grabs a photo, stops recording and posts both. */
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -86,17 +89,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     checkBackend()
   }
 
+  private var autoStarted = false
+
   fun bindCamera(owner: LifecycleOwner, preview: PreviewView) {
     this.owner = owner
     this.preview = preview
     currentSource().start(owner, preview)
+    // Adam, Dec 12: no button to start. Live opens with the app: the tutor watches the page all
+    // the time and speaks up by itself when it sees a mistake (server side: PR #43).
+    if (!autoStarted) {
+      autoStarted = true
+      viewModelScope.launch {
+        delay(800)  // let the camera start before the first frame is asked for
+        if (!_state.value.live) {
+          userStoppedLive = false
+          startLive()
+        }
+      }
+    }
   }
 
   fun selectSource(kind: SourceKind) {
     if (kind == _state.value.source) return
     if (kind == SourceKind.GLASSES) {
       val host = glassesHost ?: return
-      _state.update { it.copy(status = "Connecting the glasses…") }
+      _state.update { it.copy(status = "Connexion aux lunettes…") }
       viewModelScope.launch {
         val problem = runCatching { prepareGlasses(host) }.getOrElse { "Glasses: ${it.message}" }
         if (problem != null) _state.update { it.copy(status = problem) } else switchSource(kind)
@@ -113,6 +130,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val o = owner
     val p = preview
     if (o != null && p != null) next.start(o, p)
+    if (_state.value.live) {  // restart Live so the new source's mic and frames are used
+      stopLive()
+      startLive()
+    }
   }
 
   fun selectMode(mode: Mode) = _state.update { it.copy(mode = mode) }
@@ -126,7 +147,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     _state.update {
       it.copy(recordingMode = settings.recordingMode,
-        status = if (settings.recordingMode) "Recording mode: the screen recorder hears the tutor. Use headphones." else it.status)
+        status = if (settings.recordingMode) "Mode enregistrement : l'enregistreur d'écran entend le tuteur. Mets un casque." else it.status)
     }
   }
 
@@ -142,10 +163,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       try {
         val mocks = AskClient(settings.baseUrl).healthMocks()
         _state.update {
-          it.copy(mocks = mocks, status = if (mocks) "Connected (demo mode)." else "Connected.")
+          // While Live runs, its own status stays on screen.
+          it.copy(mocks = mocks, status = if (it.live) it.status else if (mocks) "Connecté (mode démo)." else "Connecté.")
         }
       } catch (e: Exception) {
-        _state.update { it.copy(mocks = null, status = "Can't reach ${settings.baseUrl}. Check the address in Settings.") }
+        _state.update { it.copy(mocks = null, status = "Impossible de joindre ${settings.baseUrl}. Vérifie l'adresse dans Réglages.") }
       }
     }
   }
@@ -155,15 +177,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     player.stop()
     try {
       recorder.start()
-      _state.update { it.copy(recording = true, status = "Listening…") }
+      _state.update { it.copy(recording = true, status = "Je t'écoute…") }
     } catch (e: Exception) {
-      _state.update { it.copy(status = "Couldn't start the microphone.") }
+      _state.update { it.copy(status = "Impossible de démarrer le micro.") }
     }
   }
 
   fun onPressEnd() {
     if (!recorder.isRecording) return
-    _state.update { it.copy(recording = false, busy = true, status = "Looking at your page…") }
+    _state.update { it.copy(recording = false, busy = true, status = "Je regarde ta feuille…") }
     val releasedAt = SystemClock.elapsedRealtime()
     viewModelScope.launch {
       // Take the photo right away, while the student still points at the page.
@@ -172,8 +194,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       // Exercise mode doesn't look at the page, so a failed photo needn't stop it.
       val jpeg = photo.await().getOrNull() ?: if (_state.value.mode == Mode.EXERCISE) ByteArray(0) else null
       when {
-        audio == null -> done("Hold the button a little longer while you speak.")
-        jpeg == null -> done("Couldn't take the photo. Try again.")
+        audio == null -> done("Maintiens le bouton un peu plus longtemps pendant que tu parles.")
+        jpeg == null -> done("Impossible de prendre la photo. Réessaie.")
         else -> send(jpeg, audio, releasedAt)
       }
     }
@@ -185,11 +207,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       val reply = AskClient(settings.baseUrl).ask(jpeg, audio, settings.studentId, sessionId, s.mode.wire)
       val ms = SystemClock.elapsedRealtime() - releasedAt
       _state.update {
-        it.copy(busy = false, reply = reply, replyMs = ms, status = if (reply.error != null) "Answered with a fallback." else "")
+        it.copy(busy = false, reply = reply, replyMs = ms, status = if (reply.error != null) "Réponse de secours." else "")
       }
       player.play(reply.replyAudioUrl, reply.replyText, preferVoice = s.mocks == true)
     } catch (e: Exception) {
-      done("Couldn't reach the tutor. Check the Wi-Fi and the address in Settings.")
+      done("Impossible de joindre le tuteur. Vérifie le Wi-Fi et l'adresse dans Réglages.")
     }
   }
 
@@ -206,31 +228,54 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private var liveMocks = false
   private var liveReply = AskReply("", "", null, null, null, null, false, null)
 
-  fun toggleLive() = if (_state.value.live) stopLive() else startLive()
+  /** The student stopped Live on purpose: don't reconnect by ourselves. */
+  private var userStoppedLive = false
+  private var reconnectTries = 0
+  /** Bumped at each start and stop, so a closed socket's late callbacks can't stop the new one. */
+  @Volatile private var liveGen = 0
+
+  fun toggleLive() {
+    if (_state.value.live) {
+      userStoppedLive = true
+      stopLive()
+      _state.update { it.copy(status = "Live arrêté. Touche « Démarrer le Live » pour reprendre.") }
+    } else {
+      userStoppedLive = false
+      reconnectTries = 0
+      startLive()
+    }
+  }
+
+  private fun listenerFor(gen: Int): LiveListener = object : LiveListener by liveListener {
+    override fun onReady(mocks: Boolean) { if (gen == liveGen) liveListener.onReady(mocks) }
+    override fun onError(message: String) { if (gen == liveGen) liveListener.onError(message) }
+    override fun onClosed() { if (gen == liveGen) liveListener.onClosed() }
+  }
 
   private fun startLive() {
     if (_state.value.busy || recorder.isRecording) return
     player.stop()
-    val client = LiveClient(settings.baseUrl, settings.studentId, sessionId, liveListener)
+    liveGen += 1
+    val client = LiveClient(settings.baseUrl, settings.studentId, sessionId, listenerFor(liveGen))
     liveClient = client
     pcmPlayer = PcmPlayer(settings.recordingMode)
     liveReply = AskReply("", "", null, null, null, null, false, null)
-    _state.update { it.copy(live = true, reply = null, replyMs = null, status = "Connecting live…") }
+    _state.update { it.copy(live = true, reply = null, replyMs = null, status = "Connexion au Live…") }
     client.connect()
   }
 
   /** Live mode: one sharp, full-resolution photo of the page (after photo_request, or any time). */
   fun sendSharpPhoto() {
     val client = liveClient ?: return
-    _state.update { it.copy(status = "Taking a sharp photo…") }
+    _state.update { it.copy(status = "Je prends une photo nette…") }
     viewModelScope.launch {
       val jpeg = runCatching { currentSource().grabJpeg(FrameSource.PHOTO_SIDE, FrameSource.PHOTO_QUALITY) }.getOrNull()
       if (jpeg == null) {
-        _state.update { it.copy(status = "Couldn't take the photo. Hold still and try again.") }
+        _state.update { it.copy(status = "Impossible de prendre la photo. Ne bouge pas et réessaie.") }
         return@launch
       }
       client.sendPhoto(jpeg)
-      _state.update { it.copy(photoRequested = false, status = "Photo sent. The tutor is reading it.") }
+      _state.update { it.copy(photoRequested = false, status = "Photo envoyée. Le tuteur la lit.") }
     }
   }
 
@@ -253,6 +298,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private var captionJob: Job? = null
 
   private fun stopLive() {
+    liveGen += 1
     frameJob?.cancel()
     frameJob = null
     captionJob?.cancel()
@@ -265,12 +311,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     pcmPlayer?.release()
     pcmPlayer = null
     player.stop()
-    _state.update { it.copy(live = false, photoRequested = false, caption = null, status = "Hold the button and ask your question.") }
+    _state.update { it.copy(live = false, photoRequested = false, caption = null, status = "Maintiens le bouton et pose ta question.") }
   }
 
   private val liveListener = object : LiveListener {
     override fun onReady(mocks: Boolean) {
       liveMocks = mocks
+      reconnectTries = 0
       val client = liveClient ?: return
       if (_state.value.source == SourceKind.GLASSES) {
         // The glasses' own mic when it streams; otherwise the phone's mic (headphones advised).
@@ -280,7 +327,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
           if (liveClient === client && !glasses.hasAudio) {
             glasses.audioSink = null
             startPhoneMic(client)
-            _state.update { it.copy(status = "Glasses mic not available: using the phone's mic.") }
+            _state.update { it.copy(status = "Micro des lunettes indisponible : j'utilise celui du téléphone.") }
           }
         }
       } else {
@@ -293,19 +340,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
           delay(1000)
         }
       }
-      _state.update { it.copy(status = "Live: show your page and just talk.") }
+      _state.update { it.copy(status = LIVE_STATUS) }
     }
 
     private fun startPhoneMic(client: LiveClient) {
       mic = PcmMic { pcm -> client.sendAudio(pcm) }.also { m ->
-        runCatching { m.start() }.onFailure { onError("Couldn't open the microphone.") }
+        runCatching { m.start() }.onFailure { onError("Impossible d'ouvrir le micro.") }
       }
     }
 
     override fun onSpeechStarted() {
       pcmPlayer?.interrupt()  // the student talks over the tutor: go quiet at once
       player.stop()
-      _state.update { it.copy(status = "Listening…") }
+      _state.update { it.copy(status = "Je t'écoute…") }
     }
 
     override fun onTranscript(text: String) = showLive(liveReply.copy(transcript = text, replyText = ""))
@@ -320,11 +367,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     override fun onReplyText(text: String) {
       showLive(liveReply.copy(replyText = text))
       if (liveMocks) player.say(text)  // demo mode sends no audio
-      _state.update { it.copy(status = "Live: show your page and just talk.") }
+      _state.update { it.copy(status = LIVE_STATUS) }
     }
 
     override fun onPhotoRequest(text: String) {
-      _state.update { it.copy(photoRequested = true, status = "The tutor can't read your page. Tap \"Sharp photo\".") }
+      _state.update { it.copy(photoRequested = true, status = "Le tuteur n'arrive pas à lire ta feuille. Touche « Photo nette ».") }
     }
 
     override fun onCaption(text: String) {
@@ -339,7 +386,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     override fun onError(message: String) = _state.update { it.copy(status = message) }
 
     override fun onClosed() {
-      if (_state.value.live) viewModelScope.launch { stopLive() }
+      if (!_state.value.live) return
+      viewModelScope.launch {
+        stopLive()
+        if (userStoppedLive) return@launch
+        if (reconnectTries < MAX_RECONNECTS) {  // the Wi-Fi or the laptop dropped: come back by ourselves
+          reconnectTries += 1
+          _state.update { it.copy(status = "Connexion perdue, je me reconnecte… ($reconnectTries/$MAX_RECONNECTS)") }
+          delay(2000)
+          if (!userStoppedLive && !_state.value.live) startLive()
+        } else {
+          _state.update { it.copy(status = "Live arrêté : vérifie le Wi-Fi et l'adresse, puis touche « Démarrer le Live ».") }
+        }
+      }
     }
   }
 
@@ -349,6 +408,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   override fun onCleared() {
+    userStoppedLive = true
     stopLive()
     recorder.release()
     player.shutdown()

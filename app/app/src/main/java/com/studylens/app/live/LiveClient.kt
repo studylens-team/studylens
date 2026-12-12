@@ -46,7 +46,7 @@ class LiveClient(baseUrl: String, studentId: String, sessionId: String, private 
       override fun onMessage(webSocket: WebSocket, text: String) = handle(text)
 
       override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-        listener.onError("Live connection lost.")
+        listener.onError("Connexion Live perdue.")
         listener.onClosed()
       }
 

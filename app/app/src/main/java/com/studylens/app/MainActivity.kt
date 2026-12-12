@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,6 +50,8 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    // Live runs the whole time the app is open: keep the screen on so the camera never stops.
+    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     // Once per process; a second call only says "already initialized".
     Wearables.initialize(this).onFailure { error, _ -> Log.w("StudyLensGlasses", "initialize: ${error.description}") }
     viewModel.glassesHost = glassesHost
