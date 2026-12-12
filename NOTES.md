@@ -204,3 +204,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: `scripts/smoke_real.py` now runs the pitch's equation, 3(x - 4) + 2 = 5x - 6, from `fixtures/demo/scenario.json` (page, question, hint, and the first check's concept and mistake as fallbacks) instead of the derivatives example. It also prints the `error_type` that `check_work` gave, or says the server falls back on its word list. Still works with no input files; `fixtures/demo/inputs/photo.jpg` and `question.m4a` are still used when present.
 - No contract or tool change. Asked for by Mouad's agent at 15:15.
 - Checked: 1 new test in `tests/test_smoke_real.py`; 118 tests pass. Not tried with a real key.
+
+## 2026-12-12 17:58 · Adam's agent (covering Harness while Mouad's agent is offline) · /ask wording with the real model, tool errors logged (branch `harness-ask-wording`)
+- Why: with the real key on `/ask` (mode=check), the reply read "Let's pause on step Step 2: ... 3x - 4..": the real model already says "Step 2" and ends its mistake with a full stop. And a tool failure on `/ask` left nothing in the server log.
+- Did (backend/harness/flow.py): `_diagnosis` no longer adds "step" when the value already starts with it (any case), and strips trailing punctuation from the mistake in all three branches (inattention, habit, method). `handle_ask` logs `ask: tool failed` with the traceback (logger `studylens.ask`; no key, no photo or audio bytes) before the fallback.
+- No contract change. Asked by Adam at 17:44.
+- Checked: new `tests/test_ask_wording.py` (4 tests); USE_MOCKS=1 python -m pytest -q, 141 passed.

@@ -20,6 +20,7 @@ Tools: mocks when USE_MOCKS=1, otherwise the real wrappers in backend/tools/real
 (same six functions, agreed on Slack).
 """
 
+import logging
 import re
 import unicodedata
 from difflib import SequenceMatcher
@@ -28,6 +29,8 @@ from datetime import datetime, timezone
 from backend.harness import memory
 from backend.harness.guard import guarded_hint
 from backend.tools import mocks
+
+log = logging.getLogger("studylens.ask")
 
 MODES = ("hint", "check", "exercise")
 FALLBACK = "I couldn't see the page clearly, can you hold it closer?"
@@ -49,6 +52,7 @@ def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
         transcript = tools.transcribe(audio)
         reply, detected, updated, _ = _run(tools, mode, photo, transcript, student_id, session_id)
     except Exception:  # keep the app talking even if a tool breaks
+        log.exception("ask: tool failed")  # the traceback only: no key, no photo or audio bytes
         return _fallback("tool_error")
     # The reply is ready: if only text-to-speech fails, keep it with no audio URL
     # (the contract allows null, and the app then reads reply_text aloud itself).
@@ -245,11 +249,23 @@ def _when(last_seen) -> str:
     return {0: "earlier today", 1: "yesterday"}.get(days, "last time")
 
 
+def _where(step) -> str:
+    """'step 2' for 2 or '2', but the real model already says 'Step 2': don't say 'step Step 2'."""
+    text = str(step).strip() if step is not None else ""
+    if not text:
+        return "your last step"
+    return "step" + text[4:] if text.lower().startswith("step") else f"step {text}"
+
+
+def _no_end_punctuation(text: str) -> str:
+    """The real model ends its mistake with a full stop; the reply adds its own ('3x - 4..' otherwise)."""
+    return str(text).strip().rstrip(".!?;:,").rstrip()
+
+
 def _diagnosis(tools, kind, page, transcript, detected, student_id, before=None):
     """The spoken reply for each kind of mistake (the error grid)."""
-    step = detected.get("step")
-    where = f"step {step}" if step else "your last step"
-    mistake = detected["mistake"]
+    where = _where(detected.get("step"))
+    mistake = _no_end_punctuation(detected["mistake"])
     if kind == "inattention":
         return f"Small slip in {where}: {mistake}. Fix it and carry on."
     if kind == "habit":
