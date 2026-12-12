@@ -108,3 +108,14 @@ def with_course(question: str, found: list, title: str = "Course") -> str:
     return (f"{question}\n\n(Context, not the student's words: passages from the teacher's course "
             f'"{title}". Follow its method, vocabulary and notation. Never give the answer.)\n'
             f"---\n{text}\n---")
+
+
+def for_exercise(concept: str, found: list, title: str = "Course") -> str:
+    """The concept as new_exercise gets it, with the course passages that fit, so the exercise
+    uses the teacher's method and notation. The exercise still needs its expected answer, so
+    this note doesn't say "never give the answer" (that answer stays on the server)."""
+    if not found:
+        return concept
+    text = "\n...\n".join(found)[:MAX_CONTEXT]
+    return (f"{concept}\n\n(Context: passages from the teacher's course \"{title}\". Write the "
+            f"exercise in its method, vocabulary and notation, at the same level.)\n---\n{text}\n---")
