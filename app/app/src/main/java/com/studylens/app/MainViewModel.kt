@@ -138,7 +138,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       _state.update { it.copy(status = "Connexion aux lunettes…") }
       viewModelScope.launch {
         val problem = runCatching { prepareGlasses(host) }.getOrElse { "Lunettes : ${it.message}" }
-        if (problem != null) _state.update { it.copy(status = problem) } else switchSource(kind)
+        if (problem != null) {
+          _state.update { it.copy(status = problem) }
+        } else {
+          // Clear "Connexion aux lunettes…": the glasses' own state shows on the preview from here.
+          _state.update { it.copy(status = "Lunettes prêtes : regarde ta feuille.") }
+          switchSource(kind)
+        }
       }
       return
     }
