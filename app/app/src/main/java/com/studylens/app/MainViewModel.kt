@@ -115,7 +115,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       val host = glassesHost ?: return
       _state.update { it.copy(status = "Connexion aux lunettes…") }
       viewModelScope.launch {
-        val problem = runCatching { prepareGlasses(host) }.getOrElse { "Glasses: ${it.message}" }
+        val problem = runCatching { prepareGlasses(host) }.getOrElse { "Lunettes : ${it.message}" }
         if (problem != null) _state.update { it.copy(status = problem) } else switchSource(kind)
       }
       return

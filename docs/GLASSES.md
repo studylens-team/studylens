@@ -82,9 +82,10 @@ phone (`contracts/live.json`).
 | What you see | What to try |
 |---|---|
 | Gradle: Kotlin metadata or stdlib version error | The toolkit is built with Kotlin 2.2. Set `kotlin = "2.2.20"` in `gradle/libs.versions.toml`. |
-| "Glasses: none found" | The glasses are on, out of the case, and connected in the Meta AI app. |
-| "Approve StudyLens in the Meta AI app" | Registration wasn't finished. Turn on Developer Mode, or check the ids in `local.properties`, then tap Glasses again. |
-| "camera refused" | Allow the camera for StudyLens in the Meta AI app. |
+| Logcat `MetaWearablesConfig: Failed to read metadata from manifest: ...APPLICATION_ID` (and `CLIENT_TOKEN`) | Expected in Developer Mode: the ids are `0`, and the toolkit logs this line every time. It is not why the camera doesn't start. Read the status line on the glasses preview, or filter Logcat on `StudyLensGlasses`. |
+| "Lunettes : pas de session (...)" | The glasses are on, out of the case, connected in the Meta AI app, and Developer Mode is on for them. |
+| "Lunettes : StudyLens n'est pas encore autorisé" | Registration wasn't finished. Turn on Developer Mode in Meta AI, approve StudyLens, then tap Lunettes again. |
+| "Lunettes : caméra refusée" | Allow the camera for StudyLens in the Meta AI app. |
 | The preview has wrong colours (blue faces) | In `frameToBitmap`, swap the V and U lines. The toolkit's decoder is set to I420, which this code assumes. |
 | No glasses audio | That's fine: the phone's mic is used. Use headphones. |
 | The glasses get warm or the stream stops | Lower `VideoQuality.HIGH` to `MEDIUM` in `GlassesSource.kt`. |

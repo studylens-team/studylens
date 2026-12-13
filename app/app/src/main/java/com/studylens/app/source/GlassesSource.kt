@@ -70,7 +70,7 @@ class GlassesSource : FrameSource {
   /** Live mode sets this to receive the glasses' mic (PCM 16-bit, 24 kHz, mono); null drops it. */
   @Volatile var audioSink: ((ByteArray) -> Unit)? = null
 
-  private val _status = MutableStateFlow("Glasses: not connected")
+  private val _status = MutableStateFlow("Lunettes : non connectées")
   /** Short text for the screen: connecting, streaming, or what went wrong. */
   val status: StateFlow<String> = _status
 
@@ -83,22 +83,38 @@ class GlassesSource : FrameSource {
 
   override fun start(owner: LifecycleOwner, preview: PreviewView) {
     if (session != null) return
-    _status.value = "Glasses: connecting…"
-    val created = Wearables.createSession(AutoDeviceSelector()).getOrNull()
-    if (created == null) {
-      _status.value = "Glasses: none found. Check they are on and connected in the Meta AI app."
-      return
-    }
-    session = created
-    scope.launch { created.errors.collect { Log.w(TAG, "session error: $it") } }
-    scope.launch {
-      created.state.collect { state ->
-        Log.i(TAG, "session state: $state")
-        if (state == DeviceSessionState.STARTED && camera == null) openCamera(created)
-        if (state == DeviceSessionState.STOPPED) _status.value = "Glasses: disconnected"
-      }
-    }
-    created.start()  // returns at once and connects in the background
+    _status.value = "Lunettes : connexion…"
+    Log.i(TAG, "start: registration=${Wearables.registrationState.value}")
+    // Each failure below shows its own reason on screen and in Logcat (tag StudyLensGlasses), so a
+    // camera that doesn't start says why. Note: in Developer Mode (ids "0") the toolkit always logs
+    // "Failed to read metadata from manifest: ...APPLICATION_ID"; that line is expected, not the cause.
+    Wearables.createSession(AutoDeviceSelector()).fold(
+      onSuccess = { created ->
+        session = created
+        scope.launch {
+          created.errors.collect {
+            Log.w(TAG, "session error: ${it.description}")
+            _status.value = "Lunettes : ${it.description}"
+          }
+        }
+        scope.launch {
+          created.state.collect { state ->
+            Log.i(TAG, "session state: $state")
+            when (state) {
+              DeviceSessionState.STARTED -> if (camera == null) openCamera(created)
+              DeviceSessionState.STOPPED -> _status.value = "Lunettes : déconnectées"
+              else -> _status.value = "Lunettes : ${state.name.lowercase()}…"
+            }
+          }
+        }
+        created.start()  // returns at once and connects in the background
+      },
+      onFailure = { error, _ ->
+        Log.w(TAG, "createSession failed: ${error.description}")
+        _status.value = "Lunettes : pas de session (${error.description}). Vérifie qu'elles sont allumées, " +
+          "connectées dans Meta AI, et que le mode développeur est activé."
+      },
+    )
   }
 
   private fun openCamera(session: DeviceSession) {
@@ -108,15 +124,29 @@ class GlassesSource : FrameSource {
       videoQuality = VideoQuality.HIGH,
       frameRate = FRAME_RATE,
     )
-    val cam = session.addCamera(withMic).getOrNull()
-      ?: session.addCamera(StreamConfiguration(videoQuality = VideoQuality.HIGH, frameRate = FRAME_RATE)).getOrNull()
-    if (cam == null) {
-      _status.value = "Glasses: camera refused. Check the camera permission in the Meta AI app."
-      return
-    }
+    val cam = session.addCamera(withMic).fold(
+      onSuccess = { it },
+      onFailure = { error, _ ->
+        Log.w(TAG, "addCamera with mic failed: ${error.description}; trying video only")
+        session.addCamera(StreamConfiguration(videoQuality = VideoQuality.HIGH, frameRate = FRAME_RATE)).fold(
+          onSuccess = { it },
+          onFailure = { error2, _ ->
+            Log.w(TAG, "addCamera failed: ${error2.description}")
+            _status.value = "Lunettes : caméra refusée (${error2.description}). " +
+              "Autorise la caméra pour StudyLens dans l'app Meta AI."
+            null
+          },
+        )
+      },
+    ) ?: return
     camera = cam
     val stream = cam.stream
-    scope.launch { stream.errorStream.collect { Log.w(TAG, "stream error: $it") } }
+    scope.launch {
+      stream.errorStream.collect {
+        Log.w(TAG, "stream error: ${it.description}")
+        _status.value = "Lunettes : erreur vidéo (${it.description})"
+      }
+    }
     scope.launch {
       // Every frame goes to the on-screen preview, so the glasses' view is smooth for filming.
       // Live mode still sends about one frame a second to the server ([grabJpeg] on `latest`).
@@ -133,9 +163,15 @@ class GlassesSource : FrameSource {
         audioSink?.invoke(downsample48to24(frame.buffer))
       }
     }
-    scope.launch { stream.state.collect { _status.value = "Glasses: ${it.name.lowercase()}" } }
+    scope.launch {
+      stream.state.collect {
+        Log.i(TAG, "stream state: $it")
+        _status.value = "Lunettes : ${it.name.lowercase()}"
+      }
+    }
     stream.start().onFailure { error, _ ->
-      _status.value = "Glasses: the video didn't start (${error.description})."
+      Log.w(TAG, "stream start failed: ${error.description}")
+      _status.value = "Lunettes : la vidéo n'a pas démarré (${error.description})."
     }
   }
 
@@ -147,7 +183,7 @@ class GlassesSource : FrameSource {
     session = null
     latest = null
     _preview.value = null
-    _status.value = "Glasses: not connected"
+    _status.value = "Lunettes : non connectées"
   }
 
   override suspend fun grabJpeg(maxSide: Int, quality: Int): ByteArray {
@@ -274,10 +310,11 @@ suspend fun prepareGlasses(host: GlassesHost): String? {
   if (Wearables.registrationState.value != RegistrationState.REGISTERED) {
     host.startRegistration()
     withTimeoutOrNull(60_000) { Wearables.registrationState.first { it == RegistrationState.REGISTERED } }
-      ?: return "Approve StudyLens in the Meta AI app, then tap Glasses again."
+      ?: return "Lunettes : StudyLens n'est pas encore autorisé (état ${Wearables.registrationState.value}). " +
+        "Active le mode développeur dans Meta AI, autorise StudyLens, puis touche Lunettes à nouveau."
   }
   if (!granted(Permission.CAMERA) && !host.requestPermission(Permission.CAMERA)) {
-    return "StudyLens needs the glasses' camera. Allow it in the Meta AI app, then tap Glasses again."
+    return "Lunettes : autorise la caméra pour StudyLens dans l'app Meta AI, puis touche Lunettes à nouveau."
   }
   // The mic is optional: without it the phone's mic is used.
   if (!granted(Permission.MICROPHONE)) runCatching { host.requestPermission(Permission.MICROPHONE) }
