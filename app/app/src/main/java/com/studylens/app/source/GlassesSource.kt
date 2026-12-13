@@ -27,15 +27,20 @@ import com.meta.wearable.dat.core.types.RegistrationState
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import com.meta.wearable.dat.core.types.DeviceCompatibility
+import com.meta.wearable.dat.core.types.DeviceIdentifier
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -43,7 +48,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Ray-Ban Meta glasses through the Meta Wearables Device Access Toolkit (mwdat 1.1.1).
  *
- * NOT BUILT OR TRIED YET: written without the Android SDK, against the toolkit's published classes.
+ * Built against mwdat 1.1.1; session order follows Meta's CameraAccess sample.
  * The app must be registered in the Meta AI app and have the glasses' camera permission first
  * ([prepareGlasses], called when the student taps "Glasses"; see docs/GLASSES.md).
  *
@@ -64,6 +69,20 @@ class GlassesSource : FrameSource {
     SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> Log.w(TAG, "glasses: $e") },
   )
   private var session: DeviceSession? = null
+  /** The previous session while it shuts down: a new one waits for it (as in Meta's sample). */
+  @Volatile private var stopping: DeviceSession? = null
+  private var startJob: Job? = null
+  private val selector = AutoDeviceSelector()
+
+  // Linked glasses and what the toolkit knows about them, watched for as long as the app runs.
+  private val monitorScope = CoroutineScope(
+    SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> Log.w(TAG, "glasses monitor: $e") },
+  )
+  private var monitoring = false
+  private val deviceJobs = mutableMapOf<DeviceIdentifier, Job>()
+  @Volatile private var compatibility: DeviceCompatibility? = null
+  /** A problem the student must fix (an update): later state changes don't hide its message. */
+  @Volatile private var blocked = false
   private var camera: Camera? = null
   @Volatile private var latest: VideoFrame? = null
   @Volatile private var lastAudioAt = 0L
@@ -74,6 +93,9 @@ class GlassesSource : FrameSource {
    */
   @Volatile var onGlassesAppUpdateRequired: (() -> Unit)? = null
   private var updatePageOpened = false
+
+  /** Set by MainViewModel: opens Meta AI's firmware update page (glasses older than the toolkit needs). */
+  @Volatile var onFirmwareUpdateRequired: (() -> Unit)? = null
 
   /** Live mode sets this to receive the glasses' mic (PCM 16-bit, 24 kHz, mono); null drops it. */
   @Volatile var audioSink: ((ByteArray) -> Unit)? = null
@@ -90,57 +112,117 @@ class GlassesSource : FrameSource {
   val hasAudio: Boolean get() = System.currentTimeMillis() - lastAudioAt < 2000
 
   override fun start(owner: LifecycleOwner, preview: PreviewView) {
-    if (session != null) return
+    if (session != null || startJob?.isActive == true) return
     _status.value = "Lunettes : connexion…"
     updatePageOpened = false
+    blocked = false
     Log.i(TAG, "start: registration=${Wearables.registrationState.value}")
-    // What the toolkit knows about each linked pair of glasses: firmware and compatibility.
-    for (id in Wearables.devices.value) {
-      val d = Wearables.devicesMetadata[id]?.value ?: continue
-      Log.i(TAG, "device: ${d.name} type=${d.deviceType} link=${d.linkState} firmware=${d.firmwareInfo} " +
-        "compatibility=${d.compatibility} battery=${d.batteryLevel}")
-    }
-    // Each failure below shows its own reason on screen and in Logcat (tag StudyLensGlasses), so a
-    // camera that doesn't start says why. Note: in Developer Mode (ids "0") the toolkit always logs
-    // "Failed to read metadata from manifest: ...APPLICATION_ID"; that line is expected, not the cause.
-    Wearables.createSession(AutoDeviceSelector()).fold(
-      onSuccess = { created ->
-        session = created
-        scope.launch {
-          created.errors.collect {
-            Log.w(TAG, "session error: $it (${it.description})")
-            if (it == DeviceSessionError.DAT_APP_ON_THE_GLASSES_UPDATE_REQUIRED) {
-              // Not the firmware: the toolkit's own app on the glasses, under App Connections in
-              // Meta AI. Open that page once; after the update, tap Lunettes again.
-              _status.value = "Lunettes : l'app du toolkit sur les lunettes doit être mise à jour. " +
-                "Meta AI > Connexions d'apps (App Connections) > mets à jour, puis touche Lunettes à nouveau."
-              if (!updatePageOpened) {
-                updatePageOpened = true
-                onGlassesAppUpdateRequired?.let { open -> launch(Dispatchers.Main) { open() } }
+    monitorDevices()
+    // Same order as Meta's CameraAccess sample: let the previous session finish stopping, wait for
+    // an active pair of glasses, check the firmware, then create the session and start it.
+    startJob = scope.launch {
+      stopping?.let { old ->
+        withTimeoutOrNull(SESSION_STOP_TIMEOUT_MS) { old.state.first { it == DeviceSessionState.STOPPED } }
+          ?: Log.w(TAG, "previous session still ${old.state.value} after ${SESSION_STOP_TIMEOUT_MS} ms")
+        stopping = null
+      }
+      val device = withTimeoutOrNull(DEVICE_WAIT_MS) { selector.activeDeviceFlow().firstOrNull { it != null } }
+      Log.i(TAG, "active device: ${device ?: "none after ${DEVICE_WAIT_MS} ms"}")
+      if (device == null) {
+        _status.value = "Lunettes : aucune paire active. Allume-les, sors-les de l'étui, vérifie qu'elles sont " +
+          "connectées dans Meta AI (Bluetooth activé), puis touche Lunettes à nouveau."
+        return@launch
+      }
+      if (compatibility == DeviceCompatibility.DEVICE_UPDATE_REQUIRED) {
+        firmwareUpdateRequired()
+        return@launch
+      }
+      // Each failure below shows its own reason on screen and in Logcat (tag StudyLensGlasses), so a
+      // camera that doesn't start says why. Note: in Developer Mode (ids "0") the toolkit always logs
+      // "Failed to read metadata from manifest: ...APPLICATION_ID"; that line is expected, not the cause.
+      Wearables.createSession(selector).fold(
+        onSuccess = { created ->
+          session = created
+          // Subscribe before start() so no transition and no one-shot error is missed: the update
+          // error below is delivered once. UNDISPATCHED collects right away, before start() runs.
+          scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            created.errors.collect { onSessionError(it) }
+          }
+          scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            created.state.collect { state ->
+              Log.i(TAG, "session state: $state")
+              when (state) {
+                DeviceSessionState.STARTED -> if (camera == null) openCamera(created)
+                DeviceSessionState.STOPPED -> if (!blocked) _status.value = "Lunettes : déconnectées"
+                else -> if (!blocked) _status.value = "Lunettes : ${state.name.lowercase()}…"
               }
-            } else {
-              _status.value = "Lunettes : ${it.description}"
+            }
+          }
+          created.start()  // returns at once and connects in the background
+        },
+        onFailure = { error, _ ->
+          Log.w(TAG, "createSession failed: $error (${error.description})")
+          if (error == DeviceSessionError.DAT_APP_ON_THE_GLASSES_UPDATE_REQUIRED) {
+            onSessionError(error)
+          } else {
+            _status.value = "Lunettes : pas de session (${error.description}). Vérifie qu'elles sont allumées, " +
+              "connectées dans Meta AI, et que le mode développeur est activé."
+          }
+        },
+      )
+    }
+  }
+
+  private fun onSessionError(error: DeviceSessionError) {
+    Log.w(TAG, "session error: $error (${error.description})")
+    if (error == DeviceSessionError.DAT_APP_ON_THE_GLASSES_UPDATE_REQUIRED) {
+      // The toolkit raises this when the glasses report no toolkit app, an app it can't launch, or
+      // one older than it needs: not the firmware. The app lives under App Connections in Meta AI.
+      // Logcat tag DAT:CORE:SessionChannel prints the app version the glasses reported.
+      blocked = true
+      _status.value = "Lunettes : l'app du toolkit sur les lunettes doit être mise à jour. " +
+        "Meta AI > Connexions d'apps (App Connections) > mets à jour, puis touche Lunettes à nouveau."
+      if (!updatePageOpened) {
+        updatePageOpened = true
+        onGlassesAppUpdateRequired?.let { open -> scope.launch(Dispatchers.Main) { open() } }
+      }
+    } else {
+      _status.value = "Lunettes : ${error.description}"
+    }
+  }
+
+  private fun firmwareUpdateRequired() {
+    Log.w(TAG, "glasses firmware older than this toolkit needs (compatibility=DEVICE_UPDATE_REQUIRED)")
+    blocked = true
+    _status.value = "Lunettes : leur logiciel est trop ancien pour ce toolkit. Mets-les à jour dans Meta AI, " +
+      "redémarre-les, puis touche Lunettes à nouveau."
+    onFirmwareUpdateRequired?.let { open -> scope.launch(Dispatchers.Main) { open() } }
+  }
+
+  /**
+   * Logs every linked pair of glasses and each change to its metadata (firmware, compatibility,
+   * link), as Meta's sample watches it. Started once; runs for the whole app.
+   */
+  private fun monitorDevices() {
+    if (monitoring) return
+    monitoring = true
+    monitorScope.launch {
+      Wearables.devices.collect { ids ->
+        Log.i(TAG, "devices: ${ids.size} linked")
+        (deviceJobs.keys - ids).forEach { deviceJobs.remove(it)?.cancel() }
+        if (ids.isEmpty()) compatibility = null
+        for (id in ids - deviceJobs.keys) {
+          val flow = Wearables.devicesMetadata[id] ?: continue
+          deviceJobs[id] = monitorScope.launch {
+            flow.collect { d ->
+              Log.i(TAG, "device: ${d.name} type=${d.deviceType} link=${d.linkState} firmware=${d.firmwareInfo} " +
+                "compatibility=${d.compatibility} battery=${d.batteryLevel}")
+              compatibility = d.compatibility
             }
           }
         }
-        scope.launch {
-          created.state.collect { state ->
-            Log.i(TAG, "session state: $state")
-            when (state) {
-              DeviceSessionState.STARTED -> if (camera == null) openCamera(created)
-              DeviceSessionState.STOPPED -> _status.value = "Lunettes : déconnectées"
-              else -> _status.value = "Lunettes : ${state.name.lowercase()}…"
-            }
-          }
-        }
-        created.start()  // returns at once and connects in the background
-      },
-      onFailure = { error, _ ->
-        Log.w(TAG, "createSession failed: ${error.description}")
-        _status.value = "Lunettes : pas de session (${error.description}). Vérifie qu'elles sont allumées, " +
-          "connectées dans Meta AI, et que le mode développeur est activé."
-      },
-    )
+      }
+    }
   }
 
   private fun openCamera(session: DeviceSession) {
@@ -203,9 +285,16 @@ class GlassesSource : FrameSource {
 
   override fun stop() {
     scope.coroutineContext.cancelChildren()
+    startJob = null
     camera?.stop()
     camera = null
-    session?.stop()  // a stopped session can't restart: start() makes a new one
+    // A stopped session can't restart: start() makes a new one, after this one reaches STOPPED.
+    session?.let { old ->
+      if (old.state.value != DeviceSessionState.STOPPED) {
+        stopping = old
+        if (old.state.value != DeviceSessionState.STOPPING) old.stop()
+      }
+    }
     session = null
     latest = null
     _preview.value = null
@@ -241,6 +330,8 @@ class GlassesSource : FrameSource {
   companion object {
     private const val TAG = "StudyLensGlasses"
     private const val FRAME_RATE = 15  // allowed: 2, 7, 15, 24, 30; smooth preview, live sends ~1/s
+    private const val SESSION_STOP_TIMEOUT_MS = 5_000L
+    private const val DEVICE_WAIT_MS = 10_000L
 
     /**
      * Fast preview: I420 straight to a half-size ARGB bitmap (one pixel per chroma sample, so
@@ -332,10 +423,20 @@ interface GlassesHost {
 
   /** Opens Meta AI's App Connections page to update the toolkit's app on the glasses. Null when opened. */
   fun openGlassesAppUpdate(): String?
+
+  /** Opens Meta AI's firmware update for the glasses. Null when opened. */
+  fun openFirmwareUpdate(): String?
+
+  /** True once the toolkit is initialised (after Android's Bluetooth permission, as in Meta's sample). */
+  val ready: Boolean
 }
 
 /** Registration and camera permission before the glasses can stream. Null when ready, else what to do. */
 suspend fun prepareGlasses(host: GlassesHost): String? {
+  if (!host.ready) {
+    return "Lunettes : autorise le Bluetooth (appareils à proximité) pour StudyLens dans les réglages Android, " +
+      "puis touche Lunettes à nouveau."
+  }
   if (Wearables.registrationState.value != RegistrationState.REGISTERED) {
     host.startRegistration()
     withTimeoutOrNull(60_000) { Wearables.registrationState.first { it == RegistrationState.REGISTERED } }

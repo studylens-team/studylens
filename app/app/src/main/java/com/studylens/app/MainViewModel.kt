@@ -93,6 +93,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(status = "Lunettes : ouvre Meta AI > Connexions d'apps pour mettre à jour ($problem).") }
       }
     }
+    glasses.onFirmwareUpdateRequired = {
+      val problem = glassesHost?.openFirmwareUpdate()
+      if (problem != null) {
+        _state.update { it.copy(status = "Lunettes : mets-les à jour dans Meta AI ($problem).") }
+      }
+    }
   }
 
   private var autoStarted = false
