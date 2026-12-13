@@ -60,6 +60,7 @@ data class UiState(
 )
 
 private const val MAX_RECONNECTS = 5
+private const val AUTO_PHOTO_DELAY_MS = 2000L  // photo_request -> sharp photo, while the student holds still
 private const val LIVE_STATUS = "Live : montre ta feuille. Le tuteur regarde et te dit s'il voit une erreur."
 
 /** Push-to-talk: press starts recording, release grabs a photo, stops recording and posts both. */
@@ -324,6 +325,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   private var captionJob: Job? = null
+  private var autoPhotoJob: Job? = null  // the sharp photo taken by itself after photo_request
 
   private fun stopLive() {
     liveGen += 1
@@ -331,6 +333,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     frameJob = null
     captionJob?.cancel()
     captionJob = null
+    autoPhotoJob?.cancel()
+    autoPhotoJob = null
     glasses.audioSink = null
     mic?.stop()
     mic = null
@@ -399,7 +403,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onPhotoRequest(text: String) {
-      _state.update { it.copy(photoRequested = true, status = "Le tuteur n'arrive pas à lire ta feuille. Touche « Photo nette ».") }
+      // Adam's stage script (Dec 13): the photo is taken by itself about 2 s later, so the student
+      // only holds still. The « Photo nette » button stays as the fallback.
+      _state.update { it.copy(photoRequested = true, status = "Ne bouge pas, je prends une photo nette…") }
+      autoPhotoJob?.cancel()
+      autoPhotoJob = viewModelScope.launch {
+        delay(AUTO_PHOTO_DELAY_MS)
+        if (_state.value.live && _state.value.photoRequested) sendSharpPhoto()
+      }
     }
 
     override fun onCaption(text: String) {
