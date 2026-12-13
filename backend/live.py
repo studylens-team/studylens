@@ -79,7 +79,10 @@ LIVE_RULES = (
     "If you can't see a page, ask them to point the camera at their work. "
     "If a tool result has need_photo true, or the camera frames are too blurry for you to read the "
     "sheet, never guess what is written: say so and ask for one clear photo of the page (call "
-    "ask_for_photo). When a system message says the photo arrived, carry on from it."
+    "ask_for_photo). When a system message says the photo arrived, carry on from it. "
+    "If a tool result has taking_photo true, the camera is taking one sharp photo of the page by "
+    "itself: only tell the student, in a few words, to hold still a moment, and call no other tool "
+    "until a system message says the photo arrived."
 )
 COURSE_RULES = ("The student uploaded their teacher's course, below. Follow its method, vocabulary "
                 "and notation when you explain.\n---\n{course}\n---")
@@ -97,6 +100,12 @@ PHOTO_NOTE = ("The student sent the clear photo of their page you asked for (the
 PHOTO_UNASKED_NOTE = ("The student sent a clear photo of their page (the latest image). Check it with "
                       "check_work and tell them briefly what you see.")
 PHOTO_CAPTION = "Camera too blurry: the tutor asks for one sharp photo"
+# Before a check the student asked for, the app takes one sharp photo by itself (Adam's stage
+# script, Dec 13 07:07: "W daba, hadi s7i7a?" and the glasses take the photo after ~2 s). That
+# photo is read for one check only, so a line written just after is read from the live frames.
+CHECK_PHOTO = "I'm taking a clear photo of your page to check it. Hold still for two seconds."
+CHECK_PHOTO_CAPTION = "Checking: the tutor takes one sharp photo of the page"
+CHECK_PHOTO_KEEP_S = 15.0
 PHOTO_KEEP_S = 45.0  # how long the tools read the photo instead of the live frames
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
 SPOKEN_BLOCK = ("spoken_answer", "blocked: the tutor was about to say the answer, a hint instead",
@@ -108,11 +117,32 @@ PROACTIVE_NOTE = ("You noticed this on the student's page yourself (error_type: 
                   "answer: {reply}")
 
 
+def _on(name: str) -> bool:
+    """An on/off setting from .env, on unless set to 0, false, no or off."""
+    return (os.getenv(name) or "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def follow_student() -> bool:
+    """TUTOR_FOLLOW_STUDENT (on by default): the set language is only the default, and the tutor
+    answers in the language the student speaks, Moroccan Darija included (Adam's stage script,
+    Dec 13 07:07). Set it to 0 to always speak the set language."""
+    return _on("TUTOR_FOLLOW_STUDENT")
+
+
+def check_photo_on() -> bool:
+    """LIVE_CHECK_PHOTO (on by default): a sharp photo before each check the student asks for."""
+    return _on("LIVE_CHECK_PHOTO")
+
+
 def speak_in(settings: dict = None) -> str:
     """'in French' (the default, or the language a parent set), or 'in the student's language'
-    when the setting was cleared."""
+    when the setting was cleared. With TUTOR_FOLLOW_STUDENT on, the student's language comes first."""
     language = ((settings or {}).get("language") or "").strip()
-    return f"in {language}" if language else "in the student's language"
+    if not language:
+        return "in the student's language"
+    if follow_student():
+        return f"in the language the student speaks ({language} until they have spoken)"
+    return f"in {language}"
 
 TOOLS = [
     {"type": "function", "name": "check_work",
@@ -253,7 +283,13 @@ def family_rules(settings: dict = None) -> str:
                      "teacher set you up for " + ", ".join(subjects) + " only.")
     language = (s.get("language") or "").strip()
     if language:
-        lines.append(f"- Always speak {language}, whatever language the student speaks.")
+        if follow_student():
+            lines.append(f"- Speak {language} by default. When the student speaks another language, "
+                         "answer in that language, the way they speak it. In Moroccan Darija, answer in "
+                         "short, natural Darija and keep the maths words in French, like 'bda b les "
+                         "parenthèses'.")
+        else:
+            lines.append(f"- Always speak {language}, whatever language the student speaks.")
     return FAMILY_RULES_HEAD + "\n" + "\n".join(lines) if lines else ""
 
 
@@ -329,6 +365,8 @@ class LiveSession:
         self.photo_at = None
         self.photo_requested = False  # a photo_request is out and no photo came back yet
         self.pending = None  # (tool, arguments) of the turn that waits for the photo
+        self.photo_keep_s = PHOTO_KEEP_S  # how long the last photo is read in place of the frames
+        self.next_photo_keep_s = None  # set by a check's photo request: that photo is kept less
 
     def load_recall(self):
         """The past mistake to recall at the start of this session, or None (flow.session_recall)."""
@@ -352,9 +390,13 @@ class LiveSession:
 
     def page(self) -> bytes:
         """What the tools read: the clear photo for PHOTO_KEEP_S after it arrives, else the live frame."""
-        if self.photo and self.photo_at is not None and self.clock() - self.photo_at < PHOTO_KEEP_S:
+        if self.photo_fresh():
             return self.photo
         return self.frame
+
+    def photo_fresh(self) -> bool:
+        return bool(self.photo) and self.photo_at is not None and \
+            self.clock() - self.photo_at < self.photo_keep_s
 
     async def on_photo(self, msg: dict) -> bool:
         """The app's full-resolution photo. False (and an error to the app) when it's unusable."""
@@ -365,7 +407,22 @@ class LiveSession:
             return False
         self.photo = photo
         self.photo_at = self.clock()
+        self.photo_keep_s = self.next_photo_keep_s or PHOTO_KEEP_S
+        self.next_photo_keep_s = None
         self.photo_requested = False
+        return True
+
+    async def request_check_photo(self, name: str, arguments: dict) -> bool:
+        """Before a check the student asked for: ask the app for one sharp photo and keep the check
+        waiting for it. False (check the live frame now) when it's off, there's no camera yet, a
+        fresh photo is already there, or an earlier request got no photo (an app that can't send one)."""
+        if not check_photo_on() or not self.frame or self.photo_fresh() or self.photo_requested:
+            return False
+        self.pending = (name, dict(arguments or {}))
+        self.photo_requested = True
+        self.next_photo_keep_s = CHECK_PHOTO_KEEP_S
+        await self.send({"type": "photo_request", "reason": "confirm_check", "text": CHECK_PHOTO,
+                         "caption": CHECK_PHOTO_CAPTION})
         return True
 
     async def request_photo(self, proactive: bool) -> bool:
@@ -374,6 +431,7 @@ class LiveSession:
         if proactive and self.photo_requested:
             return False
         self.photo_requested = True
+        self.next_photo_keep_s = None
         await self.send({"type": "photo_request", "reason": "unreadable_page", "text": ASK_PHOTO,
                          "caption": PHOTO_CAPTION})
         return True
@@ -762,6 +820,9 @@ class RealtimeLive(LiveSession):
             await self.request_photo(proactive=False)
             result = {"reply_text": ASK_PHOTO, "detected": {"concept": None, "mistake": None, "step": None},
                       "memory_updated": False, "need_photo": True}
+        elif name == "check_work" and await self.request_check_photo(name, args if isinstance(args, dict) else {}):
+            result = {"reply_text": CHECK_PHOTO, "detected": {"concept": None, "mistake": None, "step": None},
+                      "memory_updated": False, "taking_photo": True}
         else:
             result = await self.run_tool(name or "", args if isinstance(args, dict) else {}, use_mocks=False)
         if result.get("give_solution") or (name == "check_work" and not result.get("error")
@@ -770,7 +831,8 @@ class RealtimeLive(LiveSession):
         # Only what the model needs to speak: never an expected answer (live_turn never returns one).
         output = {"reply_text": result["reply_text"], "detected": result["detected"],
                   "memory_updated": result["memory_updated"]}
-        for key in ("error_type", "hints_given", "give_solution", "need_photo", "blocked", "course_method"):
+        for key in ("error_type", "hints_given", "give_solution", "need_photo", "taking_photo", "blocked",
+                    "course_method"):
             if key in result:
                 output[key] = result[key]
         await self.conn.send({"type": "conversation.item.create", "item": {

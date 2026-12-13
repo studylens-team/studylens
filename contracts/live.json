@@ -18,7 +18,7 @@
     "audio": { "data": "base64 PCM chunk of the tutor's voice, 24 kHz. Play in order. Real mode only." },
     "reply_text": { "text": "The tutor's whole reply as text (show it; in demo mode, also speak it)." },
     "reply_done": { "_note": "The tutor finished this answer." },
-    "photo_request": { "reason": "unreadable_page", "text": "Why, in English, to show (the tutor also says it out loud). The camera frames are too poor to read the sheet: ask the student for one clear photo and send it as a photo message. Proposal 2026-12-12 13:10, needs Adam's side OK." },
+    "photo_request": { "reason": "unreadable_page | confirm_check (Dec 13: the student asked for a check; the app takes one sharp photo by itself about 2 s later, no tap needed. Additive: an app that ignores the reason keeps working)", "text": "Why, in English, to show (the tutor also says it out loud). The camera frames are too poor to read the sheet: ask the student for one clear photo and send it as a photo message. Proposal 2026-12-12 13:10, needs Adam's side OK." },
     "error": { "error": "no_api_key | realtime_error | realtime_unavailable | bad_photo", "message": "Short text to show. no_api_key and realtime_unavailable are followed by ready (mocks true): the session goes on in demo mode." }
   },
   "rules": [
