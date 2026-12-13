@@ -85,6 +85,7 @@ phone (`contracts/live.json`).
 | Logcat `MetaWearablesConfig: Failed to read metadata from manifest: ...APPLICATION_ID` (and `CLIENT_TOKEN`) | Expected in Developer Mode: the ids are `0`, and the toolkit logs this line every time. It is not why the camera doesn't start. Read the status line on the glasses preview, or filter Logcat on `StudyLensGlasses`. |
 | "Lunettes : pas de session (...)" | The glasses are on, out of the case, connected in the Meta AI app, and Developer Mode is on for them. |
 | "Lunettes : StudyLens n'est pas encore autorisé" | Registration wasn't finished. Turn on Developer Mode in Meta AI, approve StudyLens, then tap Lunettes again. |
+| "Your glasses need an update. Go to App Connections page in Meta AI to update" / "l'app du toolkit sur les lunettes doit être mise à jour" | Not the firmware: the toolkit's own app on the glasses is out of date. The app now opens Meta AI on that page by itself. In Meta AI: the glasses' settings > App Connections, update it there (glasses charged above 10%, in range, Meta AI open), reboot the glasses, then tap Lunettes again. Logcat `StudyLensGlasses` also prints `device: ... firmware=... compatibility=...`. |
 | "Lunettes : caméra refusée" | Allow the camera for StudyLens in the Meta AI app. |
 | The preview has wrong colours (blue faces) | In `frameToBitmap`, swap the V and U lines. The toolkit's decoder is set to I420, which this code assumes. |
 | No glasses audio | That's fine: the phone's mic is used. Use headphones. |

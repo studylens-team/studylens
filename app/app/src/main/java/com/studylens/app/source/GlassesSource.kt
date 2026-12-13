@@ -20,6 +20,7 @@ import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
 import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
+import com.meta.wearable.dat.core.types.DeviceSessionError
 import com.meta.wearable.dat.core.types.Permission
 import com.meta.wearable.dat.core.types.PermissionStatus
 import com.meta.wearable.dat.core.types.RegistrationState
@@ -67,6 +68,13 @@ class GlassesSource : FrameSource {
   @Volatile private var latest: VideoFrame? = null
   @Volatile private var lastAudioAt = 0L
 
+  /**
+   * Set by MainViewModel: opens Meta AI on the page that updates the toolkit's app on the glasses
+   * (App Connections). Called when a session fails with DAT_APP_ON_THE_GLASSES_UPDATE_REQUIRED.
+   */
+  @Volatile var onGlassesAppUpdateRequired: (() -> Unit)? = null
+  private var updatePageOpened = false
+
   /** Live mode sets this to receive the glasses' mic (PCM 16-bit, 24 kHz, mono); null drops it. */
   @Volatile var audioSink: ((ByteArray) -> Unit)? = null
 
@@ -84,7 +92,14 @@ class GlassesSource : FrameSource {
   override fun start(owner: LifecycleOwner, preview: PreviewView) {
     if (session != null) return
     _status.value = "Lunettes : connexion…"
+    updatePageOpened = false
     Log.i(TAG, "start: registration=${Wearables.registrationState.value}")
+    // What the toolkit knows about each linked pair of glasses: firmware and compatibility.
+    for (id in Wearables.devices.value) {
+      val d = Wearables.devicesMetadata[id]?.value ?: continue
+      Log.i(TAG, "device: ${d.name} type=${d.deviceType} link=${d.linkState} firmware=${d.firmwareInfo} " +
+        "compatibility=${d.compatibility} battery=${d.batteryLevel}")
+    }
     // Each failure below shows its own reason on screen and in Logcat (tag StudyLensGlasses), so a
     // camera that doesn't start says why. Note: in Developer Mode (ids "0") the toolkit always logs
     // "Failed to read metadata from manifest: ...APPLICATION_ID"; that line is expected, not the cause.
@@ -93,8 +108,19 @@ class GlassesSource : FrameSource {
         session = created
         scope.launch {
           created.errors.collect {
-            Log.w(TAG, "session error: ${it.description}")
-            _status.value = "Lunettes : ${it.description}"
+            Log.w(TAG, "session error: $it (${it.description})")
+            if (it == DeviceSessionError.DAT_APP_ON_THE_GLASSES_UPDATE_REQUIRED) {
+              // Not the firmware: the toolkit's own app on the glasses, under App Connections in
+              // Meta AI. Open that page once; after the update, tap Lunettes again.
+              _status.value = "Lunettes : l'app du toolkit sur les lunettes doit être mise à jour. " +
+                "Meta AI > Connexions d'apps (App Connections) > mets à jour, puis touche Lunettes à nouveau."
+              if (!updatePageOpened) {
+                updatePageOpened = true
+                onGlassesAppUpdateRequired?.let { open -> launch(Dispatchers.Main) { open() } }
+              }
+            } else {
+              _status.value = "Lunettes : ${it.description}"
+            }
           }
         }
         scope.launch {
@@ -303,6 +329,9 @@ interface GlassesHost {
 
   /** Asks for a glasses permission through the Meta AI app; true when granted. */
   suspend fun requestPermission(permission: Permission): Boolean
+
+  /** Opens Meta AI's App Connections page to update the toolkit's app on the glasses. Null when opened. */
+  fun openGlassesAppUpdate(): String?
 }
 
 /** Registration and camera permission before the glasses can stream. Null when ready, else what to do. */

@@ -87,6 +87,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   init {
     checkBackend()
+    glasses.onGlassesAppUpdateRequired = {
+      val problem = glassesHost?.openGlassesAppUpdate()
+      if (problem != null) {
+        _state.update { it.copy(status = "Lunettes : ouvre Meta AI > Connexions d'apps pour mettre à jour ($problem).") }
+      }
+    }
   }
 
   private var autoStarted = false
@@ -110,7 +116,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   fun selectSource(kind: SourceKind) {
-    if (kind == _state.value.source) return
+    if (kind == _state.value.source) {
+      // Tapping Lunettes again retries the glasses (a stopped session can't restart by itself),
+      // e.g. after updating the glasses' app in Meta AI.
+      if (kind == SourceKind.GLASSES) {
+        glasses.stop()
+        val o = owner
+        val p = preview
+        if (o != null && p != null) glasses.start(o, p)
+      }
+      return
+    }
     if (kind == SourceKind.GLASSES) {
       val host = glassesHost ?: return
       _state.update { it.copy(status = "Connexion aux lunettes…") }

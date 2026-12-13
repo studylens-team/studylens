@@ -46,6 +46,12 @@ class MainActivity : ComponentActivity() {
       askGlassesPermission.launch(permission)
       return answer.await()
     }
+
+    override fun openGlassesAppUpdate(): String? =
+      Wearables.openDATGlassesAppUpdate(this@MainActivity).fold(
+        onSuccess = { null },
+        onFailure = { error, _ -> error.description },
+      )
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
