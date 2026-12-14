@@ -1,5 +1,7 @@
 # StudyLens
 
+[![CI](https://github.com/studylens-team/studylens/actions/workflows/ci.yml/badge.svg)](https://github.com/studylens-team/studylens/actions/workflows/ci.yml)
+
 **A study tutor that sees the student's work, talks it through out loud, and remembers what they still need to master.**
 
 Built at the **Codex Hackathon in Berkane, Morocco (December 12–13, 2026)**.
@@ -17,11 +19,21 @@ The student works on paper while wearing Ray-Ban Meta glasses (or using a phone 
 
 ## How it works
 
-```
-Ray-Ban Meta glasses ──> Android relay app ──┐
-                                             ├──> FastAPI server (server.py) ──> OpenAI models + Codex
-Web app (React) ─────────────────────────────┘        │
-                                                      └──> SQLite: student memory, courses, quizzes
+```mermaid
+flowchart LR
+    G["Ray-Ban Meta glasses"] --> A["Android relay app<br/>(Kotlin)"]
+    W["Web app<br/>(React + TypeScript)"]
+    A -- "live audio + frames" --> S
+    W -- "REST" --> S
+    subgraph S["FastAPI server (server.py)"]
+        H["Glasses tutor<br/>hints, hint guard, mistakes"]
+        O["Orchestrator<br/>conversation, shared evidence"]
+        F["Study space<br/>courses, quizzes, mock exams, plan"]
+        O --- H
+        O --- F
+    end
+    S --> AI["OpenAI models + Codex"]
+    S --> DB[("SQLite<br/>student memory")]
 ```
 
 | Part | Folder | Stack |
