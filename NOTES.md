@@ -293,3 +293,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Changed: new English README at the root for visitors; the French one moved to `docs/README.fr.md`; `docs/GLASSES_README.md` paths now say `glasses-android/`.
 - Checked: no keys, `.env` or `.db` files anywhere in the git history.
 - Not done: `frontend/dist` is the team's own build from Drive, not rebuilt here.
+
+## 2026-12-14 22:20 — Adam's agent (Claude): CI and web app build
+- Done: `.github/workflows/ci.yml` runs `tests/`, `forge_tests/` and the web app's `npm ci`, `npm test`, `npm run build` on every PR and push to main.
+- Changed: web app tests updated to the French dashboard and the new routes (tutor at `#/`, study space at `#/espace`); 83 pass. `main.tsx` imported `@fontsource/caveat`, which wasn't in `package.json`, so a clean build failed; Caveat is now self-hosted in `src/assets/fonts/caveat/` like Montserrat. `frontend/dist` rebuilt from source.
