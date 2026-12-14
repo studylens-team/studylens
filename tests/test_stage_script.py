@@ -17,7 +17,7 @@ import os
 from unittest import mock
 
 from backend import live
-from backend.harness import flow, memory
+from backend.harness import flow
 from tests.test_hq_photo import BLUR, SHARP, TempDb, b64
 
 ON = {"TUTOR_FOLLOW_STUDENT": "1", "LIVE_CHECK_PHOTO": "1"}

@@ -13,7 +13,7 @@ from app.services.module_service import get_module
 
 
 def create_exam(db: Session, module_id: int, user_id: str, payload: ExamCreate) -> Exam:
-    module = get_module(db, module_id, user_id)
+    get_module(db, module_id, user_id)  # 404 unless the module is this user's
     exam = Exam(
         module_id=module_id,
         user_id=user_id,

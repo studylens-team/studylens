@@ -304,3 +304,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## 2026-12-14 22:50 — Adam's agent (Claude): no more test warnings
 - Done: `tests/test_seed_demo_env.py` now closes its SQLite connection. `tests/`: 263 passed, 0 warnings.
+
+## 2026-12-14 23:00 — Adam's agent (Claude): lint cleanup
+- Done: removed unused imports and a duplicate word in `backend/harness/course.py`; ownership checks that kept an unused `module` variable now call `get_module` for its 404 only. Pyflakes-level checks (`ruff --select F`) are clean.
+- Checked: the server runs end to end in demo mode (modules, PDF upload, quiz, mock exam, study plan, `/api/talk`, `/ask`). `tests/`: 263 passed; `forge_tests/`: 156 passed, 3 skipped.

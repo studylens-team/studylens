@@ -27,7 +27,7 @@ from backend import live  # noqa: E402
 from backend.harness import flow, memory  # noqa: E402
 from backend.main import app  # noqa: E402
 from backend.tools import mocks_scenario  # noqa: E402
-from tests.test_live import CONTRACT, pcm, silence, speak_then_pause, until  # noqa: E402
+from tests.test_live import CONTRACT, silence, speak_then_pause, until  # noqa: E402
 
 BLUR = b"\xff\xd8blurry live frame"
 SHARP = b"\xff\xd8sharp full-resolution photo"

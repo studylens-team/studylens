@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 
 from app.migrations import BACKFILL_MIGRATION_ID, SCHEMA_MIGRATION_ID, run_migrations, run_migrations_with_summary
 

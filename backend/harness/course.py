@@ -25,7 +25,7 @@ SAME_IDEA = [
     {"quotient", "fraction", "خارج"},
     {"chain", "composee", "composition", "مركبة"},
     {"power", "puissance", "exponent", "قوة"},
-    {"equation", "equations", "equation", "معادلة"},
+    {"equation", "equations", "معادلة"},
     {"solve", "solving", "resoudre", "resolution", "resous", "حل"},
     {"move", "moving", "moves", "moved", "across", "passer", "passe", "passant", "transposer", "other",
      "autre", "membre", "side", "cote", "نقل"},
