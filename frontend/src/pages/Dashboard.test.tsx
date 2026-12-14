@@ -146,14 +146,14 @@ describe("Dashboard", () => {
     expect(await screen.findByText("Algorithms")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Networks" })).toBeInTheDocument();
 
-    const modulesStat = screen.getByText("Modules", { selector: "dt span" }).closest("div")!;
+    const modulesStat = screen.getByText("Modules", { selector: "dt" }).closest("div")!;
     expect(within(modulesStat).getByText("2")).toBeInTheDocument();
 
-    const mastery = screen.getByText("Average mastery").closest("div")!;
+    const mastery = screen.getByText("Maîtrise moyenne").closest("div")!;
     expect(within(mastery).getByText("60%")).toBeInTheDocument();
 
-    await waitFor(() => expect(screen.getByText("Level 3")).toBeInTheDocument()); // 120 XP total
-    expect(screen.getByText("in 12 days")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Niveau 3")).toBeInTheDocument()); // 120 XP total
+    expect(screen.getByText("dans 12 jours")).toBeInTheDocument();
     expect(screen.getByText("Final exam")).toBeInTheDocument();
     expect(screen.getByText("Practice")).toBeInTheDocument();
 
@@ -174,7 +174,7 @@ describe("Dashboard", () => {
 
   it("renders today's study plan and demo-labelled recent activity", async () => {
     renderDashboard();
-    const link = (await screen.findByText(/Practice: Graph traversal/)).closest("a")!;
+    const link = (await screen.findByText(/S'entraîner: Graph traversal/)).closest("a")!;
     expect(link).toHaveAttribute("href", "#/modules/1/qcm");
     expect(within(link).getByText(/Weak topic you listed/)).toBeInTheDocument();
     expect(within(link).getByText("1 h")).toBeInTheDocument();
@@ -187,10 +187,10 @@ describe("Dashboard", () => {
   it("shows an empty state when no session is planned today", async () => {
     mocked.getDashboard.mockResolvedValue({ ...dashboardPayload(), today_plan: [] });
     renderDashboard();
-    expect(await screen.findByText("No sessions planned for today")).toBeInTheDocument();
-    // The fixture has an upcoming exam, so the hint must not ask to add one.
-    expect(screen.queryByText(/add an exam date in a module/i)).toBeNull();
-    expect(screen.getByText(/nothing is scheduled today/i)).toBeInTheDocument();
+    expect(await screen.findByText("Aucune séance prévue aujourd'hui")).toBeInTheDocument();
+    // The fixture has an upcoming exam, so the hint must not ask for an exam date.
+    expect(screen.queryByText(/Donne une date d'examen au tuteur/i)).toBeNull();
+    expect(screen.getByText(/Rien de prévu aujourd'hui/i)).toBeInTheDocument();
   });
 
   it("labels recent activity with unknown provenance as Unknown, never Practice", async () => {
@@ -208,7 +208,7 @@ describe("Dashboard", () => {
     mocked.getDashboard.mockResolvedValue(payload);
     renderDashboard();
     await screen.findByText("Final exam");
-    const streak = screen.getByText("Study streak").closest("div")!;
+    const streak = screen.getByText("Série de jours", { selector: "dt" }).closest("div")!;
     expect(within(streak).getByText("0")).toBeInTheDocument();
   });
 
@@ -218,7 +218,7 @@ describe("Dashboard", () => {
     renderDashboard();
     await screen.findByRole("heading", { name: "Algorithms" });
 
-    await user.click(screen.getByRole("button", { name: "New module" }));
+    await user.click(screen.getByRole("button", { name: "Nouveau module" }));
     const dialog = screen.getByRole("dialog", { name: "New module" });
     expect(dialog).toBeInTheDocument();
 
@@ -241,16 +241,16 @@ describe("Dashboard", () => {
     renderDashboard();
     await screen.findByRole("heading", { name: "Algorithms" });
     expect(await screen.findByText(/Statistics could not be loaded: boom/)).toBeInTheDocument();
-    expect(screen.getAllByText("Statistics unavailable").length).toBeGreaterThan(0);
-    expect(screen.getByText("Some XP could not be loaded")).toBeInTheDocument();
-    expect(screen.getByText("Study plan unavailable")).toBeInTheDocument();
+    expect(screen.getAllByText("Statistiques indisponibles").length).toBeGreaterThan(0);
+    expect(screen.getByText("XP en partie indisponible")).toBeInTheDocument();
+    expect(screen.getByText("Planning indisponible")).toBeInTheDocument();
   });
 
   it("shows a retry action when modules fail to load", async () => {
     mocked.listModules.mockRejectedValueOnce(new Error("offline"));
     renderDashboard();
     expect(await screen.findByText("offline")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
     expect(await screen.findByRole("heading", { name: "Algorithms" })).toBeInTheDocument();
   });
 });
