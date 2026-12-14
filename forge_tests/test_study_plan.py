@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from app.models import DSBlancAttempt, GeneratedDSBlanc
+from app.timeutil import utcnow
 from forge_tests.support import create_module
 
 
@@ -47,7 +48,7 @@ def _add_ds_attempt(db, module_id, user_id, kind, concepts, *, submitted_at=None
             percentage=20,
             attempt_kind=kind,
             results_json=[{"exercise_index": 0, "weak_concepts": concepts}],
-            submitted_at=submitted_at or datetime.utcnow(),
+            submitted_at=submitted_at or utcnow(),
         )
     )
     db.commit()

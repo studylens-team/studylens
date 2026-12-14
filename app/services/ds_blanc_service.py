@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
+from app.timeutil import utcnow
 from sqlalchemy.orm import Session
 
 from app.models import DSBlancAttempt, DSBlancSession, GeneratedDSBlanc
@@ -21,7 +22,7 @@ GRACE_SECONDS = 120
 
 def _utcnow() -> datetime:
     """Naive UTC now (the codebase stores naive UTC); patchable in tests."""
-    return datetime.utcnow()
+    return utcnow()
 
 
 def _public_exam(exam: GeneratedDSBlanc) -> dict[str, Any]:

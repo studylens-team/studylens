@@ -63,8 +63,18 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+class _ClosingConnection(sqlite3.Connection):
+    """`with` commits (or rolls back) and then closes, so no connection is left open."""
+
+    def __exit__(self, *exc):
+        try:
+            return super().__exit__(*exc)
+        finally:
+            self.close()
+
+
 def _db() -> sqlite3.Connection:
-    con = sqlite3.connect(os.getenv("DATABASE_PATH") or "studylens.db")
+    con = sqlite3.connect(os.getenv("DATABASE_PATH") or "studylens.db", factory=_ClosingConnection)
     con.row_factory = sqlite3.Row
     con.executescript(_SCHEMA)
     return con
