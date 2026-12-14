@@ -8,7 +8,6 @@ import os as _os
 
 _os.environ.setdefault("TUTOR_LANGUAGE", "English")  # what tests/conftest.py does, for python -m unittest too
 
-import json
 import os
 import shutil
 import subprocess

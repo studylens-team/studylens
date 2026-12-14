@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from app.models import DSBlancAttempt, DSBlancSession, GeneratedDSBlanc, Module, Quiz, QuizAttempt
+from app.models import DSBlancAttempt, DSBlancSession, GeneratedDSBlanc, Quiz, QuizAttempt
 from app.services import ds_blanc_service
 from app.services.quiz_service import save_attempt
 from app.schemas import QuizSubmitAnswer

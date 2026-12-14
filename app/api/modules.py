@@ -268,7 +268,7 @@ def list_module_attempts_endpoint(
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user),
 ) -> list[QuizAttemptRead]:
-    module = get_module(db, module_id, user_id)
+    get_module(db, module_id, user_id)  # 404 unless the module is this user's
     return list_module_attempts(db, module_id, user_id)
 
 
@@ -278,7 +278,7 @@ def get_module_progress_endpoint(
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user),
 ) -> ModuleProgress:
-    module = get_module(db, module_id, user_id)
+    get_module(db, module_id, user_id)  # 404 unless the module is this user's
     progress = get_module_progress(db, module_id, user_id)
     return ModuleProgress(**progress)
 
@@ -289,7 +289,7 @@ def get_module_xp_endpoint(
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user),
 ) -> ModuleXP:
-    module = get_module(db, module_id, user_id)
+    get_module(db, module_id, user_id)  # 404 unless the module is this user's
     xp = get_module_xp(db, module_id, user_id)
     return ModuleXP(**xp)
 

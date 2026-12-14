@@ -15,7 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest import mock
 
-from backend.tools import _openai, codex, real
+from backend.tools import _openai, real
 
 ROOT = Path(__file__).resolve().parent.parent
 

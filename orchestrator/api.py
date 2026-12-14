@@ -2,7 +2,6 @@
 by itself, course upload (the only thing the student drops), and end of session."""
 
 import io
-import os
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool

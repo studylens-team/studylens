@@ -6,7 +6,6 @@ from app.models import DSBlancAttempt, GeneratedDSBlanc, Module, Quiz, QuizAttem
 from app.schemas import (
     QuizAttemptRead,
     QuizAttemptResponse,
-    QuizGenerateResponse,
     QuizPublicQuestion,
     QuizSubmitAnswer,
 )

@@ -1,6 +1,6 @@
 from datetime import date, datetime, timezone
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Header, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
