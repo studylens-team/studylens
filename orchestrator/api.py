@@ -48,11 +48,11 @@ async def upload_course(student_id: str = Form("s1"), module_id: int = Form(0),
     """The teacher's course, dropped once: it feeds BOTH sides. A PDF goes into the module
     (summaries, QCM, DS Blanc); its text also becomes the course the glasses tutor follows, with the
     teacher's method extracted. Coverage is recorded (seen, not mastered)."""
-    from backend.main import COURSE_MAX_CHARS, _pdf_text
+    from backend.main import COURSE_MAX_CHARS, _pdf_text, _read_course_file
     from backend.harness import memory
     from backend.harness.flow import _tools, course_method_upload
 
-    data = await file.read()
+    data = await _read_course_file(file, "Ce fichier est trop lourd (20 Mo maximum).")
     name = (file.filename or "cours").strip()
     kind = (file.content_type or "").lower()
     mod = talk._module(student_id)

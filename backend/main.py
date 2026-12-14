@@ -146,6 +146,15 @@ def exercises(req: ExerciseRequest) -> dict:
 
 
 COURSE_MAX_CHARS = 20000
+COURSE_MAX_BYTES = 20 * 1024 * 1024  # same cap as the study space's PDF upload (app/config.py)
+
+
+async def _read_course_file(file: UploadFile, too_large: str = "That file is too large (20 MB max).") -> bytes:
+    """Read an uploaded course file, refusing anything over COURSE_MAX_BYTES before it is parsed."""
+    data = await file.read(COURSE_MAX_BYTES + 1)
+    if len(data) > COURSE_MAX_BYTES:
+        raise HTTPException(status_code=413, detail=too_large)
+    return data
 
 
 @app.post("/courses/upload")
@@ -160,7 +169,7 @@ async def courses_upload(
     latest one in live mode."""
     parts = [text.strip()] if text and text.strip() else []
     if file is not None:
-        data = await file.read()
+        data = await _read_course_file(file)
         kind = (file.content_type or "").lower()
         name = (file.filename or "").lower()
         if kind.startswith("image/"):
