@@ -23,7 +23,7 @@ Harness (backend/harness/flow.py), and the teacher's course the student uploaded
 Demo mode (USE_MOCKS=1, no key) plays the equation scenario in fixtures/demo/scenario.json
 (backend/tools/mocks_scenario.py), with a small loudness detector in place of the Realtime
 API's voice detection. It sends `reply_text` with no audio, and the app reads it aloud with the
-phone's own voice, as it does for /ask in demo mode.
+relay app's own voice, as it does for /ask in demo mode.
 
 A clear photo when the camera can't read the sheet (Mouad, Dec 12 13:03): live frames are often
 too poor to read. When the Harness can't read the page (or, in real mode, the model can't read

@@ -1,0 +1,7 @@
+# Ephemeral scratch database/uploads for hermetic backend tests.
+.tmp/
+
+# Python/pytest artifacts created while running the tests.
+__pycache__/
+*.py[cod]
+.pytest_cache/

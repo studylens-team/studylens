@@ -552,6 +552,7 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
         if proactive:  # the page looks right: say nothing, and don't count it toward mastery
             return SILENT, detected, False, quiet
         state = memory.record_correct(student_id, concept)
+        _evidence("correct", student_id, concept, session_id)
         decide(f"confirm: correct, {state['streak']} in a row on {concept}"
                + (", mastered" if state["mastered"] else ""),
                f"confirmer : juste, {state['streak']} de suite sur {concept}"
@@ -615,7 +616,24 @@ def _check(tools, page, transcript, student_id, session_id, proactive=False):
     reply = _diagnosis(tools, kind, page, transcript, detected, student_id, before)
     memory.record_mistake(student_id, concept, mistake)
     memory.log_mistake(student_id, concept, mistake, kind, session_id)
+    _evidence("mistake", student_id, concept, session_id, mistake, kind)
     return reply, detected, True, {"error_type": kind}
+
+
+def _evidence(what, student_id, concept, session_id, mistake="", kind=""):
+    """Shared memory of the platform (orchestrator/evidence.py, "seen is not mastered"): a right
+    answer alone is proof, after the solution it is practice; a mistake is a lacuna. Never blocks a turn."""
+    try:
+        from orchestrator import evidence
+    except ImportError:  # the glasses backend alone, without the platform
+        return
+    try:
+        if what == "correct":
+            evidence.from_glasses_correct(student_id, concept, session_id)
+        else:
+            evidence.from_glasses_mistake(student_id, concept, mistake, kind, session_id)
+    except Exception:
+        log.warning("evidence: could not save", exc_info=True)
 
 
 def _exercise(tools, student_id):
