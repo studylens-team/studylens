@@ -1,82 +1,162 @@
-# StudyLens
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="StudyLens: the tutor that sees your work, talks it through, and remembers your mistakes" width="100%">
+</p>
 
-[![CI](https://github.com/studylens-team/studylens/actions/workflows/ci.yml/badge.svg)](https://github.com/studylens-team/studylens/actions/workflows/ci.yml)
+<p align="center">
+  <a href="https://github.com/studylens-team/studylens/actions/workflows/ci.yml"><img src="https://github.com/studylens-team/studylens/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Python-3.12-0E6BA8?logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/FastAPI-backend-0A2472?logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/React-18-0E6BA8?logo=react&logoColor=white" alt="React 18">
+  <img src="https://img.shields.io/badge/TypeScript-5-0A2472?logo=typescript&logoColor=white" alt="TypeScript 5">
+  <img src="https://img.shields.io/badge/Kotlin-Android-0E6BA8?logo=kotlin&logoColor=white" alt="Kotlin Android">
+  <img src="https://img.shields.io/badge/OpenAI-Codex-001C55?logo=openai&logoColor=white" alt="OpenAI Codex">
+</p>
 
-**A study tutor that sees the student's work, talks it through out loud, and remembers what they still need to master.**
+<p align="center">
+  <a href="#-a-session-in-four-steps"><b>Demo</b></a> ·
+  <a href="#-features"><b>Features</b></a> ·
+  <a href="#-how-it-works"><b>How it works</b></a> ·
+  <a href="#-quick-start"><b>Quick start</b></a> ·
+  <a href="docs/README.fr.md"><b>Français</b></a>
+</p>
 
-Built at the **Codex Hackathon in Berkane, Morocco (December 12–13, 2026)**.
+<br>
 
-The student works on paper while wearing Ray-Ban Meta glasses (or using a phone camera). StudyLens looks at the sheet, listens, and coaches by voice: hints first, never the answer straight away, and the full solution only after the hints run out. It names the kind of mistake (inattention, method or habit), remembers it from one session to the next, and turns it into targeted practice in a web study space with courses, quizzes, mock exams and a study plan.
+> **Stuck on step 2 at 11 p.m.?** Most AI tools hand you the answer and you learn nothing.
+> StudyLens looks at your sheet through Ray-Ban Meta glasses, asks you the question that gets you unstuck,
+> and remembers the slip so tomorrow's practice is aimed straight at it.
 
-## What it does
+Built in one weekend at the **Codex Hackathon in Berkane, Morocco** (December 12–13, 2026), by humans and AI agents working side by side.
 
-- **Live tutoring through the glasses.** The tutor sees the page, hears the question and answers out loud. It steps in by itself after a long silence and asks for a sharp photo when the camera is blurry.
-- **Hints, not answers.** A guard checks every reply so the tutor never gives the result before the student has tried.
-- **Mistakes that are remembered.** Each mistake is classified and stored per student, so the next session starts from what went wrong last time.
-- **A study space you talk to.** Say "I have an algebra exam on December 20", "where am I?" or "give me a quiz on my weak spot", and the orchestrator picks the action: course upload (PDF, photo or text), quizzes, mock exams, a study plan and XP.
-- **An honest notion of mastery.** A skill counts as mastered only when the student solves it alone with the glasses, or gets it right on the first official quiz attempt. Practice after seeing the solution, retries and demos never count.
-- **Rules set by parents and teachers.** They choose the number of hints, whether the solution may be shown and the subject, and follow progress on a dashboard.
+## 🎬 A session in four steps
 
-## How it works
+<p align="center">
+  <img src="docs/assets/session.svg" alt="1. The glasses read the sheet. 2. The student asks out loud. 3. The tutor gives a hint, not the answer. 4. The mistake is saved and Codex writes a new exercise on it." width="100%">
+</p>
+
+Every line above comes from the demo data in [`fixtures/demo/`](fixtures/demo): run it yourself in demo mode, no API key needed.
+
+## ✨ Features
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>👓 Sees your work</h3>
+      Live tutoring through the glasses or a phone camera. The tutor reads the page, hears the question and answers out loud. If the photo is blurry, it asks for a sharper one.
+    </td>
+    <td width="33%" valign="top">
+      <h3>💡 Hints first</h3>
+      Up to three hints before the solution. A guard checks every reply before it is spoken, so the result never slips out early.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🧠 Remembers mistakes</h3>
+      Each slip is named (inattention, method or habit) and stored per student. The next session opens with what went wrong last time.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🛠️ Practice by Codex</h3>
+      Codex writes a fresh exercise aimed at the exact mistake. SymPy checks algebra steps, so the maths is verified, not guessed.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🗣️ A study space you talk to</h3>
+      "I have an algebra exam on December 20." "Where am I?" "Quiz me on my weak spot." Courses from PDF, photo or text, quizzes, mock exams, a study plan and XP.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🎯 Honest mastery</h3>
+      A skill counts as mastered only when solved alone with the glasses or right on the first official quiz. Retries and demos never count. Parents and teachers set the rules.
+    </td>
+  </tr>
+</table>
+
+## 🧭 How it works
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0A2472','primaryTextColor':'#FFFFFF','primaryBorderColor':'#A6E1FA','lineColor':'#0E6BA8','secondaryColor':'#DCF1FD','tertiaryColor':'#EFF8FE','clusterBkg':'#EFF8FE','clusterBorder':'#0E6BA8','fontFamily':'Inter, Segoe UI, sans-serif'}}}%%
 flowchart LR
-    G["Ray-Ban Meta glasses"] --> A["Android relay app<br/>(Kotlin)"]
-    W["Web app<br/>(React + TypeScript)"]
+    G["👓 Ray-Ban Meta glasses"] --> A["📱 Android relay app<br/>Kotlin"]
+    W["💻 Web app<br/>React + TypeScript"]
     A -- "live audio + frames" --> S
     W -- "REST" --> S
-    subgraph S["FastAPI server (server.py)"]
+    subgraph S["FastAPI server · server.py"]
         H["Glasses tutor<br/>hints, hint guard, mistakes"]
         O["Orchestrator<br/>conversation, shared evidence"]
         F["Study space<br/>courses, quizzes, mock exams, plan"]
         O --- H
         O --- F
     end
-    S --> AI["OpenAI models + Codex"]
-    S --> DB[("SQLite<br/>student memory")]
+    S --> AI["🤖 OpenAI models + Codex"]
+    S --> DB[("🗄️ SQLite<br/>student memory")]
 ```
 
 | Part | Folder | Stack |
 |---|---|---|
-| Glasses tutor: `/ask`, live mode, hint guard, mistake memory | `backend/` | Python, FastAPI |
-| Study space: modules, courses, quizzes, mock exams, planning | `app/` | Python, FastAPI, SQLAlchemy |
-| Orchestrator joining both: conversation, shared evidence, session summaries, maths sub-agent | `orchestrator/` | Python |
-| Web interface | `frontend/` | React, TypeScript, Tailwind, Vite |
-| Glasses relay app | `glasses-android/` | Kotlin, Android |
-| Parents' and teachers' dashboard | `dashboard/` | HTML, CSS, JavaScript |
-| API contracts | `contracts/` | JSON |
+| Glasses tutor: `/ask`, live mode, hint guard, mistake memory | [`backend/`](backend) | Python, FastAPI |
+| Study space: modules, courses, quizzes, mock exams, planning | [`app/`](app) | Python, FastAPI, SQLAlchemy |
+| Orchestrator joining both: conversation, shared evidence, session summaries, maths sub-agent | [`orchestrator/`](orchestrator) | Python |
+| Web interface | [`frontend/`](frontend) | React, TypeScript, Tailwind, Vite |
+| Glasses relay app | [`glasses-android/`](glasses-android) | Kotlin, Android |
+| Parents' and teachers' dashboard | [`dashboard/`](dashboard) | HTML, CSS, JavaScript |
+| API contracts | [`contracts/`](contracts) | JSON |
 
-## Run it
+## 🚀 Quick start
 
-You need Python 3. Everything works without an API key in demo mode (`USE_MOCKS=1`, the default).
+Everything runs **without an API key** in demo mode (`USE_MOCKS=1`, the default). You only need Python 3.
 
-On Windows, double-click `start.bat`. It installs the packages, loads a demo mistake and opens http://localhost:8000.
+**Windows:** double-click `start.bat`. It installs the packages, loads a demo mistake and opens http://localhost:8000.
 
-On macOS or Linux:
+**macOS / Linux:**
 
-```
+```bash
 pip install -r requirements.txt
 cp .env.example .env
 python scripts/seed_demo.py --recall
 python -m uvicorn server:app --host 0.0.0.0 --port 8000
 ```
 
-Then open http://localhost:8000 in Chrome or Edge (the browser microphone is used to talk to the tutor).
+Open http://localhost:8000 in Chrome or Edge and talk to the tutor with your microphone.
 
-For the real models, put your OpenAI key in `.env` and set `USE_MOCKS=0`. Never commit `.env`.
+<details>
+<summary><b>Use the real models</b></summary>
+<br>
 
-The web app is already built in `frontend/dist`. To rebuild it: `cd frontend && npm install && npm run build`.
+Put your OpenAI key in `.env` and set `USE_MOCKS=0`. Model names are set in `.env` too (see `.env.example`). Never commit `.env`.
 
-## Tests
+</details>
 
+<details>
+<summary><b>Rebuild the web app</b></summary>
+<br>
+
+The built app ships in `frontend/dist`. To rebuild it:
+
+```bash
+cd frontend && npm ci && npm run build
 ```
+
+</details>
+
+<details>
+<summary><b>Run the tests</b></summary>
+<br>
+
+```bash
 python -m pytest -q tests                                   # glasses tutor and orchestrator
 python -m pytest -q -c forge_tests/pytest.ini forge_tests   # study space
+cd frontend && npm test                                     # web app
 ```
 
-## More
+CI runs all three on every pull request.
 
-- [`docs/README.fr.md`](docs/README.fr.md): this README in French
+</details>
+
+## 📚 More
+
 - [`docs/GLASSES_README.md`](docs/GLASSES_README.md): routes, contracts and demo steps for the glasses tutor
 - [`docs/IDEA.md`](docs/IDEA.md): the original idea
-- [`NOTES.md`](NOTES.md): the team's running log, written by the humans and the AI agents who built it together
+- [`NOTES.md`](NOTES.md): the team's running log, written by the humans and the AI agents who built StudyLens together
+- [`docs/README.fr.md`](docs/README.fr.md): the French guide (setup and how the parts fit)
+
+<p align="center">
+  <sub>Made with ☕ in Berkane by the StudyLens team · <a href="https://github.com/studylens-team">studylens-team</a></sub>
+</p>
