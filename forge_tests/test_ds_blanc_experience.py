@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.models import DSBlancAttempt, GeneratedDSBlanc, Module
 from app.services.ai_service import AIAuthError
-from tests.support import create_module, upload_pdf
+from forge_tests.support import create_module, upload_pdf
 
 
 def _exam_payload(module_id: int | None = None) -> dict:

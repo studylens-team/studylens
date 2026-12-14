@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.models import Quiz, QuizAttempt
-from tests.support import create_module
+from forge_tests.support import create_module
 
 
 QUESTIONS = [

@@ -154,7 +154,7 @@ def test_migrate_db_cli_dry_run_is_byte_identical_and_real_run_backs_up(tmp_path
     path = tmp_path / "live.db"
     _old_db(path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    script = Path(__file__).resolve().parents[1] / "scripts" / "migrate_db.py"
+    script = Path(__file__).resolve().parents[1] / "forge_scripts" / "migrate_db.py"
 
     dry = subprocess.run([sys.executable, str(script), "--db", str(path), "--dry-run"],
                          capture_output=True, text=True, check=True)

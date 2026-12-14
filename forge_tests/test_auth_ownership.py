@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 
 from app.models import Module
-from tests.support import create_module, files_under, upload_pdf
+from forge_tests.support import create_module, files_under, upload_pdf
 
 
 def test_create_module_records_the_authenticated_user(

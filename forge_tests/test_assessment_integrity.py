@@ -8,8 +8,8 @@ from app.models import DSBlancAttempt, DSBlancSession, GeneratedDSBlanc, Module,
 from app.services import ds_blanc_service
 from app.services.quiz_service import save_attempt
 from app.schemas import QuizSubmitAnswer
-from tests.support import create_module
-from tests.test_ds_blanc_experience import _create_module_with_pdf, _exam_payload, _generate
+from forge_tests.support import create_module
+from forge_tests.test_ds_blanc_experience import _create_module_with_pdf, _exam_payload, _generate
 
 ONE_Q = [{"question": "Q", "options": ["A", "B"], "correct_answer": "A", "explanation": "", "source": None}]
 RIGHT = {"answers": [{"question_index": 0, "chosen_answer": "A"}]}

@@ -24,8 +24,8 @@ UPLOAD_DIR = TMP_DIR / "uploads"
 PRESERVED_DB = BACKEND_DIR / "studyforge.db"
 PRESERVED_UPLOADS = BACKEND_DIR / "uploads"
 
-if TESTS_DIR.name != "tests" or TMP_DIR.parent != TESTS_DIR:
-    raise RuntimeError("Refusing to run with a scratch directory outside backend/tests")
+if TESTS_DIR.name not in ("tests", "forge_tests") or TMP_DIR.parent != TESTS_DIR:
+    raise RuntimeError("Refusing to run with a scratch directory outside the test folder")
 
 
 def _within_tmp(path: Path) -> bool:

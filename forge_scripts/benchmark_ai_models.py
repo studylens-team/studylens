@@ -8,8 +8,8 @@ model (not demo fallback), and cites the supplied source pages.
 
 Run from ``backend/`` so the normal Settings loader can find ``.env``:
 
-    python scripts/benchmark_ai_models.py
-    python scripts/benchmark_ai_models.py --run-live --model gpt-6.2-sol
+    python forge_scripts/benchmark_ai_models.py
+    python forge_scripts/benchmark_ai_models.py --run-live --model gpt-6.2-sol
 
 The script never prints the OpenAI key and does not change application
 configuration on disk.

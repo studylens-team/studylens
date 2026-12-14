@@ -2,8 +2,8 @@
 """Migrate a StudyForge SQLite database to the P0 schema.
 
 Usage:
-    python scripts/migrate_db.py --db PATH --dry-run   # works on a temp copy only
-    python scripts/migrate_db.py --db PATH             # backup, then migrate in place
+    python forge_scripts/migrate_db.py --db PATH --dry-run   # works on a temp copy only
+    python forge_scripts/migrate_db.py --db PATH             # backup, then migrate in place
 
 A real run first writes ``<db dir>/backups/<stem>-<UTC timestamp>.db`` using the
 sqlite3 online backup API.  ``--dry-run`` never writes to PATH.

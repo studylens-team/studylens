@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from app.models import DSBlancAttempt, GeneratedDSBlanc, Quiz, QuizAttempt
-from tests.support import create_module
+from forge_tests.support import create_module
 
 QUESTIONS = [{"question": "Q", "options": ["A", "B"], "correct_answer": "A", "explanation": "", "source": None}]
 

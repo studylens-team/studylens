@@ -15,7 +15,7 @@ from app.services.ai_service import (
     AIService,
     AITimeoutError,
 )
-from tests.support import create_module, upload_pdf
+from forge_tests.support import create_module, upload_pdf
 
 
 def test_health(client) -> None:

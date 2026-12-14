@@ -8,7 +8,7 @@ import pytest
 
 from app.config import settings
 from app.models import Chunk, Document
-from tests.support import (
+from forge_tests.support import (
     CORRUPT_PDF_BYTES,
     create_module,
     files_under,

@@ -8,7 +8,7 @@ import pytest
 
 from app.models import Document, Quiz
 from app.services.ai_service import AIService
-from tests.support import blank_pdf_bytes, create_module, files_under, upload_pdf
+from forge_tests.support import blank_pdf_bytes, create_module, files_under, upload_pdf
 
 
 GENERATION_TARGETS = [

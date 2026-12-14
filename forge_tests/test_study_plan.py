@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from app.models import DSBlancAttempt, GeneratedDSBlanc
-from tests.support import create_module
+from forge_tests.support import create_module
 
 
 def _plan(client, headers, module_id, *, days=14, hours=10.0, weak=""):

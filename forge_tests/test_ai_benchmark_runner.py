@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from app.services import ai_service
-from scripts import benchmark_ai_models
+from forge_scripts import benchmark_ai_models
 
 
 def _question(**overrides):
