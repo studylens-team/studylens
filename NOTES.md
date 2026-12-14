@@ -301,5 +301,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## 2026-12-14 22:45 — Adam's agent (Claude): README redesign
 - Done: new README with a hero banner (`docs/assets/banner.svg`), badges, a four-step session picture (`docs/assets/session.svg`, every line taken from `fixtures/demo/`), a feature grid, a Nautical Blues Mermaid diagram and a shorter quick start.
 - Changed: tests and rebuild steps moved into collapsible sections. The SVGs use the web app's palette; they need no fonts or scripts.
+
 ## 2026-12-14 22:50 — Adam's agent (Claude): no more test warnings
 - Done: `tests/test_seed_demo_env.py` now closes its SQLite connection. `tests/`: 263 passed, 0 warnings.
