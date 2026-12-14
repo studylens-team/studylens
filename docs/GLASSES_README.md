@@ -1,5 +1,7 @@
 # StudyLens
 
+> This is the original README of the glasses tutor, kept for its routes, contracts and demo steps. The Android app now lives in `glasses-android/`, and `app/` holds the StudyForge academic space. The main README is at the repo root.
+
 StudyLens is a live tutor for students, built for the Codex Hackathon in Berkane (Dec 12-13, 2026).
 The student wears Ray-Ban Meta glasses (or uses the phone camera), works on paper and talks. The tutor sees the
 sheet, hears the student and answers out loud: hints, never the answer, and the full solution only after the hints
@@ -20,9 +22,9 @@ Everything else is coded. These steps need a person, a key or the hardware:
    `/live/test`, `/settings` and `/dashboard/`. If the key fails: `python scripts/start_demo.py --demo`.
 3. **Parents' rules:** on `/settings`, set the rules to show in the video (3 hints, solution on, maths).
 4. **Glasses (Adam):** accept the Meta developer terms, turn on Developer Mode in the Meta AI app (or put the
-   app id and client token in `app/local.properties`, never in git), pair the glasses with the phone.
-5. **App:** in `app/local.properties`, `studylens.server_url=` the address the script printed (it can also be
-   typed in the app). Open `app/` in Android Studio on branch `app-glasses-live`, Build, Run on the phone,
+   app id and client token in `glasses-android/local.properties`, never in git), pair the glasses with the phone.
+5. **App:** in `glasses-android/local.properties`, `studylens.server_url=` the address the script printed (it can also be
+   typed in the app). Open `glasses-android/` in Android Studio on branch `app-glasses-live`, Build, Run on the phone,
    tap Glasses, approve in Meta AI, then Live. Details: `docs/GLASSES.md`.
 6. **Film:** the 2-minute video from the script in `PITCH.md` (shared files), with the captions on screen
    ("Hint 1 of 3", the error type, "Steps in after a silence", the sharp photo). Then a 1-minute backup cut.
@@ -38,7 +40,7 @@ Everything else is coded. These steps need a person, a key or the hardware:
 | `contracts/` | JSON contracts: `ask.json` (source of truth for `/ask`), `memory.json`, `exercises.json` |
 | `fixtures/demo/` | Demo data the mocks read, and the memory seed |
 | `dashboard/` | Plain HTML + JS weak-spots page |
-| `app/` | Android phone app (Kotlin, Jetpack Compose) |
+| `glasses-android/` | Android phone app (Kotlin, Jetpack Compose) |
 | `scripts/` | `seed_demo.py` and `smoke_real.py` |
 | `tests/` | Contract, flow, real-mode and end-to-end HTTP tests |
 | `CLAUDE.md`, `NOTES.md` | Team rules, and the running log of who did what |
@@ -103,9 +105,9 @@ It refreshes every 5 seconds. See `dashboard/README.md`.
 
 ## Android app
 
-Open `app/` in Android Studio, run it on a phone on the same Wi-Fi as the laptop, and enter `LAPTOP_IP:8000`
+Open `glasses-android/` in Android Studio, run it on a phone on the same Wi-Fi as the laptop, and enter `LAPTOP_IP:8000`
 in Settings. The student holds the button to ask, picks Hint, Check my work or Exercise, and hears the reply.
-The app has not been built yet, and the glasses source is a stub. See `app/README.md`.
+The app has not been built yet, and the glasses source is a stub. See `glasses-android/README.md`.
 
 ## Live mode (proposal, `/live`)
 
