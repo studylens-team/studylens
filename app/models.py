@@ -1,9 +1,8 @@
-from datetime import datetime
-
 from sqlalchemy import JSON, Boolean, Column, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import relationship
 
 from app.database import Base
+from app.timeutil import utcnow
 
 
 class Module(Base):
@@ -17,7 +16,7 @@ class Module(Base):
     important_topics = Column(String, default="")
     excluded_topics = Column(String, default="")
     mastery_score = Column(Float, default=0.0)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
 
     documents = relationship("Document", back_populates="module", cascade="all, delete-orphan")
     quizzes = relationship("Quiz", back_populates="module", cascade="all, delete-orphan")
@@ -38,7 +37,7 @@ class Document(Base):
     storage_path = Column(String, nullable=False)
     file_size = Column(Integer, nullable=False)
     status = Column(String, nullable=False, default="processing")
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
 
     module = relationship("Module", back_populates="documents")
     chunks = relationship("Chunk", back_populates="document", cascade="all, delete-orphan")
@@ -51,7 +50,7 @@ class Chunk(Base):
     document_id = Column(Integer, ForeignKey("documents.id"), nullable=False, index=True)
     content = Column(Text, nullable=False)
     metadata_json = Column(JSON, default=dict)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
 
     document = relationship("Document", back_populates="chunks")
 
@@ -67,7 +66,7 @@ class Quiz(Base):
     mode = Column(String, nullable=True)
     # Set atomically by the first eligible attempt (the official one).
     progress_claimed = Column(Boolean, nullable=False, default=False, server_default="0")
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
 
     module = relationship("Module", back_populates="quizzes")
     attempts = relationship("QuizAttempt", back_populates="quiz", cascade="all, delete-orphan")
@@ -82,7 +81,7 @@ class Exam(Base):
     title: str = Column(String, nullable=False)
     exam_date: Date = Column(Date, nullable=False)
     notes: str = Column(String, default="")
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
 
     module = relationship("Module", back_populates="exams")
 
@@ -105,7 +104,7 @@ class GeneratedDSBlanc(Base):
     sources_json = Column(JSON, nullable=False, default=list)
     xp_awarded = Column(Boolean, nullable=False, default=False)
     progress_claimed = Column(Boolean, nullable=False, default=False, server_default="0")
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
 
     module = relationship("Module", back_populates="generated_ds_blancs")
     # Sessions die with their exam so a reused SQLite rowid can never inherit
@@ -159,7 +158,7 @@ class DSBlancAttempt(Base):
     # 'official' | 'practice' | 'late' | 'demo'
     attempt_kind = Column(String, nullable=True)
     session_id = Column(Integer, nullable=True)
-    submitted_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    submitted_at = Column(DateTime, default=utcnow, nullable=False)
 
     exam = relationship("GeneratedDSBlanc", back_populates="attempts")
     module = relationship("Module")
@@ -179,7 +178,7 @@ class QuizAttempt(Base):
     answers_json = Column(JSON, nullable=False, default=list)
     # 'official' | 'practice' | 'demo'
     attempt_kind = Column(String, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
 
     quiz = relationship("Quiz", back_populates="attempts")
     module = relationship("Module", back_populates="attempts")

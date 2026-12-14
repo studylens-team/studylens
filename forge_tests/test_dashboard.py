@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from app.models import DSBlancAttempt, GeneratedDSBlanc, Quiz, QuizAttempt
+from app.timeutil import utcnow
 from forge_tests.support import create_module
 
 QUESTIONS = [{"question": "Q", "options": ["A", "B"], "correct_answer": "A", "explanation": "", "source": None}]
@@ -66,7 +67,7 @@ def test_empty_account(client, headers):
 
 
 def test_module_payload_matches_per_module_endpoints(client, headers, unique_user_id, db_session):
-    now = datetime.utcnow()
+    now = utcnow()
     modules = [create_module(client, headers, title=f"M{i}") for i in range(3)]
     _quiz_attempt(db_session, modules[0]["id"], unique_user_id, "official", now)
     _quiz_attempt(db_session, modules[0]["id"], unique_user_id, "demo", now - timedelta(minutes=1))
@@ -88,7 +89,7 @@ def test_other_users_modules_excluded(client, headers, db_session):
     create_module(client, headers, title="Mine")
     other = {"X-User-Id": "someone-else"}
     other_module = create_module(client, other, title="Theirs")
-    _quiz_attempt(db_session, other_module["id"], "someone-else", "official", datetime.utcnow())
+    _quiz_attempt(db_session, other_module["id"], "someone-else", "official", utcnow())
     body = client.get("/api/dashboard/", headers=headers).json()
     assert [e["module"]["title"] for e in body["modules"]] == ["Mine"]
     assert body["recent_activity"] == []
@@ -97,7 +98,7 @@ def test_other_users_modules_excluded(client, headers, db_session):
 def test_recent_activity_includes_demo_and_ds_ordered_and_limited(client, headers, unique_user_id, db_session):
     module = create_module(client, headers, title="Physics")
     mid = module["id"]
-    base = datetime.utcnow() - timedelta(hours=1)
+    base = utcnow() - timedelta(hours=1)
     _quiz_attempt(db_session, mid, unique_user_id, "demo", base + timedelta(minutes=1))
     _ds_attempt(db_session, mid, unique_user_id, "demo", base + timedelta(minutes=2), title="Demo DS")
     body = client.get("/api/dashboard/", headers=headers).json()
@@ -164,7 +165,7 @@ def test_recent_activity_excludes_other_users_ds_and_keeps_unknown_provenance(
     mine = create_module(client, headers)
     other_headers = {"X-User-Id": "someone-else-ds"}
     theirs = create_module(client, other_headers)
-    now = datetime.utcnow()
+    now = utcnow()
     _ds_attempt(db_session, theirs["id"], "someone-else-ds", "official", now, title="Their DS")
     _quiz_attempt(db_session, mine["id"], unique_user_id, None, now - timedelta(minutes=1))
     activity = client.get("/api/dashboard/", headers=headers).json()["recent_activity"]
