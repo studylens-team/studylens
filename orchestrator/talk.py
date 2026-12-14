@@ -137,6 +137,14 @@ def parse_date(text: str, today: date = None):
         except ValueError:
             return None
         return got if got >= today else date(today.year + 1, mo, d)
+    m = re.search(r"\b(" + "|".join(MONTHS) + r") (\d{1,2})(?:st|nd|rd|th)?\b", text)  # "december 20"
+    if m:
+        mo, d = MONTHS[m.group(1)], int(m.group(2))
+        try:
+            got = date(today.year, mo, d)
+        except ValueError:
+            return None
+        return got if got >= today else date(today.year + 1, mo, d)
     for name, wd in WEEKDAYS.items():
         if re.search(r"\b" + name, text):
             ahead = (wd - today.weekday()) % 7 or 7
