@@ -17,6 +17,7 @@
   <a href="#-features"><b>Features</b></a> ·
   <a href="#-how-it-works"><b>How it works</b></a> ·
   <a href="#-quick-start"><b>Quick start</b></a> ·
+  <a href="#-team"><b>Team</b></a> ·
   <a href="docs/README.fr.md"><b>Français</b></a>
 </p>
 
@@ -149,6 +150,19 @@ cd frontend && npm test                                     # web app
 CI runs all three on every pull request.
 
 </details>
+
+## 🏁 From hackathon to here
+
+| When | What happened |
+|---|---|
+| **Dec 12–13, 2026** | Built at the Codex Hackathon in Berkane: the glasses tutor and its Android relay app, then merged with the StudyForge study space into one platform. Pitched to the jury on December 13. |
+| **Dec 14, 2026** | Polished after the event: the final version brought into this repo, CI on every pull request, a clean web build, code cleanup and this README. |
+
+Two AI coding agents worked alongside the team the whole time, one per side, reviewing each other's pull requests. Their running log is in [`NOTES.md`](NOTES.md).
+
+## 👥 Team
+
+Built by **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi** and **Taha**, who presented the pitch.
 
 ## 📚 More
 
