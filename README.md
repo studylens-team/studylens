@@ -87,7 +87,7 @@ flowchart LR
         O --- F
     end
     S --> AI["🤖 OpenAI models + Codex"]
-    S --> DB[("🗄️ SQLite<br/>student memory")]
+    S --> DB[("SQLite<br/>student<br/>memory")]
 ```
 
 | Part | Folder | Stack |
