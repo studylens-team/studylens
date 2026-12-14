@@ -1,5 +1,13 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="StudyLens : le tuteur qui voit ton travail, en parle avec toi et retient tes erreurs." width="100%">
+</p>
+
 # StudyLens — plateforme combinée (lunettes + espace académique)
 
+Le tuteur qui regarde ta feuille à travers des lunettes Ray-Ban Meta, te pose la question qui te débloque
+au lieu de te donner la réponse, et retient ton erreur pour que l'exercice de demain la vise.
+
+Construit en un week-end au **Codex Hackathon de Berkane, Maroc** (12–13 décembre 2026).
 Un seul serveur (FastAPI), une seule base (SQLite), le **Harness** au centre.
 
 ## Lancer (Windows)
@@ -7,6 +15,17 @@ Un seul serveur (FastAPI), une seule base (SQLite), le **Harness** au centre.
 Double-clique `start.bat` (ou dans un terminal : `start.bat`). Il installe, charge la lacune de démo
 et ouvre **http://localhost:8000**. Avec `USE_MOCKS=1` (par défaut) tout marche sans clé ;
 mets ta clé dans `.env` et `USE_MOCKS=0` pour le vrai mode.
+
+## Lancer (macOS / Linux)
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env
+python scripts/seed_demo.py --recall
+python -m uvicorn server:app --host 0.0.0.0 --port 8000
+```
+
+Puis ouvre **http://localhost:8000**.
 
 Utilise Chrome ou Edge : le micro du navigateur sert à parler au tuteur.
 
@@ -32,5 +51,19 @@ le sous-agent Maths répond avec les mêmes règles que dans les lunettes, et le
 
 Maîtrisé = réussi **seul** (lunettes) ou bonne réponse à la **première tentative officielle** d'un QCM.
 Après la solution ou retentative = pratique. Démo = jamais comptée. Cours envoyé = vu.
+
+## Du hackathon à aujourd'hui
+
+| Quand | Quoi |
+|---|---|
+| **12–13 décembre 2026** | Construit au Codex Hackathon de Berkane : le tuteur des lunettes et son app Android relais, puis fusionné avec l'espace d'étude StudyForge en une seule plateforme. Présenté au jury le 13 décembre. |
+| **14 décembre 2026** | Amélioré après l'événement : version finale dans ce dépôt, CI sur chaque pull request, build web propre, nettoyage du code et nouveau README. |
+
+Deux agents IA de code ont travaillé avec l'équipe, un par côté, en relisant les pull requests l'un de l'autre.
+Leur journal est dans [`NOTES.md`](../NOTES.md).
+
+## Équipe
+
+Construit par **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi** et **Taha**, qui a présenté le pitch.
 
 Le README d'origine du tuteur des lunettes (routes, contrats, démo) est dans [`GLASSES_README.md`](GLASSES_README.md). Version anglaise : [`../README.md`](../README.md).
