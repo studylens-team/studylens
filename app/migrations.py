@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime
 from typing import Any, Callable
 
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
+
+from app.timeutil import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -228,7 +229,7 @@ def run_migrations_with_summary(engine: Engine) -> tuple[list[str], dict[str, di
             func(conn, summary)
             conn.execute(
                 text("INSERT INTO schema_migrations (id, applied_at) VALUES (:i, :t)"),
-                {"i": migration_id, "t": datetime.utcnow().isoformat()},
+                {"i": migration_id, "t": utcnow().isoformat()},
             )
         applied.append(migration_id)
         summaries[migration_id] = summary
