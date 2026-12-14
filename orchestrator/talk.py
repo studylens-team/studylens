@@ -273,8 +273,8 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
                 "card": {"type": "glasses", "data": {"gaps": gaps[:3], "live_test": "/live/test"}}}
     if _has(text, "reviser", "revision", "lacune", "faible", "travailler", "planning", "plan ", "priorit", "quoi faire"):
         return _plan(student_id, text)
-    if _has(text, "progres", "ou j'en suis", "ou j en suis", "niveau", "maitris", "carte", "stat", "xp",
-            "comment je m'en sors", "avancement", "bilan", "suivi"):
+    if _has(text, "progres", "ou j'en suis", "ou j en suis", "ou en suis", "niveau", "maitris", "carte", "stat", "xp",
+            "comment je m'en sors", "avancement", "bilan", "suivi", "where am i", "how am i doing", "my progress"):
         return _progress(student_id)
     if _maths_like(text):
         mode = "check" if _has(text, "j'ai trouve", "j ai trouve", "verifie", "c'est juste", "est-ce juste", "correct", "corrige") else "hint"

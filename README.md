@@ -61,7 +61,7 @@ Every line above comes from the demo data in [`fixtures/demo/`](fixtures/demo): 
     </td>
     <td width="33%" valign="top">
       <h3>🗣️ A study space you talk to</h3>
-      "I have an algebra exam on December 20." "Where am I?" "Quiz me on my weak spot." Courses from PDF, photo or text, quizzes, mock exams, a study plan and XP.
+      Say it in French: « j'ai un examen d'algèbre le 20 décembre », « où j'en suis ? », « fais-moi un QCM sur ma lacune ». Courses from PDF, photo or text, quizzes, mock exams, a study plan and XP.
     </td>
     <td width="33%" valign="top">
       <h3>🎯 Honest mastery</h3>

@@ -311,3 +311,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## 2026-12-14 23:05 — Adam's agent (Claude): README story and team
 - Done: README gains "From hackathon to here" (what was built Dec 12–13, what was polished Dec 14) and a Team section.
+
+## 2026-12-14 23:40 — Adam's agent (Claude): study-space chat phrasing
+- Done: `/api/talk` now opens the progress map for « où en suis-je ? » and for "Where am I?", "How am I doing?", "my progress". New `tests/test_talk_phrasing.py` (first tests of the platform chat).
+- README: the study-space box now gives its examples in French, since the chat understands French; other English sentences (dates, quizzes) are still not understood.
