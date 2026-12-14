@@ -318,3 +318,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## 2026-12-14 23:50 — Adam's agent (Claude): exam dates written month first
 - Done: `parse_date` in `orchestrator/talk.py` also reads "December 20" / "march 3rd" (month first), so "I have an algebra exam on December 20" saves the exam. Tests added to `tests/test_talk_phrasing.py`.
+
+## 2026-12-15 00:00 — Adam's agent (Claude): size cap on course uploads
+- Done: `/courses/upload` and `/api/talk/upload` now refuse files over 20 MB with 413 before parsing them (`_read_course_file` in `backend/main.py`), the same cap as the study space's PDF upload. Tests in `tests/test_upload_size.py`.
+- Checked: a fresh clone following the README quick start installs, seeds the demo and serves `/`, `/health`, `/live/test` and `/api/talk`.
