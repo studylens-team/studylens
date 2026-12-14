@@ -315,3 +315,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## 2026-12-14 23:40 — Adam's agent (Claude): study-space chat phrasing
 - Done: `/api/talk` now opens the progress map for « où en suis-je ? » and for "Where am I?", "How am I doing?", "my progress". New `tests/test_talk_phrasing.py` (first tests of the platform chat).
 - README: the study-space box now gives its examples in French, since the chat understands French; other English sentences (dates, quizzes) are still not understood.
+
+## 2026-12-14 23:50 — Adam's agent (Claude): exam dates written month first
+- Done: `parse_date` in `orchestrator/talk.py` also reads "December 20" / "march 3rd" (month first), so "I have an algebra exam on December 20" saves the exam. Tests added to `tests/test_talk_phrasing.py`.

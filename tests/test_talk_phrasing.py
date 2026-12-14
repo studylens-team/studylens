@@ -36,3 +36,24 @@ def test_unknown_sentence_still_gets_the_help_reply(client):
     out = client.post("/api/talk", json={"student_id": "phrasing", "text": "blablabla"}).json()
     assert out.get("card") is None
     assert "où j'en suis" in out["reply"]
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("examen le 20 decembre", (12, 20)),
+    ("exam on 20 december", (12, 20)),
+    ("exam on december 20", (12, 20)),
+    ("exam on march 3rd", (3, 3)),
+    ("examen en mai 2027", None),
+])
+def test_parse_date_reads_day_and_month_in_either_order(text, expected):
+    from datetime import date
+
+    from orchestrator.talk import parse_date
+
+    got = parse_date(text, today=date(2026, 12, 14))
+    assert (None if got is None else (got.month, got.day)) == expected
+
+
+def test_english_exam_sentence_saves_the_exam(client):
+    out = client.post("/api/talk", json={"student_id": "exam-en", "text": "I have an algebra exam on December 20"}).json()
+    assert (out.get("card") or {}).get("type") == "plan", out.get("reply")
