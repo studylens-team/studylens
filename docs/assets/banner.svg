@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="t d">
+  <title id="t">StudyLens</title>
+  <desc id="d">StudyLens: an AI tutor in your glasses that sees your work, coaches you out loud and remembers your mistakes.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00072D"/>
+      <stop offset="0.55" stop-color="#001C55"/>
+      <stop offset="1" stop-color="#0A2472"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.45" r="0.45">
+      <stop offset="0" stop-color="#0E6BA8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#0E6BA8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A6E1FA" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#0E6BA8" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#A6E1FA"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#A6E1FA" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+    <clipPath id="lensClip">
+      <path d="M876 128h70a40 40 0 0 1 40 40v32a40 40 0 0 1 -40 40h-70a40 40 0 0 1 -40 -40v-32a40 40 0 0 1 40 -40z M1058 128h70a40 40 0 0 1 40 40v32a40 40 0 0 1 -40 40h-70a40 40 0 0 1 -40 -40v-32a40 40 0 0 1 40 -40z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1280" height="420" fill="url(#bg)"/>
+  <rect width="1280" height="420" fill="url(#grid)"/>
+  <rect width="1280" height="420" fill="url(#glow)"/>
+
+  <!-- pill -->
+  <g font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif">
+    <rect x="80" y="86" width="318" height="34" rx="17" fill="#A6E1FA" fill-opacity="0.12" stroke="#A6E1FA" stroke-opacity="0.35"/>
+    <circle cx="101" cy="103" r="5" fill="#FFB547"/>
+    <text x="116" y="108.5" font-size="15" font-weight="600" fill="#A6E1FA" letter-spacing="0.6">CODEX HACKATHON · BERKANE 2026</text>
+
+    <text x="76" y="212" font-size="96" font-weight="800" fill="url(#word)" letter-spacing="-3">StudyLens</text>
+
+    <text x="80" y="262" font-size="27" font-weight="500" fill="#FFFFFF">The tutor that sees your work,</text>
+    <text x="80" y="298" font-size="27" font-weight="500" fill="#FFFFFF">talks it through, and <tspan fill="#FFB547" font-weight="700">remembers your mistakes.</tspan></text>
+
+    <text x="80" y="352" font-size="17" fill="#A6E1FA" fill-opacity="0.85">Ray-Ban Meta glasses  ·  hints before answers  ·  practice made by Codex</text>
+  </g>
+
+  <!-- glasses -->
+  <g transform="translate(0,6)">
+    <g clip-path="url(#lensClip)">
+      <rect x="820" y="120" width="360" height="130" fill="url(#lens)"/>
+      <!-- handwritten work seen through the lenses -->
+      <g font-family="Georgia, 'DejaVu Serif', serif" font-style="italic" fill="#FFFFFF" fill-opacity="0.9" font-size="15">
+        <text x="854" y="170">f(x) = x² sin x</text>
+        <text x="854" y="202">f′(x) = 2x cos x</text>
+        <text x="1046" y="170">(uv)′ = ?</text>
+        <text x="1046" y="202" fill="#FFB547">hint 1 of 3</text>
+      </g>
+      <ellipse cx="909" cy="197" rx="64" ry="16" fill="none" stroke="#FFB547" stroke-width="2.5"/>
+      <!-- scan line -->
+      <rect x="820" y="128" width="360" height="3" fill="#A6E1FA" fill-opacity="0.8">
+        <animate attributeName="y" values="128;236;128" dur="4s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+    <g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round">
+      <rect x="836" y="128" width="150" height="112" rx="40"/>
+      <rect x="1018" y="128" width="150" height="112" rx="40"/>
+      <path d="M986 160 Q1002 146 1018 160"/>
+      <path d="M836 150 L800 140"/>
+      <path d="M1168 150 L1204 140"/>
+    </g>
+  </g>
+
+  <!-- speech bubble -->
+  <g font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif">
+    <path d="M846 292 h300 a14 14 0 0 1 14 14 v42 a14 14 0 0 1 -14 14 h-262 l-22 18 l4 -18 h-20 a14 14 0 0 1 -14 -14 v-42 a14 14 0 0 1 14 -14 z" fill="#FFFFFF"/>
+    <text x="862" y="320" font-size="15" font-weight="700" fill="#0E6BA8">StudyLens</text>
+    <text x="862" y="344" font-size="15" fill="#00072D">f is a product. Which rule do you need?</text>
+  </g>
+</svg>
