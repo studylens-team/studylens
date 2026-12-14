@@ -97,7 +97,7 @@ def safe_hint(detected: dict) -> str:
 # The student asks for the answer itself ("donne-moi la réponse", "what's x?", "3tini l7al").
 _ASKS_ANSWER = re.compile(
     r"(donne[- ]?moi (juste |directement |)(la |le |)(r[ée]ponse|solution|r[ée]sultat)|"
-    r"dis[- ]?moi (juste |directement |)(la r[ée]ponse|le r[ée]sultat|combien)|"
+    r"dis[- ]?moi (juste |directement |)(la r[ée]ponse|le r[ée]sultat|combien|x\b|ce que vaut x)|"
     r"c'?est quoi (la r[ée]ponse|le r[ée]sultat|x)\b|combien (fait|vaut) x|x (fait|vaut) combien|"
     r"r[ée]ponse finale|r[ée]sultat final|la solution compl[èe]te|"
     r"what('?s| is) (the answer|x)\b|give me the (answer|solution|result)|just tell me|"

@@ -14,3 +14,6 @@ local.properties
 .idea/
 *.iml
 audio_out/
+# Platform (StudyForge + web app)
+data/
+*.tsbuildinfo
