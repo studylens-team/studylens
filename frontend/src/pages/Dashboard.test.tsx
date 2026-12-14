@@ -7,6 +7,7 @@ import Dashboard from "./Dashboard";
 import type { DashboardResponse, Module } from "../types";
 
 vi.mock("../lib/api", () => ({
+  USER_ID: "s1",
   api: {
     listModules: vi.fn(),
     createModule: vi.fn(),

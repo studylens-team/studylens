@@ -4,6 +4,8 @@ import { href, parseRoute, type Route } from "./router";
 
 describe("router", () => {
   const routes: Route[] = [
+    { name: "tutor" },
+    { name: "glasses" },
     { name: "dashboard" },
     { name: "modules" },
     { name: "module", moduleId: 17, tab: "overview" },
@@ -33,11 +35,16 @@ describe("router", () => {
     expect(parseRoute("#/modules/17/exams/3")).toEqual({ name: "exam", moduleId: 17, examId: 3 });
   });
 
+  it.each(["", "#", "#/", "#/unknown"])("opens the tutor for %j", (hash) => {
+    expect(parseRoute(hash)).toEqual({ name: "tutor" });
+  });
+
+  it("parses the glasses and study space routes", () => {
+    expect(parseRoute("#/lunettes")).toEqual({ name: "glasses" });
+    expect(parseRoute("#/espace")).toEqual({ name: "dashboard" });
+  });
+
   it.each([
-    "",
-    "#",
-    "#/",
-    "#/unknown",
     "#/modules/abc",
     "#/modules/0",
     "#/modules/-2",
@@ -51,7 +58,9 @@ describe("router", () => {
   });
 
   it("builds readable hrefs", () => {
-    expect(href({ name: "dashboard" })).toBe("#/");
+    expect(href({ name: "tutor" })).toBe("#/");
+    expect(href({ name: "glasses" })).toBe("#/lunettes");
+    expect(href({ name: "dashboard" })).toBe("#/espace");
     expect(href({ name: "modules" })).toBe("#/modules");
     expect(href({ name: "module", moduleId: 17, tab: "overview" })).toBe("#/modules/17");
     expect(href({ name: "module", moduleId: 17, tab: "exams" })).toBe("#/modules/17/exams");
