@@ -17,6 +17,7 @@
   <a href="#-features"><b>Features</b></a> ·
   <a href="#-how-it-works"><b>How it works</b></a> ·
   <a href="#-quick-start"><b>Quick start</b></a> ·
+  <a href="#-team"><b>Team</b></a> ·
   <a href="docs/README.fr.md"><b>Français</b></a>
 </p>
 
@@ -72,7 +73,7 @@ Every line above comes from the demo data in [`fixtures/demo/`](fixtures/demo): 
 ## 🧭 How it works
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0A2472','primaryTextColor':'#FFFFFF','primaryBorderColor':'#A6E1FA','lineColor':'#0E6BA8','secondaryColor':'#DCF1FD','tertiaryColor':'#EFF8FE','clusterBkg':'#EFF8FE','clusterBorder':'#0E6BA8','fontFamily':'Inter, Segoe UI, sans-serif'}}}%%
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0A2472','primaryTextColor':'#FFFFFF','primaryBorderColor':'#A6E1FA','lineColor':'#0E6BA8','secondaryColor':'#DCF1FD','tertiaryColor':'#EFF8FE','edgeLabelBackground':'#0E6BA8','clusterBkg':'#EFF8FE','clusterBorder':'#0E6BA8','fontFamily':'Inter, Segoe UI, sans-serif'}}}%%
 flowchart LR
     G["👓 Ray-Ban Meta glasses"] --> A["📱 Android relay app<br/>Kotlin"]
     W["💻 Web app<br/>React + TypeScript"]
@@ -86,7 +87,7 @@ flowchart LR
         O --- F
     end
     S --> AI["🤖 OpenAI models + Codex"]
-    S --> DB[("🗄️ SQLite<br/>student memory")]
+    S --> DB[("SQLite<br/>student<br/>memory")]
 ```
 
 | Part | Folder | Stack |
@@ -149,6 +150,19 @@ cd frontend && npm test                                     # web app
 CI runs all three on every pull request.
 
 </details>
+
+## 🏁 From hackathon to here
+
+| When | What happened |
+|---|---|
+| **Dec 12–13, 2026** | Built at the Codex Hackathon in Berkane: the glasses tutor and its Android relay app, then merged with the StudyForge study space into one platform. Pitched to the jury on December 13. |
+| **Dec 14, 2026** | Polished after the event: the final version brought into this repo, CI on every pull request, a clean web build, code cleanup and this README. |
+
+Two AI coding agents worked alongside the team the whole time, one per side, reviewing each other's pull requests. Their running log is in [`NOTES.md`](NOTES.md).
+
+## 👥 Team
+
+Built by **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi** and **Taha**, who presented the pitch.
 
 ## 📚 More
 
