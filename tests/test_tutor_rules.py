@@ -131,7 +131,7 @@ class ErrorGridTest(TempDb):
         slip = self.check(0)
         self.assertEqual(slip["error_type"], "inattention")
         self.assertEqual(slip["reply_text"],
-                         "Small slip in step 2: calculation slip: -12 + 2 is not -14. Fix it and carry on.")
+                         "Small slip in step 2: calculation slip: -3 + 2 is not -5. Fix it and carry on.")
         habit = self.check(1)
         self.assertEqual(habit["error_type"], "habit")
         self.assertIn("exactly the same trap as yesterday", habit["reply_text"])

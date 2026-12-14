@@ -1,5 +1,5 @@
 {
-  "$comment": "New file (Dec 12, 16:46): parent and teacher settings for the tutor, since the pitch says parents set the rules. No other contract changes. The app has no call for these: only the /settings web page on the laptop changes them, so a student can't from the phone.",
+  "$comment": "New file (Dec 12, 16:46): parent and teacher settings for the tutor, since the pitch says parents set the rules. No other contract changes. The app has no call for these: only the /settings web page on the laptop changes them, so a student can't from the glasses.",
   "settings": {
     "max_hints": "integer 1 to 10, default 3: hints on one exercise before the full solution",
     "allow_solution": "boolean, default true: false means the tutor keeps giving hints and never the solution (give_solution stays false)",

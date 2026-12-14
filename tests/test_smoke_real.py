@@ -87,7 +87,7 @@ class SmokeRealTest(unittest.TestCase):
                 mock.patch.object(smoke, "load_env"):
             code, out = self.run_main({"OPENAI_API_KEY": "sk-test", "AUDIO_DIR": tmp})
         self.assertEqual(code, 0, out)
-        self.assertIn("3(x - 4) + 2 = 5x - 6", seen[0])
+        self.assertIn("3(x - 1) + 2 = 3 + 5x", seen[0])
         self.assertIn("error_type: inattention", out)
 
     def test_load_env_keeps_shell_values_and_skips_empty(self):

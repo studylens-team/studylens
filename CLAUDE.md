@@ -18,7 +18,10 @@ Demo subject: math, derivatives (high school / first-year level).
 ## Folders and owners
 | Folder | What | Owner |
 |---|---|---|
-| `app/` | Phone app | whoever takes Glasses |
+| `app/` | StudyForge academic space (modules, courses, QCM, DS Blanc, planning) | StudyForge side |
+| `glasses-android/` | Phone / glasses relay app (was `app/`) | whoever takes Glasses |
+| `orchestrator/` | links glasses and StudyForge: talk, shared evidence, summaries | platform |
+| `frontend/` | React web app (`dist/` is built) | platform |
 | `backend/harness/` | `/ask` flow, modes, memory, mastery | Harness side |
 | `backend/tools/` | vision, STT, TTS, Codex wrappers + mocks | Tools side |
 | `contracts/` | API contract | shared, change only after announcing |

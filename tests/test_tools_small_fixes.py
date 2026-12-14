@@ -96,10 +96,10 @@ class DashboardAndAppTest(unittest.TestCase):
         self.assertEqual(default, seeded)
 
     def test_app_readme_has_the_seed_step(self):
-        self.assertIn("python scripts/seed_demo.py", (ROOT / "app" / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("python scripts/seed_demo.py", (ROOT / "glasses-android" / "README.md").read_text(encoding="utf-8"))
 
     def test_gradle_wrapper_is_complete(self):
-        app = ROOT / "app"
+        app = ROOT / "glasses-android"
         for name in ("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar",
                      "gradle/wrapper/gradle-wrapper.properties"):
             self.assertTrue((app / name).is_file(), name)

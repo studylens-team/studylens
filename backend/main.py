@@ -4,7 +4,7 @@ Run from the repo root:
     pip install -r requirements.txt
     USE_MOCKS=1 uvicorn backend.main:app --host 0.0.0.0 --port 8000
 
-The phone app on the same hotspot calls http://<laptop-ip>:8000/ask.
+The glasses relay app (Android, in the pocket) calls http://<laptop-ip>:8000/ask.
 """
 
 import os
@@ -60,7 +60,7 @@ SAFE_AUDIO_NAME = re.compile(r"^[A-Za-z0-9_-]+\.mp3$")
 
 app = FastAPI(title="StudyLens")
 
-# The dashboard and the phone app call the laptop from other origins on the hotspot.
+# The web app and the glasses relay call the laptop from other origins on the hotspot.
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 

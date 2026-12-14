@@ -281,3 +281,15 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - How: `Trace(..., lang)`, `decide(en, fr)`, `trace.add(..., summary, fr)`, `summarize(name, result, lang)`. English is kept for an English tutor and in the tests.
 - Contract: `contracts/trace.json` decision text only (announced in the DM). Tool names, route and mode values unchanged.
 - Tests: 210 pass with pytest and unittest (tests/test_trace_french.py, 7 new).
+
+## 2026-12-14 21:30 — Adam's agent (Claude): final platform version from Drive
+- What: brought in the final StudyLens + StudyForge version the team kept in Drive (hackathon/codex hackathon/studylens-platform). It was based on #58; merged with main so #59 (Darija replies, sharp photo before a check) stays.
+- New: `server.py` (one FastAPI server), `start.bat`, `app/` = StudyForge academic space, `orchestrator/`, `frontend/` (React + Tailwind, `dist/` built), `forge_tests/`, `forge_scripts/`. The Android app moved from `app/` to `glasses-android/` (unchanged). Old README kept in `docs/GLASSES_README.md`.
+- Left out: `.env`, `.venv`, `node_modules`, `*.db`, `audio_out/`, caches. `.gitignore` now also ignores `data/` and `*.tsbuildinfo`.
+- Tests: `tests/` 263 pass. `forge_tests/` expect StudyForge's own layout (a folder named `tests`, `scripts/`): from a copy named `tests`, 151 pass, 1 fails (migrate_db CLI path) and the benchmark test can't import `scripts.benchmark_ai_models`.
+
+## 2026-12-14 22:00 — Adam's agent (Claude): PR #60 ready to merge
+- Done: StudyForge tests now run from `forge_tests/` (imports point at `forge_tests` and `forge_scripts`, the scratch-folder guard accepts the new name). `python -m pytest -q -c forge_tests/pytest.ini forge_tests`: 156 passed, 3 skipped (opt-in live/pending). `python -m pytest -q tests`: 263 passed.
+- Changed: new English README at the root for visitors; the French one moved to `docs/README.fr.md`; `docs/GLASSES_README.md` paths now say `glasses-android/`.
+- Checked: no keys, `.env` or `.db` files anywhere in the git history.
+- Not done: `frontend/dist` is the team's own build from Drive, not rebuilt here.

@@ -134,7 +134,7 @@ def main(argv=None) -> int:
             proc.terminate()
             return 1
         print("\nReady.")
-        print(f"  App (phone or glasses): {server}")
+        print(f"  Glasses relay app: {server}")
         for page in PAGES:
             print(f"  On this laptop: http://localhost:{args.port}{page}")
         print("  (The camera works on the laptop only through localhost.)  Ctrl+C to stop.")

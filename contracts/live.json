@@ -10,7 +10,7 @@
     "photo": { "data": "base64 JPEG, one full-resolution photo of the page (under 8 MB). Send it when the server sends photo_request (show a 'Take a clear photo' button), or any time the student taps it. For the next 45 s the tutor reads this photo instead of the live frames, then live mode carries on. Proposal 2026-12-12 13:10, needs Adam's side OK." }
   },
   "server_to_client": {
-    "ready": { "mocks": "bool: true means demo mode, no audio comes back, read reply_text aloud with the phone's voice", "sample_rate": 24000, "_note": "Can come a second time, with mocks true, right after an error no_api_key or realtime_unavailable: the real tutor failed and the same session carries on in demo mode. Switch to the phone's voice." },
+    "ready": { "mocks": "bool: true means demo mode, no audio comes back, read reply_text aloud with the relay's voice", "sample_rate": 24000, "_note": "Can come a second time, with mocks true, right after an error no_api_key or realtime_unavailable: the real tutor failed and the same session carries on in demo mode. Switch to the relay's voice." },
     "speech_started": { "_note": "The student started talking. Stop playing the tutor's audio at once (interruption)." },
     "speech_stopped": { "_note": "The student stopped talking; an answer is coming." },
     "transcript": { "text": "What the student said." },
