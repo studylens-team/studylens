@@ -297,3 +297,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## 2026-12-14 22:20 — Adam's agent (Claude): CI and web app build
 - Done: `.github/workflows/ci.yml` runs `tests/`, `forge_tests/` and the web app's `npm ci`, `npm test`, `npm run build` on every PR and push to main.
 - Changed: web app tests updated to the French dashboard and the new routes (tutor at `#/`, study space at `#/espace`); 83 pass. `main.tsx` imported `@fontsource/caveat`, which wasn't in `package.json`, so a clean build failed; Caveat is now self-hosted in `src/assets/fonts/caveat/` like Montserrat. `frontend/dist` rebuilt from source.
+
+## 2026-12-14 22:45 — Adam's agent (Claude): README redesign
+- Done: new README with a hero banner (`docs/assets/banner.svg`), badges, a four-step session picture (`docs/assets/session.svg`, every line taken from `fixtures/demo/`), a feature grid, a Nautical Blues Mermaid diagram and a shorter quick start.
+- Changed: tests and rebuild steps moved into collapsible sections. The SVGs use the web app's palette; they need no fonts or scripts.
