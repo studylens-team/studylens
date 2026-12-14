@@ -57,3 +57,17 @@ def test_parse_date_reads_day_and_month_in_either_order(text, expected):
 def test_english_exam_sentence_saves_the_exam(client):
     out = client.post("/api/talk", json={"student_id": "exam-en", "text": "I have an algebra exam on December 20"}).json()
     assert (out.get("card") or {}).get("type") == "plan", out.get("reply")
+
+
+@pytest.mark.parametrize("text,decision", [
+    ("Qu'est-ce que je dois réviser ?", "plan the revision"),
+    ("What should I review?", "plan the revision"),
+    ("Make me a study plan", "plan the revision"),
+    ("donne-moi un exercice", "new exercise"),
+    ("Give me an exercise", "new exercise"),
+    ("I want to practice", "new exercise"),
+])
+def test_review_and_exercise_asks_in_french_and_english(client, text, decision):
+    # The suite runs with TUTOR_LANGUAGE=English (tests/conftest.py), so the decision is in English.
+    out = client.post("/api/talk", json={"student_id": "asks", "text": text}).json()
+    assert decision in str(out.get("decision")), out.get("reply")

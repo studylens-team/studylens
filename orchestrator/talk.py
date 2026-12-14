@@ -279,7 +279,8 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
                          + (f"Je te rappellerai ta lacune « {gaps[0]['concept']} » une seule fois au début. " if gaps else "")
                          + "À la fin, le résumé de séance arrive ici tout seul.",
                 "card": {"type": "glasses", "data": {"gaps": gaps[:3], "live_test": "/live/test"}}}
-    if _has(text, "reviser", "revision", "lacune", "faible", "travailler", "planning", "plan ", "priorit", "quoi faire"):
+    if _has(text, "reviser", "revision", "lacune", "faible", "travailler", "planning", "plan ", "priorit", "quoi faire",
+            "review", "revise", "study plan", "weak spot", "what should i"):
         return _plan(student_id, text)
     if _has(text, "progres", "ou j'en suis", "ou j en suis", "ou en suis", "niveau", "maitris", "carte", "stat", "xp",
             "comment je m'en sors", "avancement", "bilan", "suivi", "where am i", "how am i doing", "my progress"):
@@ -297,7 +298,7 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
                 "suggestions": ["Vérifie mon étape", "Donne-moi un indice", "Où j'en suis ?"]}
     if _has(text, "bonjour", "salut", "hello", "coucou", "salam", "hey"):
         return _greeting(student_id)
-    if _has(text, "exercice", "entraine", "pratique"):
+    if _has(text, "exercice", "entraine", "pratique", "exercise", "practice"):
         return _exercise(student_id)
     if _has(text, "module", "matiere", "cours"):
         return _progress(student_id)
@@ -376,7 +377,7 @@ def _plan(student_id: str, text: str) -> dict:
                 plan = p.model_dump(mode="json")
         except Exception:
             plan = None
-    tracing.decide("plan the revision: lacunae first" + (", before the exam" if exams else ""),
+    tracing.decide("plan the revision: gaps first" + (", before the exam" if exams else ""),
                    "planifier les révisions : lacunes d'abord" + (", avant l'examen" if exams else ""))
     if gaps:
         reply = (f"Priorité : « {gaps[0]['concept']} »"
