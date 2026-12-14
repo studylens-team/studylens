@@ -2,6 +2,7 @@
 
 import os
 import sqlite3
+from contextlib import closing
 import sys
 import tempfile
 import unittest
@@ -15,7 +16,7 @@ import seed_demo  # noqa: E402
 
 
 def _rows(db: Path) -> int:
-    with sqlite3.connect(db) as con:
+    with closing(sqlite3.connect(db)) as con:
         return con.execute("SELECT COUNT(*) FROM mistakes").fetchone()[0]
 
 

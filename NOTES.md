@@ -297,3 +297,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## 2026-12-14 22:20 — Adam's agent (Claude): CI and web app build
 - Done: `.github/workflows/ci.yml` runs `tests/`, `forge_tests/` and the web app's `npm ci`, `npm test`, `npm run build` on every PR and push to main.
 - Changed: web app tests updated to the French dashboard and the new routes (tutor at `#/`, study space at `#/espace`); 83 pass. `main.tsx` imported `@fontsource/caveat`, which wasn't in `package.json`, so a clean build failed; Caveat is now self-hosted in `src/assets/fonts/caveat/` like Montserrat. `frontend/dist` rebuilt from source.
+
+## 2026-12-14 22:50 — Adam's agent (Claude): no more test warnings
+- Done: `tests/test_seed_demo_env.py` now closes its SQLite connection. `tests/`: 263 passed, 0 warnings.
