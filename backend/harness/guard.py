@@ -120,7 +120,11 @@ def safe_hint(detected: dict) -> str:
 _ASKS_ANSWER = re.compile(
     r"(donne[- ]?moi (juste |directement |)(la |le |)(r[ée]ponse|solution|r[ée]sultat)|"
     r"dis[- ]?moi (juste |directement |)(la r[ée]ponse|le r[ée]sultat|combien|x\b|ce que vaut x)|"
-    r"c'?est quoi (la r[ée]ponse|le r[ée]sultat|x)\b|combien (fait|vaut) x|x (fait|vaut) combien|"
+    r"c'?\s?est quoi (la r[ée]ponse|le r[ée]sultat|x)\b|combien (fait|vaut) x|x (fait|vaut) combien|"
+    r"donne[- ]?(moi )?(la r[ée]ponse|le r[ée]sultat|la solution|x\b)|quel(le)? est (la r[ée]ponse|le r[ée]sultat)|"
+    r"(fais|r[ée]sous)[- ]?(le|la)[- ]?(pour moi|[àa] ma place)|"
+    r"(solve|do) (it|this) for me|tell me (what )?x( is)?\b|what does x equal|"
+    r"\b[7h]ell?(ha)? li(ya|ia)?\b|"
     r"r[ée]ponse finale|r[ée]sultat final|la solution compl[èe]te|"
     r"what('?s| is) (the answer|x)\b|give me the (answer|solution|result)|just tell me|"
     r"tell me the (answer|result)|"

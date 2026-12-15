@@ -504,3 +504,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: Moroccan students often type or say Darija in Latin letters. "wach hadi s7i7a?", "3awni", "kifach nbda?", "ma fhemtch" and "3tini tamrin" all fell to the default hint; "je veux m'entraîner" and "entraîne-moi" too. They now pick check, hint and exercise. "je me suis entraîné hier, c'est juste ?" stays a check.
 - Tests: 9 cases added to `tests/test_auto_mode.py`.
 - Needs: nothing.
+
+## Dec 15, more ways of asking for the answer (backend/harness/guard.py)
+- Did: `asks_for_answer` missed "donne la réponse", "quelle est la réponse ?", "c est quoi la reponse" (no apostrophe), "donne moi x", "fais-le pour moi", "résous-la à ma place", "solve it for me", "do this for me", "tell me what x is", "what does x equal?" and Darija "7elha liya". These now count as asking for the answer before the hints, so the Harness blocks it and gives a hint. "donne-moi un indice", "quelle est la règle ?" and "how do I solve it?" are still plain help.
+- Tests: cases added to `tests/test_visible_guard.py`.
+- Needs: nothing.
