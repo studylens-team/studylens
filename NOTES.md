@@ -387,3 +387,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 - orchestrator: session summary wording and tests
 - Summary next step reads "Encore 1 réussite seul" / "Encore 2 réussites seul" instead of "réussite(s)"; the progress line in the chat does the same.
 - New `tests/test_summary.py`: no summary without a session or evidence, wins left, open gap, mastery moving on, ending a session twice keeps one summary. 346 tests pass.
+
+## Dec 15 - tests: the live feed of the glasses session
+- New `tests/test_live_feed.py` for `orchestrator/live_feed.py`: which socket messages become timeline events (audio, empty lines and "ready" skipped), photos from the glasses (data URL prefix, oversized photo shown without the picture), `since()` paging and `end()`, `wrap()` copying both directions and never blocking the glasses when the feed fails, and the event cap. 351 tests pass.
