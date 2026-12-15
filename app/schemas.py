@@ -3,12 +3,32 @@ from datetime import date, datetime, timedelta, timezone
 from pydantic import BaseModel, Field, field_validator
 
 
+TITLE_MAX = 200
+
+
+def _clean_title(value: str | None) -> str | None:
+    """Titles are trimmed; an empty or whitespace-only title, or one over TITLE_MAX characters, is refused."""
+    if value is None:
+        return None
+    value = value.strip()
+    if not value:
+        raise ValueError("title must not be empty")
+    if len(value) > TITLE_MAX:
+        raise ValueError(f"title must be at most {TITLE_MAX} characters")
+    return value
+
+
 class ModuleCreate(BaseModel):
     title: str
     description: str = ""
     professor_instructions: str = ""
     important_topics: str = ""
     excluded_topics: str = ""
+
+    @field_validator("title")
+    @classmethod
+    def _title_not_blank(cls, value):
+        return _clean_title(value)
 
 
 class ModuleUpdate(BaseModel):
@@ -17,6 +37,11 @@ class ModuleUpdate(BaseModel):
     professor_instructions: str | None = None
     important_topics: str | None = None
     excluded_topics: str | None = None
+
+    @field_validator("title")
+    @classmethod
+    def _title_not_blank(cls, value):
+        return _clean_title(value)
 
 
 class ModuleRead(BaseModel):
@@ -269,6 +294,11 @@ class ExamCreate(BaseModel):
     title: str
     exam_date: date
     notes: str = ""
+
+    @field_validator("title")
+    @classmethod
+    def _title_not_blank(cls, value):
+        return _clean_title(value)
 
 
 class ExamRead(BaseModel):
