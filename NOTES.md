@@ -370,3 +370,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 - app: French plural for the streak
 - Tutor page: "1 jour de suite" / "3 jours de suite" instead of "jour(s) de suite". Dashboard: "0 jour" (French singular for 0 and 1) instead of "0 jours".
 - Web build rebuilt (`frontend/dist`); vitest 83 passed, tsc clean.
+
+## Dec 15 - tests: evidence rules for quizzes and the glasses
+- `tests/test_evidence_stats.py` now covers the "seen is not mastered" rules: an official QCM gives proof (+2 XP) and gaps (also sent to the glasses memory), a practice QCM only practice, a demo QCM nothing; a right answer in the glasses after the solution is practice, alone it is progress, and mastery also clears the gaps worked on in that session. 335 tests pass.
