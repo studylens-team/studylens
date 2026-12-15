@@ -17,3 +17,8 @@ audio_out/
 # Platform (StudyForge + web app)
 data/
 *.tsbuildinfo
+
+# test coverage data
+.coverage
+.coverage.*
+htmlcov/
