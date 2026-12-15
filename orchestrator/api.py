@@ -13,6 +13,12 @@ from orchestrator.agents import registry
 router = APIRouter(prefix="/api", tags=["platform"])
 
 
+def _lang(student_id: str) -> str:
+    """The tutor's language for this student ("fr" or "en"), as the chat uses it."""
+    from backend.harness import memory, wording
+    return wording.lang_of(memory.get_settings(student_id))
+
+
 class TalkIn(BaseModel):
     student_id: str = "s1"
     text: str
@@ -21,7 +27,8 @@ class TalkIn(BaseModel):
 @router.post("/talk")
 async def talk_route(body: TalkIn) -> dict:
     if not body.text.strip():
-        raise HTTPException(status_code=400, detail="Say something first.")
+        french = _lang(body.student_id) == "fr"
+        raise HTTPException(status_code=400, detail="Dis-moi quelque chose d'abord." if french else "Say something first.")
     return await run_in_threadpool(talk.handle, body.student_id, body.text[:2000])
 
 
@@ -48,24 +55,37 @@ async def upload_course(student_id: str = Form("s1"), module_id: int = Form(0),
     """The teacher's course, dropped once: it feeds BOTH sides. A PDF goes into the module
     (summaries, QCM, DS Blanc); its text also becomes the course the glasses tutor follows, with the
     teacher's method extracted. Coverage is recorded (seen, not mastered)."""
+    from backend.harness import wording
+
+    lang = _lang(student_id)
+    token = wording.LANG.set(lang)  # replies and refusals in the tutor's language
+    try:
+        return await _upload_course(student_id, module_id, file, lang)
+    finally:
+        wording.LANG.reset(token)
+
+
+async def _upload_course(student_id: str, module_id: int, file: UploadFile, lang: str) -> dict:
     from backend.main import COURSE_MAX_CHARS, _pdf_text, _read_course_file
     from backend.harness import memory
     from backend.harness.flow import _tools, course_method_upload
 
-    data = await _read_course_file(file, "Ce fichier est trop lourd (20 Mo maximum).")
+    t = talk._t
+    data = await _read_course_file(file, t("Ce fichier est trop lourd (20 Mo maximum).",
+                                           "That file is too large (20 MB max)."))
     name = (file.filename or "cours").strip()
     kind = (file.content_type or "").lower()
     # Read the course first: an empty or unreadable file is refused before anything is created.
     is_pdf = kind == "application/pdf" or name.lower().endswith(".pdf")
     if is_pdf:
-        text = _pdf_text(data, "fr")
+        text = _pdf_text(data, lang)
     elif kind.startswith("image/"):
         text = await run_in_threadpool(_tools(talk.use_mocks()).read_photo, data)
     else:
         text = data.decode("utf-8", errors="replace")
     text = (text or "").strip()
     if not text:
-        raise HTTPException(status_code=422, detail="Ce cours est vide.")
+        raise HTTPException(status_code=422, detail=t("Ce cours est vide.", "This course is empty."))
 
     mod = talk._module(student_id)
     if module_id:
@@ -74,7 +94,7 @@ async def upload_course(student_id: str = Form("s1"), module_id: int = Form(0),
         from app.schemas import ModuleCreate
         from app.services.module_service import create_module
         with talk._db() as db:
-            mod = create_module(db, ModuleCreate(title="Mathématiques"), student_id)
+            mod = create_module(db, ModuleCreate(title=t("Mathématiques", "Maths")), student_id)
     evidence.set_state(student_id, "current_module", mod.id)
 
     pages = None
@@ -90,16 +110,21 @@ async def upload_course(student_id: str = Form("s1"), module_id: int = Form(0),
     method = await run_in_threadpool(course_method_upload, student_id, saved, text[:COURSE_MAX_CHARS], talk.use_mocks())
     evidence.from_document(student_id, mod.id, mod.title, name)
     first = ((method or [None])[0] or "").rstrip(" .") or None
-    reply = (f"J'ai lu « {name} » pour le module {mod.title}. "
-             + (f"Méthode du prof retenue : {first}. " if first else "")
-             + ("Les lunettes la suivront" if first else "Les lunettes suivront ce cours")
-             + ", et je peux te faire un QCM dessus.")
+    reply = t(f"J'ai lu « {name} » pour le module {mod.title}. "
+              + (f"Méthode du prof retenue : {first}. " if first else "")
+              + ("Les lunettes la suivront" if first else "Les lunettes suivront ce cours")
+              + ", et je peux te faire un QCM dessus.",
+              f"I read “{name}” for the {mod.title} module. "
+              + (f"The teacher's method I kept: {first}. " if first else "")
+              + ("The glasses will follow it" if first else "The glasses will follow this course")
+              + ", and I can give you a QCM on it.")
     evidence.set_state(student_id, "pending", {"action": "quiz", "concept": None, "module_id": mod.id,
-                                                "label": "QCM sur le cours"})
+                                                "label": t("QCM sur le cours", "QCM on the course")})
     return {"reply": reply, "card": {"type": "course", "data": {"title": name, "module": mod.title,
                                                                  "method": method or [], "chars": len(text),
                                                                  "status": pages}},
-            "suggestions": ["Oui, fais-moi un QCM", "Pas maintenant", "Où j'en suis ?"],
+            "suggestions": t(["Oui, fais-moi un QCM", "Pas maintenant", "Où j'en suis ?"],
+                             ["Yes, give me a QCM", "Not now", "How am I doing?"]),
             "overview": talk.overview(student_id)}
 
 

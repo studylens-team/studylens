@@ -618,3 +618,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 · Length caps on study-space input (Adam5107, with Claude)
 - What: a module's description, professor instructions and topics are capped at 5000 characters (they go into every prompt); a quiz answer at 1000 characters, 50 answers at most, no negative question index. The new-module form stops typing at the same limits.
 - Tests: forge_tests 165 passed (new cap tests), tests 461 passed, vitest 83 passed, ruff clean. `frontend/dist` rebuilt.
+
+## Dec 15 · Course upload replies in the tutor's language (Adam5107, with Claude)
+- What: `/api/talk/upload` answers in the tutor's language, like the chat since #131: the "I read …" reply, its suggestions, the default module name, and the refusals (empty course, unreadable or scanned PDF, file too large). An empty chat message gets its refusal in that language too.
+- Tests: 465 passed (USE_MOCKS=1; new English refusal and reply tests, French tests keep a French tutor), forge_tests 165 passed, ruff clean.
