@@ -20,6 +20,12 @@ def _short(text) -> str:
     return text if len(text) <= MAX_TEXT else text[:MAX_TEXT - 1] + "…"
 
 
+def count(n: int, word: str, fr: bool = False, plural: str = None) -> str:
+    """ "1 line", "3 lines"; in French the singular also covers 0 ("0 ligne lue")."""
+    many = n >= 2 if fr else n != 1
+    return f"{n} {(plural or word + 's') if many else word}"
+
+
 def summarize(name: str, result, lang: str = "en") -> str:
     """One line on what a tool gave back, without anything that must stay on the server.
     In French when the tutor speaks French (the dashboard is in French)."""
@@ -29,7 +35,8 @@ def summarize(name: str, result, lang: str = "en") -> str:
     if name == "read_photo":
         lines = [l for l in str(result or "").splitlines() if l.strip()]
         first = _short(lines[0]) if lines else ""
-        return f"{len(lines)} ligne(s) lue(s) : {first}" if fr else f"read {len(lines)} line(s): {first}"
+        return (f"{count(len(lines), 'ligne lue', True, 'lignes lues')} : {first}" if fr
+                else f"read {count(len(lines), 'line')}: {first}")
     if name == "check_work" and isinstance(result, dict):
         if result.get("correct"):
             named = result.get("concept") or ("aucune notion nommée" if fr else "no concept named")
