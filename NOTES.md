@@ -402,3 +402,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: "où j'en suis ?" and the settings reply no longer say "notion(s)", "lacune(s)", "indice(s)": a `_count` helper uses the singular for 0 and 1 and the plural from 2. `Query.get` replaced by `Session.get` (SQLAlchemy 2 warning).
 - Tests: new `tests/test_talk_replies.py` (greeting, progress, revision plan with and without an exam, settings).
 - Needs: nothing.
+
+## Dec 15, output guard (backend/harness/guard.py)
+- Did: fixed a hole in `speech_leaks`. A reply stating "x = 2" was let through whenever a 2 appeared anywhere in what the student said, including the exercise itself ("aide-moi avec 2x + 3 = 7"). Now only values the student gave as an answer count ("x = 2", "x vaut deux", or a bare "-2" outside an expression); the numbers of an equation they read out don't.
+- Tests: 4 new cases in `tests/test_output_guard.py`.
+- Needs: nothing.

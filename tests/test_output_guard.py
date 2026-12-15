@@ -43,6 +43,14 @@ class SpeechLeaksTest(unittest.TestCase):
     def test_confirming_what_the_student_said(self):
         self.assertFalse(guard.speech_leaks("Oui, x vaut -2, bravo !", "j'ai trouvé x = -2, c'est juste ?"))
         self.assertTrue(guard.speech_leaks("Non, x vaut -2.", "j'ai trouvé x = 2"))
+        self.assertFalse(guard.speech_leaks("Oui, x = 2, bravo.", "j'ai trouvé x = 2 pour 2x + 3 = 7"))
+        self.assertFalse(guard.speech_leaks("Oui, c'est -2.", "j'ai trouvé -2, c'est juste ?"))
+
+    def test_the_numbers_of_the_exercise_are_not_an_answer(self):
+        # "2" is in "2x + 3 = 7", but the student never said x = 2.
+        self.assertTrue(guard.speech_leaks("La réponse est x = 2.", "aide-moi avec 2x + 3 = 7"))
+        self.assertTrue(guard.speech_leaks("Donc x vaut 2.", "comment je résous 4x - 2 = 6 ?"))
+        self.assertTrue(guard.speech_leaks("x = 3", "je bloque sur 3(x + 1) = 12"))
 
 
 class OutputGuardTest(unittest.TestCase):
