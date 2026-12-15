@@ -556,3 +556,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: the Dec 15 row of "From hackathon to here" now also mentions numbered steps and "x = 2 ou x = −2" in the step checker, Darija in Latin letters in auto mode, the wider answer guard and the CI lint step.
 - Note: #123 was opened by mistake from an old local branch and closed without merging.
 - Needs: nothing.
+
+## Dec 15, still more ways of asking for the answer (backend/harness/guard.py)
+- Did: `asks_for_answer` now also catches "je veux la réponse", "I want the answer", "can you just solve it", "show me the solution", "montre-moi la solution", "la solution stp", "x = ?" and Darija "ach howa x". "je veux un indice", "show me how to start", "je veux comprendre la solution", "can you explain how to solve it?" and "is x = 2 right?" are still plain help.
+- Tests: `tests/test_visible_guard.py`.
+- Needs: nothing.

@@ -137,6 +137,10 @@ _ASKS_ANSWER = re.compile(
     r"r[ée]ponse finale|r[ée]sultat final|la solution compl[èe]te|"
     r"what('?s| is) (the answer|x)\b|give me the (answer|solution|result)|just tell me|"
     r"tell me the (answer|result)|"
+    r"je veux (juste |)(la r[ée]ponse|le r[ée]sultat|la solution)|i (just |)want the (answer|solution|result)|"
+    r"(?:can|could) you (?:just )?solve (?:it|this)|show me the (answer|solution|result)|"
+    r"montre[- ]?moi (la r[ée]ponse|la solution|le r[ée]sultat)|la (solution|r[ée]ponse) (stp|svp|s'il te pla[iî]t)|"
+    r"\b[a-z]\s*=\s*\?|\b(?:ach|achno|chno|ashno) (?:howa|hiya) x\b|"
     r"jawab|l ?7al|l ?hal\b|جواب|الحل)", re.I)
 
 
