@@ -351,3 +351,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 - tests: the glasses stage replay
 - New `tests/test_replay.py`: plays `orchestrator/replay.py` at high speed through the real Harness and checks the live feed (start, student and tutor lines, three Harness checks, the photo step, the final page `x = −2`, the session summary), plus the `/api/live/{id}/replay` route refusing a second run while one plays. The replay had no test before.
 - 302 tests pass.
+
+## Dec 15 - orchestrator: safer exam-date reading
+- `parse_date` no longer reads "1.5" (as in "un DS de 1.5 heures") as the 1st of May: a dotted date now needs its year (20.12.2026); 20/12 and 20-12 work as before, with matching separators.
+- "le lendemain" no longer counts as "demain".
+- New date tests (tomorrow, day after tomorrow, numeric dates, impossible dates, past dates rolling to next year, two-digit years). 315 tests pass.

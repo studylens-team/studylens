@@ -51,6 +51,16 @@ def test_unknown_sentence_still_gets_the_help_reply(client):
     ("examen vendredi", (12, 18)),
     ("exam on friday", (12, 18)),
     ("exam on monday", (12, 21)),
+    ("examen demain", (12, 15)),
+    ("examen apres-demain", (12, 16)),
+    ("le lendemain du cours", None),
+    ("examen le 20/12", (12, 20)),
+    ("examen le 20-12", (12, 20)),
+    ("examen le 3/1", (1, 3)),
+    ("examen le 20.12.2026", (12, 20)),
+    ("examen le 31/02", None),
+    ("examen le 31 fevrier", None),
+    ("un ds de 1.5 heures", None),
 ])
 def test_parse_date_reads_day_and_month_in_either_order(text, expected):
     from datetime import date
@@ -78,3 +88,17 @@ def test_review_and_exercise_asks_in_french_and_english(client, text, decision):
     # The suite runs with TUTOR_LANGUAGE=English (tests/conftest.py), so the decision is in English.
     out = client.post("/api/talk", json={"student_id": "asks", "text": text}).json()
     assert decision in str(out.get("decision")), out.get("reply")
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("examen le 10/12", (2027, 12, 10)),  # already past this year: next year
+    ("examen le 20/12/27", (2027, 12, 20)),  # a two-digit year
+    ("examen le 10/12/2026", (2026, 12, 10)),  # a year given stays as given
+])
+def test_parse_date_years(text, expected):
+    from datetime import date
+
+    from orchestrator.talk import parse_date
+
+    got = parse_date(text, today=date(2026, 12, 14))
+    assert (got.year, got.month, got.day) == expected
