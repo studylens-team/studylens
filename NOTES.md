@@ -470,3 +470,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: the guard caught "the answer is" and "la réponse est" but let "The solution is two." and "La solution est 4." through, in hints and in what the glasses tutor says. `_SOLUTION_VALUE` now catches "the solution is" / "la solution est" when a value follows. "La solution est de factoriser" (a method) and questions still pass, and confirming the value the student said is still allowed.
 - Tests: `test_the_solution_is_a_value` in `tests/test_output_guard.py`.
 - Needs: nothing.
+
+## Dec 15, "donc x fait 2" is a leak (backend/harness/guard.py)
+- Did: the glasses tutor saying "Donc x fait 2." or "So x makes 4." got through the guard. `_SAYS_VALUE` now reads "fait"/"makes" after x, y or z only, so "il a fait 2 erreurs" stays fine. A student saying "x fait 2" first can still be confirmed.
+- Tests: `test_x_fait_a_value` in `tests/test_output_guard.py`.
+- Needs: nothing.
