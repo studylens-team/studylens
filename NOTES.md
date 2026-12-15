@@ -455,3 +455,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: a line that starts with a step number ("1) 2x = 4", "2. x = 2", "(3) x = 2", "b) x = 2", "Étape 2 : x = 2", "Step 3: x = 2") was skipped, so a wrong numbered step went unnoticed. The label is now removed before the equation is read. "1.5x = 3" still reads 1.5 as a number.
 - Tests: `test_numbered_steps` and `test_labels_do_not_eat_the_maths` in `tests/test_math_check.py`.
 - Needs: nothing.
+
+## Dec 15, course headings stay with their text (backend/harness/course.py)
+- Did: when the paragraph under a heading was long, `passages` cut the heading off as a passage of its own ("# Dérivée d'un produit" and nothing else). That passage matched the question best and was handed to the tutor with no method in it. A heading now stays with the paragraph under it.
+- Tests: `test_a_heading_stays_with_a_long_paragraph` and `test_short_paragraphs_still_group_and_split` in `tests/test_course_retrieval.py`.
+- Needs: nothing.

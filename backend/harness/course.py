@@ -64,6 +64,10 @@ def _words(text: str) -> list:
     return out
 
 
+def _heading_only(block: str) -> bool:
+    return all(line.lstrip().startswith("#") for line in block.splitlines() if line.strip())
+
+
 def passages(text: str) -> list:
     """The course cut at headings (a line starting with #) and blank lines; paragraphs of one
     section are kept together up to PASSAGE_CHARS, and a long block is split near that size."""
@@ -74,7 +78,8 @@ def passages(text: str) -> list:
             para = para.strip()
             if not para:
                 continue
-            if current and len(current) + len(para) > PASSAGE_CHARS:
+            # a heading alone is no passage: it stays with the paragraph under it
+            if current and not _heading_only(current) and len(current) + len(para) > PASSAGE_CHARS:
                 blocks.append(current)
                 current = ""
             current = f"{current}\n\n{para}" if current else para
