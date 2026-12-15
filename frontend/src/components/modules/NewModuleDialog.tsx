@@ -77,24 +77,26 @@ export function NewModuleDialog({ open, onClose, onCreated }: NewModuleDialogPro
             data-autofocus
             value={form.title}
             onChange={(event) => set("title")(event.target.value)}
+            maxLength={200}
             placeholder="e.g. Data Structures"
           />
         </Field>
         <Field label="Description">
-          <Input value={form.description} onChange={(event) => set("description")(event.target.value)} placeholder="Optional" />
+          <Input value={form.description} maxLength={5000} onChange={(event) => set("description")(event.target.value)} placeholder="Optional" />
         </Field>
         <Field label="Professor instructions">
           <Textarea
             value={form.professor}
+            maxLength={5000}
             onChange={(event) => set("professor")(event.target.value)}
             placeholder="Exam focus, grading, etc."
           />
         </Field>
         <Field label="Important topics">
-          <Textarea value={form.topics} onChange={(event) => set("topics")(event.target.value)} placeholder="Key topics" />
+          <Textarea value={form.topics} maxLength={5000} onChange={(event) => set("topics")(event.target.value)} placeholder="Key topics" />
         </Field>
         <Field label="Excluded topics">
-          <Textarea value={form.excluded} onChange={(event) => set("excluded")(event.target.value)} placeholder="Sections to skip" />
+          <Textarea value={form.excluded} maxLength={5000} onChange={(event) => set("excluded")(event.target.value)} placeholder="Sections to skip" />
         </Field>
       </form>
     </Dialog>

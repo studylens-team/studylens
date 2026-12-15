@@ -614,3 +614,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 · English links, favicon served (Adam5107, with Claude)
 - What: the web app's links are `#/glasses` and `#/study`; the old French `#/lunettes` and `#/espace` still open the same pages. The backend now serves `/favicon.svg`, which the page links but got a 404 before. `DEMO.md` quotes the live test page's new English labels.
 - Tests: new `tests/test_web_shell.py`; 461 passed (USE_MOCKS=1), vitest 83 passed, ruff clean. `frontend/dist` rebuilt.
+
+## Dec 15 · Length caps on study-space input (Adam5107, with Claude)
+- What: a module's description, professor instructions and topics are capped at 5000 characters (they go into every prompt); a quiz answer at 1000 characters, 50 answers at most, no negative question index. The new-module form stops typing at the same limits.
+- Tests: forge_tests 165 passed (new cap tests), tests 461 passed, vitest 83 passed, ruff clean. `frontend/dist` rebuilt.

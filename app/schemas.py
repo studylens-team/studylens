@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, field_validator
 
 
 TITLE_MAX = 200
+TEXT_MAX = 5000  # description, professor instructions and topics go into every prompt, so they stay short
 
 
 def _clean_title(value: str | None) -> str | None:
@@ -20,10 +21,10 @@ def _clean_title(value: str | None) -> str | None:
 
 class ModuleCreate(BaseModel):
     title: str
-    description: str = ""
-    professor_instructions: str = ""
-    important_topics: str = ""
-    excluded_topics: str = ""
+    description: str = Field(default="", max_length=TEXT_MAX)
+    professor_instructions: str = Field(default="", max_length=TEXT_MAX)
+    important_topics: str = Field(default="", max_length=TEXT_MAX)
+    excluded_topics: str = Field(default="", max_length=TEXT_MAX)
 
     @field_validator("title")
     @classmethod
@@ -33,10 +34,10 @@ class ModuleCreate(BaseModel):
 
 class ModuleUpdate(BaseModel):
     title: str | None = None
-    description: str | None = None
-    professor_instructions: str | None = None
-    important_topics: str | None = None
-    excluded_topics: str | None = None
+    description: str | None = Field(default=None, max_length=TEXT_MAX)
+    professor_instructions: str | None = Field(default=None, max_length=TEXT_MAX)
+    important_topics: str | None = Field(default=None, max_length=TEXT_MAX)
+    excluded_topics: str | None = Field(default=None, max_length=TEXT_MAX)
 
     @field_validator("title")
     @classmethod
@@ -94,12 +95,12 @@ class QuizQuestion(BaseModel):
 
 
 class QuizSubmitAnswer(BaseModel):
-    question_index: int
-    chosen_answer: str
+    question_index: int = Field(ge=0)
+    chosen_answer: str = Field(max_length=1000)
 
 
 class QuizSubmitAnswers(BaseModel):
-    answers: list[QuizSubmitAnswer]
+    answers: list[QuizSubmitAnswer] = Field(max_length=50)
 
 
 class QuizAttemptResult(BaseModel):
