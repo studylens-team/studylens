@@ -551,3 +551,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15, test that English and French replies stay in step (tests/test_wording_parity.py)
 - Did: every spoken reply in `backend/harness/wording.py` exists in both languages today, with the same placeholders. A new test keeps it that way: a reply added in one language only, or a `{mistake}` placeholder missing on one side, now fails CI instead of failing on stage after a parent switches the language.
 - Needs: nothing.
+
+## Dec 15, README timeline brought up to date (README.md)
+- Did: the Dec 15 row of "From hackathon to here" now also mentions numbered steps and "x = 2 ou x = −2" in the step checker, Darija in Latin letters in auto mode, the wider answer guard and the CI lint step.
+- Note: #123 was opened by mistake from an old local branch and closed without merging.
+- Needs: nothing.
