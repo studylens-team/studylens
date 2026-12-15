@@ -136,3 +136,36 @@ def test_exam_date_in_the_past_is_not_saved(client):
     out = client.post("/api/talk", json={"student_id": "exam-past", "text": "j'ai un examen le 10/12/2020"}).json()
     assert "déjà passé" in out["reply"]
     assert client.get("/api/overview/exam-past").json()["exams"] == []
+
+
+def test_create_a_module_in_english(client):
+    out = client.post("/api/talk", json={"student_id": "phrasing-mod", "text": "create a module called algebra"}).json()
+    assert (out.get("card") or {}).get("type") == "upload", out.get("reply")
+    assert "« Algebra »" in out["reply"]
+
+
+@pytest.mark.parametrize("text", ["What was my last mistake?", "c'était quoi ma dernière erreur ?", "my last session"])
+def test_last_mistake_reads_the_last_session(client, text):
+    out = client.post("/api/talk", json={"student_id": "phrasing-new", "text": text}).json()
+    assert "première" in out["reply"] or "Dernière" in out["reply"], out.get("reply")
+
+
+@pytest.mark.parametrize("text", ["merci", "Merci beaucoup !", "thanks", "choukran"])
+def test_thanks_gets_a_short_reply(client, text):
+    out = client.post("/api/talk", json={"student_id": "phrasing", "text": text}).json()
+    assert out["reply"].startswith("Avec plaisir"), out.get("reply")
+
+
+def test_thanks_does_not_hide_a_maths_step(client):
+    out = client.post("/api/talk", json={"student_id": "phrasing", "text": "merci, et pour 2x + 3 = 7 ?"}).json()
+    assert not out["reply"].startswith("Avec plaisir")
+
+
+def test_exam_countdown_without_and_with_an_exam(client):
+    sid = "phrasing-exam"
+    out = client.post("/api/talk", json={"student_id": sid, "text": "how many days until my exam?"}).json()
+    assert "pas encore d'examen" in out["reply"], out.get("reply")
+    client.post("/api/talk", json={"student_id": sid, "text": "j'ai un examen d'algèbre dans 5 jours"})
+    out = client.post("/api/talk", json={"student_id": sid, "text": "c'est quand mon examen ?"}).json()
+    assert "dans 5 jours" in out["reply"], out.get("reply")
+    assert (out.get("card") or {}).get("type") == "plan"

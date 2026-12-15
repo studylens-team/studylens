@@ -513,3 +513,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15, stop tracking the coverage data file (.coverage)
 - Did: a local `.coverage` file (coverage.py's binary data) slipped into a commit earlier today, though `.gitignore` already lists it. Removed it from the repo; it stays ignored.
 - Needs: nothing.
+
+## Dec 15, the study-space chat understands more sentences (orchestrator/talk.py)
+- Did: "create a module called algebra" opened the progress map; it now creates the module "Algebra" ("called", "named", "appelé" are skipped in the title). "What was my last mistake?" and "c'était quoi ma dernière erreur ?" now read the last session. "merci", "thanks" and "choukran" get a short reply instead of the help text (a thanks followed by maths still goes to the maths). "how many days until my exam?" and "c'est quand mon examen ?" give the next exam date, or ask for it when none is saved.
+- Tests: cases added to `tests/test_talk_phrasing.py`.
+- Needs: nothing.
