@@ -586,3 +586,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Not yet: the tutor chat's own replies and suggestions (orchestrator/talk.py) and the speech language are still French; next PR.
 - Tests: `npx tsc -b`, `npx vitest run` (83 pass), `npm run build`.
 - Needs: nothing.
+
+## Dec 15, the study-space chat answers in the tutor's language (orchestrator/talk.py, frontend/)
+- Did: the chat's own replies, suggestions, dates ("December 20, 2026", "in 5 days"), the demo QCM and the starter exercise were French only. They now follow the tutor's language from the parent settings (French by default, `TUTOR_LANGUAGE=English` in `.env` or "speak English" in the chat for English), like the glasses already did. The chat also understands more English: "sure"/"not now" to a proposal, "answer b"/"it's b" in a QCM, "cancel" to stop one, "check my step", "help me with", "I'm stuck". `/api/overview` now returns `language`, and the tutor page listens and speaks in that language (en-US or fr-FR) and shows matching starter phrases. A settings change confirms in the new language.
+- Not changed: the scripted demo (`USE_MOCKS=1`, fixtures/demo/scenario.json) still gives its hints in French; with a real key the model answers in the tutor's language.
+- Tests: the French reply tests now set French themselves; new English tests in `tests/test_talk_phrasing.py` (every English suggestion is understood).
+- Needs: nothing.

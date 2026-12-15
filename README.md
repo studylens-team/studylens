@@ -104,7 +104,7 @@ The tools it calls are in [`backend/tools/`](backend/tools) (vision, speech, Cod
     </td>
     <td width="33%" valign="top">
       <h3>🗣️ A study space you talk to</h3>
-      Say it in French: « j'ai un examen d'algèbre le 20 décembre », « où j'en suis ? », « fais-moi un QCM sur ma lacune ». Courses from PDF, photo or text, quizzes, mock exams, a study plan and XP.
+      Say it in English or French: “I have an algebra exam on December 20”, “how am I doing?”, “give me a QCM on my weak spot”. It answers in the tutor's language. Courses from PDF, photo or text, quizzes, mock exams, a study plan and XP.
     </td>
     <td width="33%" valign="top">
       <h3>🎯 Honest mastery</h3>

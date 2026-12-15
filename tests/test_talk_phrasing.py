@@ -4,6 +4,22 @@ import pytest
 from fastapi.testclient import TestClient
 
 
+@pytest.fixture
+def french_chat(monkeypatch):
+    """The chat's French replies (the tutor's default language; the suite runs in English)."""
+    from backend.harness import memory
+    monkeypatch.setitem(memory.DEFAULT_SETTINGS, "language", "French")
+
+
+@pytest.fixture
+def french_words():
+    """For the helpers called outside a turn: the French wording."""
+    from backend.harness import wording
+    token = wording.LANG.set("fr")
+    yield
+    wording.LANG.reset(token)
+
+
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
     # The study-space database engine is built when `server` is first imported, so the paths are set
@@ -32,6 +48,7 @@ def test_progress_phrasings_open_the_progress_map(client, text):
     assert (out.get("card") or {}).get("type") == "progress", out.get("reply")
 
 
+@pytest.mark.usefixtures("french_chat")
 def test_unknown_sentence_still_gets_the_help_reply(client):
     out = client.post("/api/talk", json={"student_id": "phrasing", "text": "blablabla"}).json()
     assert out.get("card") is None
@@ -114,24 +131,26 @@ def test_parse_date_years(text, expected):
 
 
 @pytest.mark.parametrize("days,expected", [(0, "aujourd'hui"), (1, "demain"), (2, "dans 2 jours"), (12, "dans 12 jours")])
-def test_exam_delay_reads_naturally(days, expected):
+def test_exam_delay_reads_naturally(days, expected, french_words):
     from orchestrator.talk import _when
 
     assert _when(days) == expected
 
 
-def test_day_counts_take_french_plural():
+def test_day_counts_take_french_plural(french_words):
     from orchestrator.talk import _days
 
     assert [_days(n) for n in (0, 1, 2)] == ["0 jour", "1 jour", "2 jours"]
 
 
+@pytest.mark.usefixtures("french_chat")
 def test_exam_tomorrow_says_demain(client):
     out = client.post("/api/talk", json={"student_id": "exam-tomorrow", "text": "j'ai un examen d'algèbre demain"}).json()
     assert (out.get("card") or {}).get("type") == "plan", out.get("reply")
     assert ", demain." in out["reply"] and "jour(s)" not in out["reply"]
 
 
+@pytest.mark.usefixtures("french_chat")
 def test_exam_date_in_the_past_is_not_saved(client):
     out = client.post("/api/talk", json={"student_id": "exam-past", "text": "j'ai un examen le 10/12/2020"}).json()
     assert "déjà passé" in out["reply"]
@@ -141,15 +160,17 @@ def test_exam_date_in_the_past_is_not_saved(client):
 def test_create_a_module_in_english(client):
     out = client.post("/api/talk", json={"student_id": "phrasing-mod", "text": "create a module called algebra"}).json()
     assert (out.get("card") or {}).get("type") == "upload", out.get("reply")
-    assert "« Algebra »" in out["reply"]
+    assert "“Algebra”" in out["reply"]  # the suite runs in English
 
 
+@pytest.mark.usefixtures("french_chat")
 @pytest.mark.parametrize("text", ["What was my last mistake?", "c'était quoi ma dernière erreur ?", "my last session"])
 def test_last_mistake_reads_the_last_session(client, text):
     out = client.post("/api/talk", json={"student_id": "phrasing-new", "text": text}).json()
     assert "première" in out["reply"] or "Dernière" in out["reply"], out.get("reply")
 
 
+@pytest.mark.usefixtures("french_chat")
 @pytest.mark.parametrize("text", ["merci", "Merci beaucoup !", "thanks", "choukran"])
 def test_thanks_gets_a_short_reply(client, text):
     out = client.post("/api/talk", json={"student_id": "phrasing", "text": text}).json()
@@ -161,6 +182,7 @@ def test_thanks_does_not_hide_a_maths_step(client):
     assert not out["reply"].startswith("Avec plaisir")
 
 
+@pytest.mark.usefixtures("french_chat")
 def test_exam_countdown_without_and_with_an_exam(client):
     sid = "phrasing-exam"
     out = client.post("/api/talk", json={"student_id": sid, "text": "how many days until my exam?"}).json()
@@ -171,6 +193,7 @@ def test_exam_countdown_without_and_with_an_exam(client):
     assert (out.get("card") or {}).get("type") == "plan"
 
 
+@pytest.mark.usefixtures("french_chat")
 def test_exercise_without_a_weak_spot_is_a_real_exercise(client):
     out = client.post("/api/talk", json={"student_id": "phrasing-ex", "text": "give me an exercise"}).json()
     assert out["reply"].startswith("Voici un exercice de départ : Résous"), out.get("reply")
@@ -204,9 +227,37 @@ def test_settings_in_english(client, monkeypatch):
 def test_help_lists_what_can_be_said(client, text):
     out = client.post("/api/talk", json={"student_id": "phrasing", "text": text}).json()
     assert "not understood" not in str(out["decision"]) and "list what the student can say" in str(out["decision"])
-    assert "où j'en suis" in out["reply"]
+    assert "how am I doing?" in out["reply"]
 
 
 def test_i_need_a_hint_goes_to_the_maths(client):
     out = client.post("/api/talk", json={"student_id": "phrasing", "text": "I need a hint"}).json()
     assert out.get("agent") == "maths", out.get("reply")
+
+
+def test_english_wording_of_counts_and_delays():
+    from orchestrator.talk import _days, _when
+    assert [_days(n) for n in (0, 1, 2)] == ["0 days", "1 day", "2 days"]
+    assert [_when(n) for n in (0, 1, 12)] == ["today", "tomorrow", "in 12 days"]
+
+
+def test_the_chat_replies_in_english_when_the_tutor_speaks_english(client):
+    sid = "english-chat"
+    out = client.post("/api/talk", json={"student_id": sid, "text": "thanks"}).json()
+    assert out["reply"].startswith("You're welcome"), out.get("reply")
+    out = client.post("/api/talk", json={"student_id": sid, "text": "give me an exercise"}).json()
+    assert out["reply"].startswith("Here's a starter exercise: Solve"), out.get("reply")
+    assert out["suggestions"] == ["Give me a hint", "Check my step"]
+    out = client.post("/api/talk", json={"student_id": sid, "text": "I have an algebra exam in 5 days"}).json()
+    assert "in 5 days" in out["reply"] and "Got it" in out["reply"], out.get("reply")
+    out = client.post("/api/talk", json={"student_id": sid, "text": "blablabla"}).json()
+    assert "how am I doing?" in out["reply"]
+    assert all(not any(ch in r for ch in "éèàç«") for r in out["suggestions"]), out["suggestions"]
+
+
+@pytest.mark.parametrize("text", ["Hello!", "How am I doing?", "What should I review?", "Give me a QCM on my weak spot",
+                                  "Sum up my last session", "Check my step", "Give me a hint",
+                                  "I have an exam in 2 weeks", "Why don't you give me the answer?"])
+def test_every_english_suggestion_is_understood(client, text):
+    out = client.post("/api/talk", json={"student_id": "english-sugg", "text": text}).json()
+    assert "not understood" not in str(out.get("decision")), out.get("reply")

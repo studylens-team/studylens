@@ -53,6 +53,18 @@ const STARTERS = [
   "Help me with 3(x − 1) + 2 = 3 + 5x",
   "Why don't you give me the answer?",
 ];
+const STARTERS_FR = [
+  "Bonjour !",
+  "J'ai un examen d'algèbre le 20 décembre",
+  "Où j'en suis ?",
+  "Aide-moi sur 3(x − 1) + 2 = 3 + 5x",
+  "Pourquoi tu ne me donnes pas la réponse ?",
+];
+
+/** The browser's speech language follows the tutor's (the parent settings): "fr-FR" or "en-US". */
+function speechLang(language?: string): string {
+  return language === "fr" ? "fr-FR" : "en-US";
+}
 
 /* ---------- speech (browser) ---------- */
 
@@ -67,25 +79,25 @@ type Recognition = {
   onerror: ((e: any) => void) | null;
 };
 
-function makeRecognition(): Recognition | null {
+function makeRecognition(lang: string): Recognition | null {
   const w = window as any;
   const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
   if (!Ctor) return null;
   const r: Recognition = new Ctor();
-  r.lang = "fr-FR";
+  r.lang = lang;
   r.interimResults = true;
   r.continuous = false;
   return r;
 }
 
-function speak(text: string) {
+function speak(text: string, lang: string) {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/[«»]/g, ""));
-  u.lang = "fr-FR";
+  const u = new SpeechSynthesisUtterance(text.replace(/[«»“”]/g, ""));
+  u.lang = lang;
   u.rate = 1.03;
-  const fr = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith("fr"));
-  if (fr) u.voice = fr;
+  const voice = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith(lang.slice(0, 2)));
+  if (voice) u.voice = voice;
   window.speechSynthesis.speak(u);
 }
 
@@ -536,7 +548,12 @@ export default function Tutor() {
   const idRef = useRef(1);
 
   useEffect(() => {
-    getOverview().then(setOverview).catch(() => setError("The StudyLens server isn't answering."));
+    getOverview()
+      .then((o) => {
+        setOverview(o);
+        if (o.language === "fr") setSuggestions((cur) => (cur === STARTERS ? STARTERS_FR : cur));
+      })
+      .catch(() => setError("The StudyLens server isn't answering."));
   }, []);
 
   useEffect(() => {
@@ -546,9 +563,9 @@ export default function Tutor() {
   const receive = useCallback(
     (r: TalkReply) => {
       setMessages((m) => [...m, { id: idRef.current++, who: "tutor", text: r.reply, card: r.card, decision: r.decision, blocked: r.blocked, agent: r.agent }]);
-      setSuggestions(r.suggestions?.length ? r.suggestions : STARTERS);
+      setSuggestions(r.suggestions?.length ? r.suggestions : r.overview?.language === "fr" ? STARTERS_FR : STARTERS);
       if (r.overview) setOverview(r.overview);
-      if (voiceOn) speak(r.reply);
+      if (voiceOn) speak(r.reply, speechLang(r.overview?.language));
     },
     [voiceOn],
   );
@@ -591,7 +608,7 @@ export default function Tutor() {
       recRef.current?.stop();
       return;
     }
-    const rec = makeRecognition();
+    const rec = makeRecognition(speechLang(overview?.language));
     if (!rec) {
       setTyping(true);
       setError("Speech recognition isn't available in this browser (use Chrome or Edge).");
@@ -616,7 +633,7 @@ export default function Tutor() {
     };
     setListening(true);
     rec.start();
-  }, [listening, say]);
+  }, [listening, say, overview?.language]);
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
