@@ -480,39 +480,3 @@ def submit_ds_blanc(
     db.refresh(attempt)
     session.submitted_at = submitted_at
     return _stored_attempt(attempt, session)
-
-
-def get_ds_blanc_progress(db: Session, module_id: int, user_id: str) -> dict[str, Any]:
-    exam_count = (
-        db.query(GeneratedDSBlanc.id)
-        .filter(
-            GeneratedDSBlanc.module_id == module_id,
-            GeneratedDSBlanc.user_id == user_id,
-            GeneratedDSBlanc.mode == "generated",
-        )
-        .count()
-    )
-    attempts = (
-        db.query(DSBlancAttempt)
-        .join(GeneratedDSBlanc, DSBlancAttempt.exam_id == GeneratedDSBlanc.id)
-        .filter(DSBlancAttempt.module_id == module_id, DSBlancAttempt.user_id == user_id)
-        .filter(GeneratedDSBlanc.mode == "generated")
-        .all()
-    )
-    # NULL kind (should not exist after migrations) is treated as practice.
-    kinds = [attempt.attempt_kind or "practice" for attempt in attempts]
-    graded = [
-        float(attempt.percentage)
-        for attempt, kind in zip(attempts, kinds)
-        if kind == "official" and attempt.percentage is not None
-    ]
-    return {
-        "exams": exam_count,
-        "attempts": sum(1 for kind in kinds if kind != "demo"),
-        "official_attempts": kinds.count("official"),
-        "practice_attempts": kinds.count("practice"),
-        "late_attempts": kinds.count("late"),
-        "demo_attempts": kinds.count("demo"),
-        "average_percentage": round(sum(graded) / len(graded), 2) if graded else 0.0,
-        "best_percentage": max(graded, default=0.0),
-    }
