@@ -373,3 +373,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## Dec 15 - tests: evidence rules for quizzes and the glasses
 - `tests/test_evidence_stats.py` now covers the "seen is not mastered" rules: an official QCM gives proof (+2 XP) and gaps (also sent to the glasses memory), a practice QCM only practice, a demo QCM nothing; a right answer in the glasses after the solution is practice, alone it is progress, and mastery also clears the gaps worked on in that session. 335 tests pass.
+
+## Dec 15 - docs: "From hackathon to here" gets a Dec 15 row
+- Both READMEs list today's hardening (English phrasing, date formats, past exam dates and oversized uploads refused, natural French) and the test count (335 in `tests/`, 156 in `forge_tests/`).

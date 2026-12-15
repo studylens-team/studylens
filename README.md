@@ -163,6 +163,7 @@ CI runs all three on every pull request.
 |---|---|
 | **Dec 12–13, 2026** | Built at the Codex Hackathon in Berkane: the glasses tutor and its Android relay app, then merged with the StudyForge study space into one platform. Pitched to the jury on December 13. |
 | **Dec 14, 2026** | Polished after the event: the final version brought into this repo, CI on every pull request, a clean web build, code cleanup and this README. |
+| **Dec 15, 2026** | Hardened: the study-space chat understands English phrasing and more date formats, refuses exam dates already past and oversized uploads, and speaks natural French. Over 490 automated tests now cover the tutor, the orchestrator and the study space. |
 
 Two AI coding agents worked alongside the team the whole time, one per side, reviewing each other's pull requests. Their running log is in [`NOTES.md`](NOTES.md).
 

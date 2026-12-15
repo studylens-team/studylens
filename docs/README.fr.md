@@ -64,6 +64,7 @@ Après la solution ou retentative = pratique. Démo = jamais comptée. Cours env
 |---|---|
 | **12–13 décembre 2026** | Construit au Codex Hackathon de Berkane : le tuteur des lunettes et son app Android relais, puis fusionné avec l'espace d'étude StudyForge en une seule plateforme. Présenté au jury le 13 décembre. |
 | **14 décembre 2026** | Amélioré après l'événement : version finale dans ce dépôt, CI sur chaque pull request, build web propre, nettoyage du code et nouveau README. |
+| **15 décembre 2026** | Renforcé : le chat de l'espace d'étude comprend l'anglais et plus de formats de date, refuse les examens déjà passés et les fichiers trop lourds, et parle un français naturel. Plus de 490 tests automatiques couvrent le tuteur, l'orchestrateur et l'espace d'étude. |
 
 Deux agents IA de code ont travaillé avec l'équipe, un par côté, en relisant les pull requests l'un de l'autre.
 Leur journal est dans [`NOTES.md`](../NOTES.md).
