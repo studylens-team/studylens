@@ -418,3 +418,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Also: `.coverage` was committed by mistake in #91; removed and ignored.
 - Tests: `test_words_and_arrows_around_the_equation` in `tests/test_math_check.py`.
 - Needs: nothing.
+
+## Dec 15, README
+- Did: the "Dec 15, 2026" row in README.md and docs/README.fr.md now names the step checker and answer guard fixes, and the test count (378 tests/ + 156 forge_tests + 83 vitest = 617, "over 600").
+- Needs: nothing.
