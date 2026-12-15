@@ -46,11 +46,16 @@ class TempDb(unittest.TestCase):
 class AsksForAnswerTest(unittest.TestCase):
     def test_asks(self):
         for q in ("Donne-moi la réponse", "donne moi juste le résultat", "c'est quoi x ?",
-                  "What's the answer?", "just tell me", "3tini l7al", "chno l jawab", "عطيني الحل"):
+                  "What's the answer?", "just tell me", "3tini l7al", "chno l jawab", "عطيني الحل",
+                  "donne la réponse", "quelle est la réponse ?", "c est quoi la reponse", "donne moi x",
+                  "fais-le pour moi", "résous-la à ma place", "solve it for me", "do this for me",
+                  "tell me what x is", "what does x equal?", "7elha liya", "hel liya afak"):
             self.assertTrue(guard.asks_for_answer(q), q)
 
     def test_help_is_not_asking_for_the_answer(self):
-        for q in ("je bloque à l'étape 2", "Is this right so far?", "aide-moi", "", None):
+        for q in ("je bloque à l'étape 2", "Is this right so far?", "aide-moi", "", None,
+                  "donne-moi un indice", "explique-moi la règle", "tell me where I went wrong",
+                  "quelle est la règle ?", "how do I solve it?"):
             self.assertFalse(guard.asks_for_answer(q), q)
 
 
