@@ -622,3 +622,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 · Course upload replies in the tutor's language (Adam5107, with Claude)
 - What: `/api/talk/upload` answers in the tutor's language, like the chat since #131: the "I read …" reply, its suggestions, the default module name, and the refusals (empty course, unreadable or scanned PDF, file too large). An empty chat message gets its refusal in that language too.
 - Tests: 465 passed (USE_MOCKS=1; new English refusal and reply tests, French tests keep a French tutor), forge_tests 165 passed, ruff clean.
+
+## Dec 15 · Session summaries in the tutor's language (Adam5107, with Claude)
+- What: the end-of-session summary's next step (shown on the Study space, the tutor page and the glasses page) is written in the tutor's language. New progress details read "1 of 3 to master"; the map and the summary still read the old French "1 sur 3" details.
+- Tests: 470 passed (USE_MOCKS=1; `tests/test_summary.py` covers both languages and old and new details), forge_tests 165 passed, ruff clean.
