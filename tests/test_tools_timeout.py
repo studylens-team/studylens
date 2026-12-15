@@ -1,4 +1,4 @@
-"""A blank TOOL_TIMEOUT_S falls back to the default instead of breaking the tools on import."""
+"""A blank or mistyped TOOL_TIMEOUT_S falls back to the default instead of breaking the tools on import."""
 
 import os as _os
 
@@ -25,6 +25,18 @@ class ToolTimeoutTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"TOOL_TIMEOUT_S": "12.5"}):
             importlib.reload(_openai)
         self.assertEqual(_openai.TIMEOUT_S, 12.5)
+
+    def test_a_typo_uses_the_default(self):
+        for value in ("eight", "-3", "0", "nan", "inf", "1e9"):
+            with mock.patch.dict(os.environ, {"TOOL_TIMEOUT_S": value}):
+                importlib.reload(_openai)
+            self.assertEqual(_openai.TIMEOUT_S, 8.0, value)
+
+    def test_common_spellings_are_read(self):
+        for value, expected in (("8s", 8.0), ("12,5", 12.5), (" 5 ", 5.0)):
+            with mock.patch.dict(os.environ, {"TOOL_TIMEOUT_S": value}):
+                importlib.reload(_openai)
+            self.assertEqual(_openai.TIMEOUT_S, expected, value)
 
 
 if __name__ == "__main__":

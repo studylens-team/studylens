@@ -9,13 +9,22 @@ gpt-realtime-2.1-mini (the realtime default lives in backend/live.py).
 import os
 
 
-
 def _setting(name: str, default: str) -> str:
     """Env value, or the default when it is unset or blank (a blank line in .env is not a model name)."""
     return (os.getenv(name) or "").strip() or default
 
 
-TIMEOUT_S = float(_setting("TOOL_TIMEOUT_S", "8"))
+def _seconds(name: str, default: float) -> float:
+    """A positive number of seconds ("8", "12.5", "8s"); a typo falls back to the default
+    instead of stopping the backend on import."""
+    try:
+        value = float(_setting(name, str(default)).rstrip("sS ").replace(",", "."))
+    except ValueError:
+        return default
+    return value if 0 < value < 600 else default
+
+
+TIMEOUT_S = _seconds("TOOL_TIMEOUT_S", 8.0)
 
 VISION_MODEL = _setting("OPENAI_VISION_MODEL", "gpt-4o-mini")
 STT_MODEL = _setting("OPENAI_STT_MODEL", "gpt-4o-mini-transcribe")
