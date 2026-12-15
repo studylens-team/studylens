@@ -356,3 +356,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - `parse_date` no longer reads "1.5" (as in "un DS de 1.5 heures") as the 1st of May: a dotted date now needs its year (20.12.2026); 20/12 and 20-12 work as before, with matching separators.
 - "le lendemain" no longer counts as "demain".
 - New date tests (tomorrow, day after tomorrow, numeric dates, impossible dates, past dates rolling to next year, two-digit years). 315 tests pass.
+
+## Dec 15 - orchestrator: streak in UTC, tests for stats
+- `evidence.stats` counts the daily streak against today's UTC date, like the rows it reads (they are stamped in UTC); it used the machine's local date.
+- Removed an unused QCM XP query in `stats` (QCM XP was already mirrored per right answer).
+- New `tests/test_evidence_stats.py`: streak (consecutive days, alive until end of today, broken by a missed day, coverage not counted) and XP/level. 321 tests pass.
