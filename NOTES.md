@@ -537,3 +537,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15, CI lints the Python code (.github/workflows/ci.yml)
 - Did: CI now runs `ruff check --select F .` (pyflakes: unused imports, undefined names, unused variables) before the tests. The whole repo already passes. `ruff` added to `requirements-dev.txt`, and the README's test section lists the command.
 - Needs: nothing.
+
+## Dec 15, /ask reads the mode whatever its case (backend/harness/flow.py)
+- Did: `mode` "Check", "AUTO" or " auto " fell back to a hint, because only the exact lowercase words matched. It's now trimmed and lowercased first, so an app that sends "Auto" still gets auto mode. Unknown modes still fall back to a hint, as agreed.
+- Tests: `tests/test_ask_route.py`.
+- Needs: nothing.
