@@ -407,3 +407,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: fixed a hole in `speech_leaks`. A reply stating "x = 2" was let through whenever a 2 appeared anywhere in what the student said, including the exercise itself ("aide-moi avec 2x + 3 = 7"). Now only values the student gave as an answer count ("x = 2", "x vaut deux", or a bare "-2" outside an expression); the numbers of an equation they read out don't.
 - Tests: 4 new cases in `tests/test_output_guard.py`.
 - Needs: nothing.
+
+## Dec 15, "je bloque" in the platform chat (orchestrator/talk.py)
+- Did: "je bloque" / "je suis bloqué" opened the Harness trace card (the trace route matched "bloque") instead of the maths help. Now a stuck student goes to the Maths sub-agent; "qu'est-ce qui a été bloqué ?" still opens the trace.
+- Tests: new `tests/test_talk_maths.py`, the first tests of the typed-maths path of /api/talk: the exercise stays the page of the next turns, check vs hint mode, the output guard blocks a reply that gives the answer, confirming the student's own value passes.
+- Needs: nothing.
