@@ -38,6 +38,23 @@ LETTERS = "ABCD"
 
 SUGGESTIONS = ["Où j'en suis ?", "Qu'est-ce que je dois réviser ?", "Fais-moi un QCM sur ma lacune",
                "Résume ma dernière séance", "Pourquoi tu ne me donnes pas la réponse ?"]
+SUGGESTIONS_EN = ["How am I doing?", "What should I review?", "Give me a QCM on my weak spot",
+                  "Sum up my last session", "Why don't you give me the answer?"]
+
+
+def _en() -> bool:
+    """The chat speaks the tutor's language (the student's settings, set for the turn in handle())."""
+    from backend.harness import wording
+    return wording.LANG.get() == "en"
+
+
+def _t(fr: str, en: str) -> str:
+    return en if _en() else fr
+
+
+def _q(text: str) -> str:
+    """A quoted name: « … » in French, “…” in English."""
+    return f"“{text}”" if _en() else f"« {text} »"
 
 
 def use_mocks() -> bool:
@@ -52,18 +69,28 @@ def _has(text: str, *words) -> bool:
     return any(re.search(r"\b" + w, text) for w in words)
 
 
-def _count(n: int, word: str) -> str:
-    """French counts: 0 and 1 take the singular ("1 lacune", "0 lacune"), 2 and more the plural."""
+def _count(n: int, word: str, en_word: str = None) -> str:
+    """French counts: 0 and 1 take the singular ("1 lacune", "0 lacune"), 2 and more the plural.
+    English ones: only 1 takes the singular ("1 gap", "0 gaps")."""
+    if _en():
+        return f"{n} {en_word or word}" + ("" if n == 1 else "s")
     return f"{n} {word}" + ("s" if n >= 2 else "")
 
 
 def _days(n: int) -> str:
-    return _count(n, "jour")
+    return _count(n, "jour", "day")
 
 
 def _when(days: int) -> str:
-    """"aujourd'hui", "demain" or "dans 5 jours", for an exam."""
+    """"aujourd'hui", "demain" or "dans 5 jours" for an exam; "today", "tomorrow", "in 5 days" in English."""
+    if _en():
+        return "today" if days == 0 else "tomorrow" if days == 1 else f"in {_days(days)}"
     return "aujourd'hui" if days == 0 else "demain" if days == 1 else f"dans {_days(days)}"
+
+
+def _date(d: date) -> str:
+    """20/12/2026 in French, December 20, 2026 in English."""
+    return f"{d:%B} {d.day}, {d.year}" if _en() else d.strftime("%d/%m/%Y")
 
 
 # --- StudyForge access ------------------------------------------------------------------------
@@ -116,6 +143,7 @@ def _chunks(student_id: str, module_id: int) -> list:
 # --- the overview every reply carries (the side panel updates itself) --------------------------
 
 def overview(student_id: str) -> dict:
+    from backend.harness import wording
     cmap = evidence.concept_map(student_id)
     mod = _module(student_id)
     return {"student_id": student_id, "stats": evidence.stats(student_id), "concepts": cmap[:30],
@@ -123,7 +151,8 @@ def overview(student_id: str) -> dict:
             "module": {"id": mod.id, "title": mod.title} if mod else None,
             "modules": [{"id": m.id, "title": m.title} for m in _modules(student_id)],
             "last_session": (summary.latest(student_id, 1) or [None])[0],
-            "trace": memory.get_traces(student_id, 6)}
+            "trace": memory.get_traces(student_id, 6),
+            "language": wording.lang_of(memory.get_settings(student_id))}  # the web page's speech language
 
 
 # --- date parsing for "examen le 20 décembre" ------------------------------------------------
@@ -223,14 +252,16 @@ def handle(student_id: str, text_raw: str) -> dict:
         tracing.CURRENT.set(trace)
         tracing.block("speech_leaked", "blocked: the reply gave the answer away",
                       "bloqué : la réponse était donnée trop tôt")
-        out["reply"] = "Je ne peux pas te donner la réponse directement. Dis-moi ta dernière étape, on regarde ensemble."
+        out["reply"] = ("Je ne peux pas te donner la réponse directement. Dis-moi ta dernière étape, on regarde ensemble."
+                        if lang == "fr" else
+                        "I can't give you the answer directly. Tell me your last step and we'll look at it together.")
         out["blocked"] = trace.blocked
     if out.get("save_trace", True):
         try:
             memory.save_trace(trace, out["reply"])
         except Exception:
             pass
-    out.setdefault("suggestions", SUGGESTIONS[:3])
+    out.setdefault("suggestions", (SUGGESTIONS_EN if lang == "en" else SUGGESTIONS)[:3])
     out["decision"] = trace.decision
     out["overview"] = overview(student_id)
     return out
@@ -242,27 +273,29 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
     active = evidence.get_state(student_id, "active_quiz")
 
     # 1. A quiz is running: the student answers by voice ("B", "réponse c", or the option's words).
-    if active and not _has(text, "stop", "arrete", "annule"):
+    stop_quiz = _has(text, "stop", "arrete", "annule", "cancel", "quit")
+    if active and not stop_quiz:
         choice = _quiz_choice(text, active)
         if choice is not None:
             return _quiz_answer(student_id, active, choice)
-    if active and _has(text, "stop", "arrete", "annule"):
+    if active and stop_quiz:
         evidence.set_state(student_id, "active_quiz", None)
         decide("stop the quiz (nothing counted)", "arrêter le QCM (rien n'est compté)")
-        return {"reply": "QCM arrêté. Rien n'est compté.", "card": None}
+        return {"reply": _t("QCM arrêté. Rien n'est compté.", "QCM stopped. Nothing counts."), "card": None}
 
     # 2. A proposal is waiting for a yes.
-    if pending and re.match(r"^(oui|ok|okay|d'?accord|vas[- ]y|go|yes|carrement|allons[- ]y|bien sur|parfait|ouais)\b", text):
+    if pending and re.match(r"^(oui|ok|okay|d'?accord|vas[- ]y|go|yes|carrement|allons[- ]y|bien sur|parfait|ouais"
+                            r"|sure|yeah|yep|let'?s go|of course)\b", text):
         evidence.set_state(student_id, "pending", None)
         decide(f"the student said yes: {pending['label']}", f"l'élève a dit oui : {pending['label']}")
         if pending["action"] == "quiz":
             return _quiz_start(student_id, pending.get("concept"), pending.get("module_id"))
         if pending["action"] == "exercise":
             return _exercise(student_id)
-    if pending and re.match(r"^(non|pas maintenant|plus tard|no)\b", text):
+    if pending and re.match(r"^(non|pas maintenant|plus tard|no|nope|not now|later|maybe later)\b", text):
         evidence.set_state(student_id, "pending", None)
         decide("the student said no: nothing launched", "l'élève a dit non : rien n'est lancé")
-        return {"reply": "D'accord, je le garde pour plus tard.", "card": None}
+        return {"reply": _t("D'accord, je le garde pour plus tard.", "OK, I'll keep it for later."), "card": None}
 
     # 3. Intents, decided by code.
     create = _has(text, "cree", "creer", "ajoute", "nouveau", "nouvelle", "create", "add a", "new module", "new subject")
@@ -276,8 +309,10 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
                                                                          "here is", "here's", "add", "send", "attach"):
         decide("ask for the course file (the only thing to drop)", "demander le fichier du cours")
         mod = _module(student_id, text)
-        return {"reply": "Dépose ton cours ici (PDF, photo ou texte). Je le lis, j'extrais la méthode du prof, "
-                         "et le tuteur des lunettes la suivra.", "card": {"type": "upload",
+        return {"reply": _t("Dépose ton cours ici (PDF, photo ou texte). Je le lis, j'extrais la méthode du prof, "
+                            "et le tuteur des lunettes la suivra.",
+                            "Drop your course here (PDF, photo or text). I'll read it, pull out the teacher's method, "
+                            "and the glasses tutor will follow it."), "card": {"type": "upload",
                 "data": {"module": {"id": mod.id, "title": mod.title} if mod else None}}}
     if _has(text, "qcm", "quiz", "teste", "interroge", "test ") or text.startswith("test"):
         target = _target_concept(student_id, text)
@@ -288,14 +323,18 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
     stuck = _has(text, "je bloque", "bloque sur", "je suis bloque", "suis bloque")  # the student is stuck: maths help
     if _has(text, "harness", "trace", "decision", "orchestrat") or ("bloque" in text and not stuck):
         decide("show the Harness trace", "montrer la trace du Harness")
-        return {"reply": "Voici ce que le Harness a décidé sur tes derniers échanges, outil par outil.",
+        return {"reply": _t("Voici ce que le Harness a décidé sur tes derniers échanges, outil par outil.",
+                            "Here's what the Harness decided on your last exchanges, tool by tool."),
                 "card": {"type": "trace", "data": memory.get_traces(student_id, 8)}, "save_trace": False}
     if _has(text, "pourquoi tu", "science", "recherche", "article", "pedagog", "methode du tuteur", "comment tu m'aides",
             "why don't you", "why won't you", "why do you not", "how do you help", "your method"):
         decide("explain the research behind the tutor", "expliquer la recherche derrière le tuteur")
-        return {"reply": "Je ne te donne pas la réponse parce que la recherche montre qu'on apprend en cherchant, "
-                         "avec une aide qui diminue. Une IA sans garde-fou fait mieux réussir l'entraînement "
-                         "mais moins bien l'examen (Bastani et al., PNAS 2025). Voici les principes que je suis.",
+        return {"reply": _t("Je ne te donne pas la réponse parce que la recherche montre qu'on apprend en cherchant, "
+                            "avec une aide qui diminue. Une IA sans garde-fou fait mieux réussir l'entraînement "
+                            "mais moins bien l'examen (Bastani et al., PNAS 2025). Voici les principes que je suis.",
+                            "I don't give you the answer because research shows we learn by working it out, "
+                            "with help that fades. An AI with no guardrails boosts practice scores "
+                            "but lowers exam scores (Bastani et al., PNAS 2025). Here are the principles I follow."),
                 "card": {"type": "research", "data": {"research": registry.RESEARCH,
                                                       "connectors": registry.CONNECTORS}}}
     settings_word = _has(text, "indice", "solution", "langue", "reglage", "parent", "hint", "language", "setting")
@@ -308,9 +347,12 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
     if _has(text, "lunette", "live", "camera", "ray-ban", "rayban"):
         decide("explain how to start a glasses session", "expliquer comment lancer une séance lunettes")
         gaps = evidence.gaps(student_id)
-        return {"reply": "Mets tes lunettes et commence à écrire : le Live démarre seul. "
-                         + (f"Je te rappellerai ta lacune « {gaps[0]['concept']} » une seule fois au début. " if gaps else "")
-                         + "À la fin, le résumé de séance arrive ici tout seul.",
+        return {"reply": _t("Mets tes lunettes et commence à écrire : le Live démarre seul. ",
+                            "Put on your glasses and start writing: the live session starts on its own. ")
+                         + (_t(f"Je te rappellerai ta lacune {_q(gaps[0]['concept'])} une seule fois au début. ",
+                               f"I'll remind you of your weak spot {_q(gaps[0]['concept'])} once at the start. ") if gaps else "")
+                         + _t("À la fin, le résumé de séance arrive ici tout seul.",
+                              "At the end, the session summary shows up here on its own."),
                 "card": {"type": "glasses", "data": {"gaps": gaps[:3], "live_test": "/live/test"}}}
     if _has(text, "reviser", "revision", "lacune", "faible", "travailler", "planning", "plan ", "priorit", "quoi faire",
             "review", "revise", "study plan", "weak spot", "what should i"):
@@ -319,19 +361,22 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
             "comment je m'en sors", "avancement", "bilan", "suivi", "where am i", "how am i doing", "my progress"):
         return _progress(student_id)
     if _maths_like(text):
-        mode = "check" if _has(text, "j'ai trouve", "j ai trouve", "verifie", "c'est juste", "est-ce juste", "correct", "corrige") else "hint"
+        mode = "check" if _has(text, "j'ai trouve", "j ai trouve", "verifie", "c'est juste", "est-ce juste", "correct", "corrige",
+                               "check", "i got", "i found", "is it right", "is this right") else "hint"
         decide(f"send to the Maths sub-agent ({mode})", f"envoyer au sous-agent Maths ({tracing.MODE_FR.get(mode, mode)})")
         result = _maths(student_id, raw, mode)
         card = None
         if result.get("blocked"):
             card = {"type": "blocked", "data": result["blocked"]}
-        return {"reply": result.get("reply_text") or "Montre-moi ta dernière étape.", "card": card,
+        return {"reply": result.get("reply_text") or _t("Montre-moi ta dernière étape.", "Show me your last step."), "card": card,
                 "agent": "maths", "blocked": result.get("blocked"), "save_trace": False,
                 "hints_given": result.get("hints_given"),
-                "suggestions": ["Vérifie mon étape", "Donne-moi un indice", "Où j'en suis ?"]}
+                "suggestions": _t(["Vérifie mon étape", "Donne-moi un indice", "Où j'en suis ?"],
+                                  ["Check my step", "Give me a hint", "How am I doing?"])}
     if re.match(r"^(merci|thanks|thank you|thx|choukran|shukran|chokran)\b", text) and len(text) < 40:
         decide("the student said thanks", "l'élève a dit merci")
-        return {"reply": "Avec plaisir. Je suis là quand tu reprends.", "card": None}
+        return {"reply": _t("Avec plaisir. Je suis là quand tu reprends.", "You're welcome. I'm here when you pick it up again."),
+                "card": None}
     if _has(text, "bonjour", "salut", "hello", "coucou", "salam", "hey"):
         return _greeting(student_id)
     if _has(text, "exercice", "entraine", "pratique", "exercise", "practice"):
@@ -342,15 +387,18 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
         decide("list what the student can say", "lister ce que l'élève peut dire")
     else:
         decide("not understood: offer what can be said", "pas compris : proposer ce qu'on peut dire")
-    return {"reply": "Je peux suivre tes cours, tes examens et tes lacunes. Dis-moi par exemple : "
-                     "« j'ai un examen d'algèbre le 20 décembre », « où j'en suis ? », "
-                     "« fais-moi un QCM sur ma lacune » ou lis-moi ton exercice.", "card": None}
+    return {"reply": _t("Je peux suivre tes cours, tes examens et tes lacunes. Dis-moi par exemple : "
+                        "« j'ai un examen d'algèbre le 20 décembre », « où j'en suis ? », "
+                        "« fais-moi un QCM sur ma lacune » ou lis-moi ton exercice.",
+                        "I can keep track of your courses, your exams and your weak spots. Try for example: "
+                        "“I have an algebra exam on December 20”, “how am I doing?”, "
+                        "“give me a QCM on my weak spot”, or read me your exercise."), "card": None}
 
 
 def _maths_like(text: str) -> bool:
     return bool(re.search(r"[0-9x)]\s*[=+\-*/^]\s*-?\s*[0-9x(]", text)) or _has(
         text, "verifie", "equation", "derivee", "deriver", "resoudre", "aide-moi", "aide moi", "je bloque", "bloque sur", "suis bloque",
-        "donne-moi la reponse", "dis-moi juste", "c'est quoi x", "indice", "hint")
+        "donne-moi la reponse", "dis-moi juste", "c'est quoi x", "indice", "hint", "check my", "help me with", "solve", "i'm stuck", "im stuck")
 
 
 def _target_concept(student_id: str, text: str):
@@ -361,7 +409,7 @@ def _target_concept(student_id: str, text: str):
         if any(k in text for k in keys):
             return name
     gaps = evidence.gaps(student_id)
-    if gaps and _has(text, "lacune", "faible", "point faible", "erreur"):
+    if gaps and _has(text, "lacune", "faible", "point faible", "erreur", "weak", "gap", "mistake"):
         return gaps[0]["concept"]
     return gaps[0]["concept"] if gaps else None
 
@@ -371,24 +419,36 @@ def _target_concept(student_id: str, text: str):
 def _greeting(student_id: str) -> dict:
     tracing.decide("greet with today's priority", "saluer avec la priorité du jour")
     st, gaps, exams = evidence.stats(student_id), evidence.gaps(student_id), _exams(student_id)
-    parts = ["Salut ! "]
+    parts = [_t("Salut ! ", "Hi! ")]
     if exams:
-        parts.append(f"Ton examen « {exams[0]['title']} » est {_when(exams[0]['days'])}. ")
+        parts.append(_t(f"Ton examen {_q(exams[0]['title'])} est {_when(exams[0]['days'])}. ",
+                        f"Your exam {_q(exams[0]['title'])} is {_when(exams[0]['days'])}. "))
     if gaps:
-        parts.append(f"Ta lacune prioritaire : « {gaps[0]['concept']} ». On fait un QCM ciblé dessus ?")
+        parts.append(_t(f"Ta lacune prioritaire : {_q(gaps[0]['concept'])}. On fait un QCM ciblé dessus ?",
+                        f"Your top weak spot: {_q(gaps[0]['concept'])}. Shall we do a QCM on it?"))
         evidence.set_state(student_id, "pending", {"action": "quiz", "concept": gaps[0]["concept"],
                                                     "label": f"QCM ciblé sur {gaps[0]['concept']}"})
     else:
-        parts.append(f"Série de {_days(st['streak_days'])}. Dis-moi sur quoi tu travailles.")
+        parts.append(_t(f"Série de {_days(st['streak_days'])}. Dis-moi sur quoi tu travailles.",
+                        f"Streak: {_days(st['streak_days'])}. Tell me what you're working on."))
     return {"reply": "".join(parts), "card": {"type": "progress", "data": overview(student_id)},
-            "suggestions": ["Oui", "Pas maintenant", "Où j'en suis ?"]}
+            "suggestions": _t(["Oui", "Pas maintenant", "Où j'en suis ?"], ["Yes", "Not now", "How am I doing?"])}
 
 
 def _progress(student_id: str) -> dict:
     st, cmap = evidence.stats(student_id), evidence.concept_map(student_id)
     tracing.decide("show the concept map from the evidence", "montrer la carte des notions (preuves)")
     if not cmap:
-        reply = "Rien de mesuré pour l'instant. Envoie ton cours ou fais une séance avec les lunettes : je suivrai tout seul."
+        reply = _t("Rien de mesuré pour l'instant. Envoie ton cours ou fais une séance avec les lunettes : je suivrai tout seul.",
+                   "Nothing measured yet. Send your course or do a session with the glasses: I'll keep track on my own.")
+    elif _en():
+        prog = [c for c in cmap if c["status"] == "progress"]
+        on_way = (f" {_q(prog[0]['concept'])} is in progress: {prog[0].get('streak', 0)} of 3 solved alone."
+                  if prog else "")
+        reply = (f"You've mastered {_count(st['mastered'], 'notion', 'topic')}, with {_count(st['gaps'], 'lacune', 'gap')} to work on "
+                 f"and {_count(st['seen'], 'notion', 'topic')} only seen.{on_way} I only count as mastered what you solve alone "
+                 f"(3 times in a row) or get right on the first official try. Level {st['level']}, {st['xp']} XP, "
+                 f"streak: {_days(st['streak_days'])}.")
     else:
         prog = [c for c in cmap if c["status"] == "progress"]
         on_way = (f" « {prog[0]['concept']} » est en progrès : {_count(prog[0].get('streak', 0), 'réussite')} seul sur 3."
@@ -419,21 +479,32 @@ def _plan(student_id: str, text: str) -> dict:
             plan = None
     tracing.decide("plan the revision: gaps first" + (", before the exam" if exams else ""),
                    "planifier les révisions : lacunes d'abord" + (", avant l'examen" if exams else ""))
-    if gaps:
+    if gaps and _en():
+        reply = (f"First: {_q(gaps[0]['concept'])}"
+                 + (f", before your exam {_when(exams[0]['days'])}" if exams else "")
+                 + ". " + ("Then: " + ", ".join(_q(g["concept"]) for g in gaps[1:3]) + ". " if len(gaps) > 1 else "")
+                 + "Shall we do a QCM on your top weak spot?")
+    elif gaps:
         reply = (f"Priorité : « {gaps[0]['concept']} »"
                  + (f", avant ton examen {_when(exams[0]['days'])}" if exams else "")
                  + ". " + ("Ensuite : " + ", ".join(f"« {g['concept']} »" for g in gaps[1:3]) + ". " if len(gaps) > 1 else "")
                  + "On fait un QCM ciblé sur ta première lacune ?")
+    if gaps:
         evidence.set_state(student_id, "pending", {"action": "quiz", "concept": gaps[0]["concept"],
                                                     "module_id": mod.id if mod else None,
                                                     "label": f"QCM ciblé sur {gaps[0]['concept']}"})
-        sugg = ["Oui", "Pas maintenant", "Fais-moi un exercice"]
+        sugg = _t(["Oui", "Pas maintenant", "Fais-moi un exercice"], ["Yes", "Not now", "Give me an exercise"])
+    elif _en():
+        reply = "No weak spots measured. " + (f"Your exam is {_when(exams[0]['days'])}: shall we review the module with a QCM?"
+                                              if exams else "Tell me the date of your next exam.")
     else:
         reply = "Aucune lacune mesurée. " + (f"Ton examen est {_when(exams[0]['days'])} : on révise le module avec un QCM ?" if exams else "Dis-moi la date de ton prochain examen.")
+    if not gaps:
         if exams:
             evidence.set_state(student_id, "pending", {"action": "quiz", "concept": None,
                                                         "module_id": mod.id if mod else None, "label": "QCM de révision"})
-        sugg = ["Oui", "J'ai un examen le 20 décembre", "Où j'en suis ?"]
+        sugg = _t(["Oui", "J'ai un examen le 20 décembre", "Où j'en suis ?"],
+                  ["Yes", "I have an exam on December 20", "How am I doing?"])
     return {"reply": reply, "card": {"type": "plan", "data": {"gaps": gaps[:5], "exams": exams[:3], "plan": plan}},
             "suggestions": sugg}
 
@@ -441,7 +512,7 @@ def _plan(student_id: str, text: str) -> dict:
 def _create_module(student_id: str, raw: str) -> dict:
     m = re.search(r"(?:module|matiere|matière|subject)\s+"
                   r"(?:called |named |appel[ée]e? |nomm[ée]e? |for |de |d'|du |des |sur |en |:)?\s*(.+)$", raw, re.I)
-    title = (m.group(1).strip(" .!?\"'«»") if m else "").strip()[:80] or "Nouveau module"
+    title = (m.group(1).strip(" .!?\"'«»“”") if m else "").strip()[:80] or _t("Nouveau module", "New module")
     title = title[:1].upper() + title[1:]
     from app.schemas import ModuleCreate
     from app.services.module_service import create_module
@@ -449,20 +520,24 @@ def _create_module(student_id: str, raw: str) -> dict:
         mod = create_module(db, ModuleCreate(title=title), student_id)
     evidence.set_state(student_id, "current_module", mod.id)
     tracing.decide(f"create the module {title}", f"créer le module {title}")
-    return {"reply": f"Module « {title} » créé. Dépose ton cours, ou dis-moi la date de l'examen.",
+    return {"reply": _t(f"Module {_q(title)} créé. Dépose ton cours, ou dis-moi la date de l'examen.",
+                        f"Module {_q(title)} created. Drop your course here, or tell me the exam date."),
             "card": {"type": "upload", "data": {"module": {"id": mod.id, "title": mod.title}}},
-            "suggestions": ["J'ai un examen le 20 décembre", "Où j'en suis ?"]}
+            "suggestions": _t(["J'ai un examen le 20 décembre", "Où j'en suis ?"],
+                              ["I have an exam on December 20", "How am I doing?"])}
 
 
 def _create_exam(student_id: str, text: str, raw: str) -> dict:
     when = parse_date(text)
     if when < date.today():  # "le 10/12/2026" said after that day
         tracing.decide("refuse an exam date in the past", "refuser une date d'examen déjà passée")
-        return {"reply": f"Le {when.strftime('%d/%m/%Y')} est déjà passé. Redis-moi la date de ton prochain examen.",
-                "card": None, "suggestions": ["J'ai un examen dans 2 semaines", "Où j'en suis ?"]}
+        return {"reply": _t(f"Le {_date(when)} est déjà passé. Redis-moi la date de ton prochain examen.",
+                            f"{_date(when)} has already passed. Tell me the date of your next exam again."),
+                "card": None, "suggestions": _t(["J'ai un examen dans 2 semaines", "Où j'en suis ?"],
+                                                ["I have an exam in 2 weeks", "How am I doing?"])}
     mod = _module(student_id, text)
     if mod is None:
-        name = "Mathématiques"
+        name = _t("Mathématiques", "Maths")
         from app.schemas import ModuleCreate
         from app.services.module_service import create_module
         with _db() as db:
@@ -471,22 +546,25 @@ def _create_exam(student_id: str, text: str, raw: str) -> dict:
     from app.schemas import ExamCreate
     from app.services.exam_service import create_exam
     with _db() as db:
-        create_exam(db, mod.id, student_id, ExamCreate(title=f"Examen {mod.title}", exam_date=when, notes=raw[:200]))
+        create_exam(db, mod.id, student_id, ExamCreate(title=_t(f"Examen {mod.title}", f"{mod.title} exam"), exam_date=when, notes=raw[:200]))
     days = (when - date.today()).days
     tracing.decide(f"save the exam on {when.isoformat()} ({mod.title})",
                    f"enregistrer l'examen du {when.strftime('%d/%m')} ({mod.title})")
     gaps = evidence.gaps(student_id)
-    reply = f"C'est noté : examen « {mod.title} » le {when.strftime('%d/%m/%Y')}, {_when(days)}. "
+    reply = _t(f"C'est noté : examen {_q(mod.title)} le {_date(when)}, {_when(days)}. ",
+               f"Got it: {_q(mod.title)} exam on {_date(when)}, {_when(days)}. ")
     if gaps:
-        reply += f"Je mets ta lacune « {gaps[0]['concept']} » en priorité dans ton planning."
+        reply += _t(f"Je mets ta lacune {_q(gaps[0]['concept'])} en priorité dans ton planning.",
+                    f"I'm putting your weak spot {_q(gaps[0]['concept'])} first in your plan.")
     return {"reply": reply, "card": {"type": "plan", "data": {"gaps": gaps[:5], "exams": _exams(student_id)[:3], "plan": None}},
-            "suggestions": ["Qu'est-ce que je dois réviser ?", "Fais-moi un QCM"]}
+            "suggestions": _t(["Qu'est-ce que je dois réviser ?", "Fais-moi un QCM"], ["What should I review?", "Give me a QCM"])}
 
 
 def _settings(student_id: str, text: str) -> dict:
     if (os.getenv("SETTINGS_PIN") or "").strip():
         tracing.decide("settings need the parent PIN", "les réglages demandent le code parent")
-        return {"reply": "Les réglages sont protégés par le code parent. Ouvre la page Réglages.",
+        return {"reply": _t("Les réglages sont protégés par le code parent. Ouvre la page Réglages.",
+                            "Settings are protected by the parent PIN. Open the Settings page."),
                 "card": {"type": "settings", "data": memory.get_settings(student_id)}}
     changes = {}
     m = (re.search(r"(\d+)\s*(?:indice|hint)", text) or re.search(r"indices?\D{0,12}(\d+)", text)
@@ -505,8 +583,16 @@ def _settings(student_id: str, text: str) -> dict:
     try:
         s = memory.save_settings(student_id, changes) if changes else memory.get_settings(student_id)
     except ValueError as exc:
-        return {"reply": f"Je ne peux pas régler ça : {exc}", "card": None}
+        return {"reply": _t(f"Je ne peux pas régler ça : {exc}", f"I can't set that: {exc}"), "card": None}
     tracing.decide("change the tutor's rules (parent settings)", "changer les règles du tuteur (réglages parents)")
+    from backend.harness import wording
+    wording.LANG.set(wording.lang_of(s))  # the reply is in the language just chosen
+    if _en():
+        reply = (f"Done: {_count(s['max_hints'], 'indice', 'hint')} before the solution, solution "
+                 f"{'allowed' if s['allow_solution'] else 'turned off'}. "
+                 + (f"The tutor speaks {'English' if s.get('language') == 'en' else 'French'}. " if "language" in changes else "")
+                 + "The Harness applies it in the glasses too.")
+        return {"reply": reply, "card": {"type": "settings", "data": s}}
     reply = (f"Réglé : {_count(s['max_hints'], 'indice')} avant la solution, solution "
              f"{'autorisée' if s['allow_solution'] else 'désactivée'}. "
              + (f"Le tuteur parle {'anglais' if s.get('language') == 'en' else 'français'}. " if "language" in changes else "")
@@ -518,14 +604,17 @@ def _next_exam(student_id: str) -> dict:
     exams = _exams(student_id)
     if not exams:
         tracing.decide("no exam saved: ask for the date", "aucun examen noté : demander la date")
-        return {"reply": "Je n'ai pas encore d'examen noté. Dis-moi sa date, par exemple « j'ai un examen le 20 décembre ».",
-                "card": None, "suggestions": ["J'ai un examen dans 2 semaines", "Où j'en suis ?"]}
+        return {"reply": _t("Je n'ai pas encore d'examen noté. Dis-moi sa date, par exemple « j'ai un examen le 20 décembre ».",
+                            "I don't have an exam saved yet. Tell me its date, for example “I have an exam on December 20”."),
+                "card": None, "suggestions": _t(["J'ai un examen dans 2 semaines", "Où j'en suis ?"],
+                                                ["I have an exam in 2 weeks", "How am I doing?"])}
     e = exams[0]
     tracing.decide("give the next exam date", "donner la date du prochain examen")
-    day = date.fromisoformat(e["date"]).strftime("%d/%m/%Y")
-    return {"reply": f"Ton examen « {e['title']} » est {_when(e['days'])}, le {day}.",
+    day = _date(date.fromisoformat(e["date"]))
+    return {"reply": _t(f"Ton examen {_q(e['title'])} est {_when(e['days'])}, le {day}.",
+                        f"Your exam {_q(e['title'])} is {_when(e['days'])}, on {day}."),
             "card": {"type": "plan", "data": {"gaps": evidence.gaps(student_id)[:5], "exams": exams[:3], "plan": None}},
-            "suggestions": ["Qu'est-ce que je dois réviser ?", "Fais-moi un QCM"]}
+            "suggestions": _t(["Qu'est-ce que je dois réviser ?", "Fais-moi un QCM"], ["What should I review?", "Give me a QCM"])}
 
 
 def _last_session(student_id: str) -> dict:
@@ -535,18 +624,22 @@ def _last_session(student_id: str) -> dict:
         recs = [r for r in memory.get_records(student_id) if not r["mastered"]]
         if recs:
             r = recs[0]
-            return {"reply": f"Dernière erreur gardée en mémoire : « {r['mistake_type']} » ({r['concept']}). "
-                             "On refait un exercice dessus ?", "card": {"type": "progress", "data": overview(student_id)}}
-        return {"reply": "Pas encore de séance terminée. Mets tes lunettes pour la première !", "card": None}
+            return {"reply": _t(f"Dernière erreur gardée en mémoire : {_q(r['mistake_type'])} ({r['concept']}). "
+                                "On refait un exercice dessus ?",
+                                f"Last mistake in memory: {_q(r['mistake_type'])} ({r['concept']}). "
+                                "Shall we do another exercise on it?"), "card": {"type": "progress", "data": overview(student_id)}}
+        return {"reply": _t("Pas encore de séance terminée. Mets tes lunettes pour la première !",
+                            "No finished session yet. Put on your glasses for the first one!"), "card": None}
     s = items[0]
-    reply = ("Dernière séance : " + (", ".join(s["concepts_worked"]) or "—") + ". "
-             + (f"Réussi seul : {', '.join(s['solved_alone'])}. " if s["solved_alone"] else "")
-             + (f"Lacune : {', '.join(s['lacunae'])}. " if s["lacunae"] else "")
+    reply = (_t("Dernière séance : ", "Last session: ") + (", ".join(s["concepts_worked"]) or "—") + ". "
+             + (_t("Réussi seul : ", "Solved alone: ") + ", ".join(s["solved_alone"]) + ". " if s["solved_alone"] else "")
+             + (_t("Lacune : ", "Gap: ") + ", ".join(s["lacunae"]) + ". " if s["lacunae"] else "")
              + s["next_step"])
     return {"reply": reply, "card": {"type": "summary", "data": items}}
 
 
 STARTER_EXERCISE = "Résous 3(x − 1) + 2 = 3 + 5x."
+STARTER_EXERCISE_EN = "Solve 3(x − 1) + 2 = 3 + 5x."
 
 
 def _exercise(student_id: str) -> dict:
@@ -556,16 +649,17 @@ def _exercise(student_id: str) -> dict:
     except Exception:
         ex = {}
     text = ex.get("exercise")
-    lead = "Voici un exercice"
+    lead = _t("Voici un exercice", "Here's an exercise")
     if not text:  # no weak spot yet, or the exercise tool failed: a starter exercise, not the tool's message
-        text = STARTER_EXERCISE
-        lead = "Voici un exercice de départ"
+        text = _t(STARTER_EXERCISE, STARTER_EXERCISE_EN)
+        lead = _t("Voici un exercice de départ", "Here's a starter exercise")
         tracing.decide("a starter exercise (no targeted one yet)", "un exercice de départ (pas encore d'exercice ciblé)")
     else:
         tracing.decide("a new exercise on the weakest concept", "un nouvel exercice sur la notion la plus faible")
-    return {"reply": f"{lead} : {text} Écris ta réponse sur ta feuille, avec les lunettes, ou dis-moi tes étapes.",
+    return {"reply": _t(f"{lead} : {text} Écris ta réponse sur ta feuille, avec les lunettes, ou dis-moi tes étapes.",
+                        f"{lead}: {text} Write your answer on your sheet with the glasses on, or tell me your steps."),
             "card": {"type": "exercise", "data": {"exercise": text, "concept": ex.get("concept")}},
-            "suggestions": ["Donne-moi un indice", "Vérifie mon étape"]}
+            "suggestions": _t(["Donne-moi un indice", "Vérifie mon étape"], ["Give me a hint", "Check my step"])}
 
 
 # --- QCM by voice ---------------------------------------------------------------------------
@@ -575,11 +669,13 @@ def _quiz_start(student_id: str, concept, module_id) -> dict:
     mod = next((m for m in mods if m.id == module_id), None) or _module(student_id)
     if mod is None:
         tracing.decide("no module yet: ask for the course", "pas de module : demander le cours")
-        return {"reply": "Il me faut d'abord ton cours. Dis « crée le module Algèbre » puis dépose ton PDF.", "card": None}
+        return {"reply": _t("Il me faut d'abord ton cours. Dis « crée le module Algèbre » puis dépose ton PDF.",
+                            "I need your course first. Say “create a module called Algebra”, then drop your PDF."), "card": None}
     chunks = _chunks(student_id, mod.id)
     if not chunks:
         tracing.decide("no course text yet: ask for the course", "pas encore de cours : demander le cours")
-        return {"reply": f"Je n'ai pas encore le cours de « {mod.title} ». Dépose-le et je te prépare le QCM.",
+        return {"reply": _t(f"Je n'ai pas encore le cours de {_q(mod.title)}. Dépose-le et je te prépare le QCM.",
+                            f"I don't have the course for {_q(mod.title)} yet. Drop it here and I'll make the QCM."),
                 "card": {"type": "upload", "data": {"module": {"id": mod.id, "title": mod.title}}}}
     from types import SimpleNamespace
     from app.services.ai_service import AIService
@@ -603,8 +699,9 @@ def _quiz_start(student_id: str, concept, module_id) -> dict:
     evidence.set_state(student_id, "active_quiz", state)
     tracing.decide(f"start a QCM ({len(questions)} questions)" + (f" on {concept}" if concept else ""),
                    f"lancer un QCM ({len(questions)} questions)" + (f" sur {concept}" if concept else ""))
-    note = " (mode démo : il ne comptera pas)" if payload.get("mode") == "demo" else ""
-    return {"reply": f"QCM{(' sur « ' + concept + ' »') if concept else ''}{note}. Réponds à voix haute : A, B, C ou D. "
+    note = _t(" (mode démo : il ne comptera pas)", " (demo mode: it won't count)") if payload.get("mode") == "demo" else ""
+    on = (_t(" sur ", " on ") + _q(concept)) if concept else ""
+    return {"reply": f"QCM{on}{note}. " + _t("Réponds à voix haute : A, B, C ou D. ", "Answer out loud: A, B, C or D. ")
                      + _say_question(state), "card": {"type": "quiz", "data": state},
             "suggestions": ["A", "B", "C", "D"]}
 
@@ -617,22 +714,31 @@ DEMO_EQUATIONS = [
      "options": ["−1", "+1", "−3", "+5"], "correct_answer": "+1",
      "explanation": "Un terme qui change de côté change de signe."},
 ]
+DEMO_EQUATIONS_EN = [
+    {"question": "What is 3(x − 1) once expanded?",
+     "options": ["3x − 1", "3x − 3", "3x + 3", "x − 3"], "correct_answer": "3x − 3",
+     "explanation": "Multiply each term by 3: 3 × x − 3 × 1."},
+    {"question": "In 3x − 1 = 3 + 5x, the −1 moves to the right side. It becomes:",
+     "options": ["−1", "+1", "−3", "+5"], "correct_answer": "+1",
+     "explanation": "A term that changes sides changes sign."},
+]
 
 
 def _demo_questions(concept: str, payload: dict) -> list:
     src = (payload.get("sources") or [{"document": "cours", "page": 1}])[0]
     if "equation" in norm(concept) or "algebre" in norm(concept) or "premier degre" in norm(concept):
-        return [dict(q, source=src) for q in DEMO_EQUATIONS]
+        return [dict(q, source=src) for q in (DEMO_EQUATIONS_EN if _en() else DEMO_EQUATIONS)]
     return payload.get("questions") or []
 
 
 def _say_question(state: dict) -> str:
     q = state["questions"][state["index"]]
-    return f"Question {state['index'] + 1} : {q['question']}"
+    return f"Question {state['index'] + 1}" + _t(" : ", ": ") + q["question"]
 
 
 def _quiz_choice(text: str, state: dict):
-    m = re.match(r"^(?:reponse\s+|je dis\s+|c'est\s+|la\s+|le\s+)?([abcd])\b", text)
+    m = re.match(r"^(?:reponse\s+|je dis\s+|c'est\s+|la\s+|le\s+|(?:the )?answer (?:is )?|i say\s+|it'?s\s+|option\s+)?([abcd])\b",
+                 text)
     if m:
         return LETTERS.index(m.group(1).upper())
     opts = state["questions"][state["index"]]["options"]
@@ -645,13 +751,14 @@ def _quiz_choice(text: str, state: dict):
 def _quiz_answer(student_id: str, state: dict, choice: int) -> dict:
     q = state["questions"][state["index"]]
     if choice >= len(q["options"]):
-        return {"reply": f"Il n'y a que {len(q['options'])} réponses. " + _say_question(state),
+        return {"reply": _t(f"Il n'y a que {len(q['options'])} réponses. ", f"There are only {len(q['options'])} answers. ")
+                + _say_question(state),
                 "card": {"type": "quiz", "data": state}, "save_trace": False, "suggestions": list(LETTERS[:len(q['options'])])}
     state["answers"].append(q["options"][choice])
     state["index"] += 1
     if state["index"] < len(state["questions"]):
         evidence.set_state(student_id, "active_quiz", state)
-        return {"reply": "Noté. " + _say_question(state), "card": {"type": "quiz", "data": state},
+        return {"reply": _t("Noté. ", "Got it. ") + _say_question(state), "card": {"type": "quiz", "data": state},
                 "save_trace": False, "suggestions": list(LETTERS[:len(state['questions'][state['index']]['options'])])}
     return _quiz_finish(student_id, state)
 
@@ -670,21 +777,27 @@ def _quiz_finish(student_id: str, state: dict) -> dict:
                                [r.model_dump() if hasattr(r, "model_dump") else dict(r) for r in result.results],
                                attempt.attempt_kind, mode)
     evidence.set_state(student_id, "active_quiz", None)
-    kind = {"official": "officielle : elle compte pour la maîtrise et l'XP",
-            "practice": "d'entraînement : corrigée, mais elle ne compte pas",
-            "demo": "de démo : jamais comptée"}.get(attempt.attempt_kind, attempt.attempt_kind)
+    if _en():
+        kind = {"official": "Official attempt: it counts for mastery and XP",
+                "practice": "Practice attempt: marked, but it doesn't count",
+                "demo": "Demo attempt: never counted"}.get(attempt.attempt_kind, attempt.attempt_kind)
+    else:
+        kind = "Tentative " + {"official": "officielle : elle compte pour la maîtrise et l'XP",
+                               "practice": "d'entraînement : corrigée, mais elle ne compte pas",
+                               "demo": "de démo : jamais comptée"}.get(attempt.attempt_kind, attempt.attempt_kind)
     tracing.decide(f"grade the QCM: {result.score}/{result.total}, {attempt.attempt_kind} attempt",
                    f"corriger le QCM : {result.score}/{result.total}, tentative {attempt.attempt_kind}")
     wrong = [r for r in result.results if not (r.is_correct if hasattr(r, "is_correct") else r["is_correct"])]
-    reply = f"{result.score} sur {result.total}. Tentative {kind}. "
+    reply = f"{result.score}" + _t(" sur ", " out of ") + f"{result.total}. {kind}. "
     if wrong and attempt.attempt_kind == "official" and mode != "demo":
-        reply += "Les erreurs vont dans ta mémoire : le tuteur des lunettes te les rappellera."
+        reply += _t("Les erreurs vont dans ta mémoire : le tuteur des lunettes te les rappellera.",
+                    "The mistakes go into your memory: the glasses tutor will remind you of them.")
     elif wrong:
-        reply += "Les corrections sont dans la carte ci-dessous."
+        reply += _t("Les corrections sont dans la carte ci-dessous.", "The corrections are in the card below.")
     else:
-        reply += "Tout juste, bravo !"
+        reply += _t("Tout juste, bravo !", "All correct, well done!")
     return {"reply": reply, "card": {"type": "quiz_result", "data": {
         "score": result.score, "total": result.total, "percentage": result.percentage,
         "attempt_kind": attempt.attempt_kind, "xp": attempt.xp,
         "results": [r.model_dump() if hasattr(r, "model_dump") else r for r in result.results]}},
-        "suggestions": ["Où j'en suis ?", "Qu'est-ce que je dois réviser ?"]}
+        "suggestions": _t(["Où j'en suis ?", "Qu'est-ce que je dois réviser ?"], ["How am I doing?", "What should I review?"])}

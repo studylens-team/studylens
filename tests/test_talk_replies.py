@@ -7,6 +7,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 
+@pytest.fixture(autouse=True)
+def _french_chat(monkeypatch):
+    """These tests check the chat's French replies, the tutor's default language (the suite runs in English)."""
+    from backend.harness import memory
+    monkeypatch.setitem(memory.DEFAULT_SETTINGS, "language", "French")
+
+
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("replies")
@@ -36,9 +43,14 @@ def card(out):
     (0, "lacune", "0 lacune"), (1, "lacune", "1 lacune"), (2, "lacune", "2 lacunes"), (12, "jour", "12 jours"),
 ])
 def test_count(n, word, expected):
+    from backend.harness import wording
     from orchestrator.talk import _count
 
-    assert _count(n, word) == expected
+    token = wording.LANG.set("fr")  # outside a turn the wording is English
+    try:
+        assert _count(n, word) == expected
+    finally:
+        wording.LANG.reset(token)
 
 
 def test_progress_with_nothing_measured_yet(client):
@@ -111,9 +123,10 @@ def test_settings_reply(client, n, expected):
     assert out["reply"].startswith(f"Réglé : {expected}")
 
 
-@pytest.mark.parametrize("said,expected", [("le tuteur parle en anglais", "Le tuteur parle anglais."),
+# The confirmation is in the language just chosen.
+@pytest.mark.parametrize("said,expected", [("le tuteur parle en anglais", "The tutor speaks English."),
                                            ("parle-moi en français maintenant", "Le tuteur parle français."),
-                                           ("speak english please", "Le tuteur parle anglais."),
+                                           ("speak english please", "The tutor speaks English."),
                                            ("change la langue en français", "Le tuteur parle français.")])
 def test_settings_reply_confirms_the_language(client, said, expected):
     out = say(client, "settingslang", said)

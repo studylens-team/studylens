@@ -5,6 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 
+@pytest.fixture(autouse=True)
+def _french_chat(monkeypatch):
+    """These tests check the chat's French replies, the tutor's default language (the suite runs in English)."""
+    from backend.harness import memory
+    monkeypatch.setitem(memory.DEFAULT_SETTINGS, "language", "French")
+
+
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("maths")

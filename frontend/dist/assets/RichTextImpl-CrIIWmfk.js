@@ -1,4 +1,4 @@
-import{g as Es,j as st}from"./index-Bdgrk6J5.js";const Ds=/(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`+[^`\n]*?`+)/g;function Is(e){return e.split(Ds).map((t,r)=>r%2===1?t:t.replace(/\\\[([\s\S]+?)\\\]/g,(n,i)=>`
+import{g as Es,j as st}from"./index-vcm5vt6R.js";const Ds=/(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`+[^`\n]*?`+)/g;function Is(e){return e.split(Ds).map((t,r)=>r%2===1?t:t.replace(/\\\[([\s\S]+?)\\\]/g,(n,i)=>`
 $$
 ${i.trim()}
 $$

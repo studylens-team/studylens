@@ -47,6 +47,8 @@ export type Overview = {
   modules: { id: number; title: string }[];
   last_session: SessionSummary | null;
   trace: TraceTurn[];
+  /** The tutor's language from the parent settings: "en" or "fr". */
+  language?: string;
 };
 
 export type Card = { type: string; data: any } | null;
