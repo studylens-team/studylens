@@ -21,7 +21,7 @@ import os
 import re
 import sqlite3
 import unicodedata
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 KINDS = ("mastery", "gap", "progress", "practice", "coverage")
 SOLO_XP = 10  # official XP for an exercise solved alone in the glasses
@@ -267,19 +267,15 @@ def stats(student_id: str) -> dict:
     """XP (official only), level, streak of days with real work, counts per status."""
     all_rows = rows(student_id, 5000)
     xp = sum(r["xp"] for r in all_rows)
-    try:  # official StudyForge XP (QCM + DS Blanc), counted by StudyForge itself
+    try:  # official DS Blanc XP, counted by StudyForge (QCM XP is already mirrored above, +2 per right answer)
         with db() as con:
-            q = con.execute("SELECT COALESCE(SUM(xp),0) AS n FROM quiz_attempts WHERE user_id=? AND attempt_kind='official'",
-                            (student_id,)).fetchone()["n"]
             d = con.execute("SELECT COALESCE(SUM(xp),0) AS n FROM ds_blanc_attempts WHERE user_id=? AND attempt_kind='official'",
                             (student_id,)).fetchone()["n"]
-        # QCM XP is already mirrored as +2 per right answer above: use StudyForge's DS XP only.
         xp += int(d or 0)
-        _ = q
     except sqlite3.Error:
         pass
     days = sorted({r["at"][:10] for r in all_rows if r["kind"] in ("mastery", "gap", "progress", "practice")}, reverse=True)
-    streak, day = 0, date.today()
+    streak, day = 0, datetime.now(timezone.utc).date()  # rows are stamped in UTC
     if days and days[0] != day.isoformat():
         day = day - timedelta(days=1)  # a streak stays alive until the end of today
     for d in days:
