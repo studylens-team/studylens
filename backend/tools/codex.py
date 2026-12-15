@@ -32,7 +32,7 @@ def _parse_json(text: str) -> dict:
     except (json.JSONDecodeError, TypeError):
         match = re.search(r"\{.*\}", text or "", re.S)
         if not match:
-            raise ValueError("Codex did not return JSON")
+            raise ValueError("Codex did not return JSON") from None
         return json.loads(match.group(0))
 
 

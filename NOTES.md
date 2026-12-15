@@ -338,3 +338,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## 2026-12-15 08:40 — Adam's agent (Claude): relative dates in English
 - Done: `parse_date` also reads "in 3 days", "in 2 weeks" and English weekdays ("on Friday"), next to the French ones. Tests in `tests/test_talk_phrasing.py`.
+
+## 2026-12-15 08:45 — Adam's agent (Claude): exception chaining
+- Done: errors re-raised inside `except` blocks in `backend/` now keep their cause (`raise ... from exc`), so a failed photo or PDF read shows the original error in tracebacks. `ruff --select B904` is clean on `backend/`. No behaviour change for clients.
