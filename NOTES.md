@@ -687,3 +687,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ### Dec 15 — web: tutor page stops the mic and voice on exit
 - Leaving the tutor page now stops speech recognition and the tutor's voice, and a half-heard question is no longer sent after the page is gone. Muting the voice stops the current sentence at once. A file dropped while a reply is loading is ignored instead of starting a second request.
 - New `pages/Tutor.test.tsx` (2 tests, both fail on the old code). Web tests: 119. `frontend/dist` rebuilt.
+
+### Dec 15 — backend: size cap on /ask uploads
+- `POST /ask` now reads at most 15 MB per file (`ASK_MAX_BYTES` in `backend/main.py`). A bigger photo or audio file gets the usual 200 fallback reply in the student's language with `error: "file_too_large"`, and the tools are never called. The live WebSocket path already had its own 8 MB photo cap. No change to `contracts/`: the contract keeps `/ask` at 200 and `error` is a free string.
+- 2 tests in `tests/test_ask_route.py` (they fail on the old code). Python tests: 526.
