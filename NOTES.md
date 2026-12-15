@@ -495,3 +495,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: a final line with two solutions ("x = 2 ou x = -2", "x = 3 or x = -3") was skipped, so "x^2 = 4 → x = 2 ou x = 3" passed as correct. The line is now read as (x - 2)(x + 2) = 0, which has the solutions of either equation, so a wrong one is caught. Up to 4 alternatives; anything else is skipped as before.
 - Tests: `test_two_solutions_joined_by_or` in `tests/test_math_check.py`.
 - Needs: nothing.
+
+## Dec 15, tests for bad course uploads (tests/test_course_upload_errors.py)
+- Did: tested that `POST /courses/upload` answers a bad course with a clear 4xx and no 500: an unreadable photo (422, asks for a clearer one), a .docx (415), an empty course or file (400), a PDF when pypdf isn't installed (415, says so). All already behaved this way; these paths had no test.
+- Needs: nothing.
