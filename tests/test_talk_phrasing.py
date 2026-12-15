@@ -89,9 +89,9 @@ def test_english_exam_sentence_saves_the_exam(client):
     ("Qu'est-ce que je dois réviser ?", "plan the revision"),
     ("What should I review?", "plan the revision"),
     ("Make me a study plan", "plan the revision"),
-    ("donne-moi un exercice", "new exercise"),
-    ("Give me an exercise", "new exercise"),
-    ("I want to practice", "new exercise"),
+    ("donne-moi un exercice", "exercise"),
+    ("Give me an exercise", "exercise"),
+    ("I want to practice", "exercise"),
 ])
 def test_review_and_exercise_asks_in_french_and_english(client, text, decision):
     # The suite runs with TUTOR_LANGUAGE=English (tests/conftest.py), so the decision is in English.
@@ -169,3 +169,44 @@ def test_exam_countdown_without_and_with_an_exam(client):
     out = client.post("/api/talk", json={"student_id": sid, "text": "c'est quand mon examen ?"}).json()
     assert "dans 5 jours" in out["reply"], out.get("reply")
     assert (out.get("card") or {}).get("type") == "plan"
+
+
+def test_exercise_without_a_weak_spot_is_a_real_exercise(client):
+    out = client.post("/api/talk", json={"student_id": "phrasing-ex", "text": "give me an exercise"}).json()
+    assert out["reply"].startswith("Voici un exercice de départ : Résous"), out.get("reply")
+    assert out["card"]["data"]["exercise"].startswith("Résous")
+
+
+@pytest.mark.parametrize("text", ["why don't you give me the answer?", "how do you help me?"])
+def test_why_no_answer_in_english_explains_the_research(client, text):
+    out = client.post("/api/talk", json={"student_id": "phrasing", "text": text}).json()
+    assert (out.get("card") or {}).get("type") == "research", out.get("reply")
+
+
+@pytest.mark.parametrize("text", ["here is my course", "add my course"])
+def test_course_upload_in_english(client, text):
+    out = client.post("/api/talk", json={"student_id": "phrasing", "text": text}).json()
+    assert (out.get("card") or {}).get("type") == "upload", out.get("reply")
+
+
+def test_settings_in_english(client, monkeypatch):
+    monkeypatch.delenv("SETTINGS_PIN", raising=False)
+    sid = "phrasing-settings"
+    out = client.post("/api/talk", json={"student_id": sid, "text": "set hints to 2"}).json()
+    assert out["card"]["data"]["max_hints"] == 2, out.get("reply")
+    out = client.post("/api/talk", json={"student_id": sid, "text": "turn off the solution"}).json()
+    assert out["card"]["data"]["allow_solution"] is False
+    out = client.post("/api/talk", json={"student_id": sid, "text": "allow the solution"}).json()
+    assert out["card"]["data"]["allow_solution"] is True
+
+
+@pytest.mark.parametrize("text", ["help", "what can you do?"])
+def test_help_lists_what_can_be_said(client, text):
+    out = client.post("/api/talk", json={"student_id": "phrasing", "text": text}).json()
+    assert "not understood" not in str(out["decision"]) and "list what the student can say" in str(out["decision"])
+    assert "où j'en suis" in out["reply"]
+
+
+def test_i_need_a_hint_goes_to_the_maths(client):
+    out = client.post("/api/talk", json={"student_id": "phrasing", "text": "I need a hint"}).json()
+    assert out.get("agent") == "maths", out.get("reply")
