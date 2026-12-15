@@ -638,3 +638,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ### Dec 15 — tooling: tests for the study space's upload rules
 - New `forge_tests/test_upload_rules.py` (16 tests): display names lose their folders (Windows and Unix paths, null bytes, empty, `..`, very long names keep `.pdf`); `_safe_unlink` never deletes outside the upload root, the root itself, a folder or another module's file; empty files, fake PDFs, Word files and PDFs with no text are refused with a clear 400 and leave nothing on disk.
 - `app/services/document_service.py` coverage 77% → 88%. No code change.
+
+### Dec 15 — tooling: tests for how the study space reads the model's answers
+- New `forge_tests/test_ai_output_shapes.py` (87 tests): JSON found inside chatty or fenced replies; every QCM shape the model sends (list, single question, `questions`/`qcm`/`quiz` keys, nested or keyed dicts) gives the same clean question; answers given as text, index, letter or "Option D" match an option; bad options, answers, sources and exams are refused with a clear reason; provider errors map to readable messages that never echo the provider's text.
+- `app/services/ai_service.py` coverage 81% → 93%. No code change.
