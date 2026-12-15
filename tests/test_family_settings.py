@@ -112,7 +112,7 @@ class StoreTest(TempDb):
     def test_page(self):
         r = self.client.get("/settings")
         self.assertEqual(r.status_code, 200)
-        self.assertIn("Réglages du tuteur", r.text)
+        self.assertIn("Tutor settings", r.text)
 
 
 class HarnessTest(TempDb):

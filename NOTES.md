@@ -592,3 +592,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Not changed: the scripted demo (`USE_MOCKS=1`, fixtures/demo/scenario.json) still gives its hints in French; with a real key the model answers in the tutor's language.
 - Tests: the French reply tests now set French themselves; new English tests in `tests/test_talk_phrasing.py` (every English suggestion is understood).
 - Needs: nothing.
+
+## Dec 15 · The backend's own pages are in English (Adam5107, with Claude)
+- What: `backend/static/settings.html`, `backend/static/live_test.html` and `dashboard/` (index.html, app.js) are now in English, with `lang="en"` and en-US dates. The guard's long pattern line in `backend/harness/guard.py` is split in two, same behaviour.
+- Why: adam asked for the whole web app in English.
+- Tests: 459 passed (USE_MOCKS=1), forge_tests 160 passed, ruff clean. Three tests now look for the English labels.
+- Left: the scripted mock demo (`fixtures/demo/scenario.json`) still gives its hints in French.

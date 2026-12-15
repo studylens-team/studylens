@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050B18">
-<title>StudyLens · Session live</title>
+<title>StudyLens · Live session</title>
 <style>
   /* StudyLens design (Dec 12): navy, blue, rounded cards. Inter if installed, else the system font. */
   :root { color-scheme: dark; --bg: #050B18; --card: #0B1530; --card2: #111E40; --line: rgba(85,200,255,.16);
@@ -72,7 +72,7 @@
             background: linear-gradient(135deg, var(--blue), var(--sky)); }
   .avatar svg { width: 20px; height: 20px; }
   #bubble { margin: 0; font-size: .98rem; }
-  #bubble:empty::before { content: "Le tuteur t'écoute. Montre ta feuille et pose ta question."; color: var(--muted); }
+  #bubble:empty::before { content: "The tutor is listening. Show your sheet and ask your question."; color: var(--muted); }
 
   /* Audio waveform, following the microphone level */
   #wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 44px; margin: 6px 0 10px; --level: 0; }
@@ -122,9 +122,9 @@
   <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 3 1 13.5 24 24l23-10.5z" fill="#287BFF"/><path d="M10 18.5v9c0 4.4 6.3 7.5 14 7.5s14-3.1 14-7.5v-9L24 25z" fill="#55C8FF"/><path d="M43 15.5v12" stroke="#55C8FF" stroke-width="2"/><circle cx="43" cy="29" r="2.4" fill="#55C8FF"/></svg>
   <div>
     <div class="brand">Study<b>Lens</b></div>
-    <p class="tagline">Apprends mieux. Plus facilement.</p>
+    <p class="tagline">Learn better. More easily.</p>
   </div>
-  <div class="right">Filme ta feuille et parle : le tuteur répond à voix haute. Sur l'ordinateur, ouvre <code>http://localhost:8000/live/test</code> (caméra et micro seulement en localhost ou en https).</div>
+  <div class="right">Film your sheet and talk: the tutor answers out loud. On the computer, open <code>http://localhost:8000/live/test</code> (camera and mic only work on localhost or https).</div>
 </header>
 
 <div class="grid">
@@ -135,7 +135,7 @@
     </div>
     <div class="stage">
       <video id="video" autoplay playsinline muted></video>
-      <div class="placeholder">Appuie sur le micro pour démarrer : la caméra filme ta feuille, tu parles, le tuteur te guide.</div>
+      <div class="placeholder">Press the mic to start: the camera films your sheet, you talk, the tutor guides you.</div>
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
       <div id="caption" hidden></div>
     </div>
@@ -149,51 +149,51 @@
 
     <div class="controls">
       <div class="side">
-        <button id="photo" class="round" disabled title="Envoyer une photo nette" aria-label="Envoyer une photo nette">
+        <button id="photo" class="round" disabled title="Send a sharp photo" aria-label="Send a sharp photo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
         </button>
-        Photo nette
+        Sharp photo
       </div>
       <div class="center">
-        <button id="start" class="mic" title="Démarrer" aria-label="Démarrer">
+        <button id="start" class="mic" title="Start" aria-label="Start">
           <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         </button>
-        <button id="stop" class="mic" disabled title="Arrêter" aria-label="Arrêter">
+        <button id="stop" class="mic" disabled title="Stop" aria-label="Stop">
           <svg viewBox="0 0 24 24" fill="#fff"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
         </button>
-        <span id="status">Prêt.</span>
+        <span id="status">Ready.</span>
       </div>
       <div class="side">
-        <button id="commit" class="round" disabled title="J'ai fini ma question : le tuteur répond sans attendre le silence" aria-label="J'ai fini ma question">
+        <button id="commit" class="round" disabled title="I'm done with my question: the tutor answers without waiting for silence" aria-label="I'm done with my question">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
         </button>
-        J'ai fini ma question
+        I'm done with my question
       </div>
     </div>
 
     <!-- The teacher's course (vote item 7): photo, PDF or text, sent to POST /courses/upload. The
          Harness pulls the method out of it, and the hints cite it ("Comme dans ton cours : ..."). -->
     <div class="course-bar">
-      <button id="courseBtn" type="button" title="Envoyer le cours du prof : photo, PDF ou texte">
+      <button id="courseBtn" type="button" title="Send the teacher's course: photo, PDF or text">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h6"/></svg>
-        Envoyer le cours du prof
+        Send the teacher's course
       </button>
       <input id="courseFile" type="file" accept="image/*,application/pdf,.pdf,.txt,.md,text/plain" hidden>
-      <span id="courseInfo">Photo, PDF ou texte</span>
+      <span id="courseInfo">Photo, PDF or text</span>
     </div>
 
     <details>
-      <summary>Réglages de la séance</summary>
+      <summary>Session settings</summary>
       <div class="row">
-        <label>Élève <input id="student" value="s1" size="6"></label>
-        <label>Voix de secours du relais (mode démo)
+        <label>Student <input id="student" value="s1" size="6"></label>
+        <label>Fallback voice for the relay (demo mode)
           <select id="lang">
             <option value="en-US">English</option>
             <option value="fr-FR">Français</option>
             <option value="ar-MA">العربية</option>
           </select>
         </label>
-        <label><input type="checkbox" id="mute"> Couper le son du tuteur</label>
+        <label><input type="checkbox" id="mute"> Mute the tutor</label>
       </div>
     </details>
   </section>
@@ -306,10 +306,10 @@ async function sharpPhoto() {
     canvas.getContext("2d").drawImage(video, 0, 0);
     blob = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", 0.92));
   }
-  if (!blob) return log("La photo n'a pas pu être prise.", "err");
+  if (!blob) return log("The photo couldn't be taken.", "err");
   send({ type: "photo", data: await blobToB64(blob) });
   $("photo").classList.remove("ask");
-  log(`Photo nette envoyée (${Math.round(blob.size / 1024)} Ko).`);
+  log(`Sharp photo sent (${Math.round(blob.size / 1024)} KB).`);
 }
 
 // ---- the tutor's voice: PCM in real mode, the browser's voice in demo mode
@@ -355,31 +355,31 @@ function onMessage(msg) {
   switch (msg.type) {
     case "ready":
       mocks = msg.mocks;
-      status(mocks ? "En direct · mode démo" : "En direct · tuteur OpenAI Realtime");
-      log(mocks ? "Mode démo : le scénario de l'équation, lu par la voix du navigateur." : "Mode réel : la voix vient du tuteur.");
+      status(mocks ? "Live · demo mode" : "Live · OpenAI Realtime tutor");
+      log(mocks ? "Demo mode: the equation scenario, read by the browser's voice." : "Real mode: the voice comes from the tutor.");
       break;
-    case "speech_started": stopTutor(); status("Tu parles…"); break;
-    case "speech_stopped": status("Le tuteur réfléchit…"); break;
-    case "transcript": log("Élève : " + msg.text, "student"); break;
+    case "speech_started": stopTutor(); status("You're talking…"); break;
+    case "speech_stopped": status("The tutor is thinking…"); break;
+    case "transcript": log("Student: " + msg.text, "student"); break;
     case "detected": {
       const d = msg.detected || {};
-      const parts = [msg.tool, d.concept, d.step && "étape " + d.step, d.mistake].filter(Boolean);
-      if (msg.blocked) log("Bloqué par le Harness : " + msg.blocked.text, "err");
-      else if (msg.reminder) log("Rappel (mémoire) : " + msg.reminder.mistake + " · " + msg.reminder.when, "warn");
-      else log("Détecté : " + parts.join(" · ") + (msg.memory_updated ? " (mémoire mise à jour)" : ""));
-      if (msg.course_method) log("Méthode du cours utilisée : " + msg.course_method, "info");
+      const parts = [msg.tool, d.concept, d.step && "step " + d.step, d.mistake].filter(Boolean);
+      if (msg.blocked) log("Blocked by the Harness: " + msg.blocked.text, "err");
+      else if (msg.reminder) log("Reminder (memory): " + msg.reminder.mistake + " · " + msg.reminder.when, "warn");
+      else log("Detected: " + parts.join(" · ") + (msg.memory_updated ? " (memory updated)" : ""));
+      if (msg.course_method) log("Course method used: " + msg.course_method, "info");
       showCaption(msg.caption, msg.blocked ? "blocked" : msg.reminder ? "recall" : msg.course_method ? "course" : "");
       break;
     }
     case "audio": playPcm(msg.data); break;
-    case "reply_text": log("Tuteur : " + msg.text, "tutor"); $("bubble").textContent = msg.text; if (mocks) say(msg.text); break;
-    case "reply_done": status(mocks ? "En direct · mode démo" : "En direct"); break;
+    case "reply_text": log("Tutor: " + msg.text, "tutor"); $("bubble").textContent = msg.text; if (mocks) say(msg.text); break;
+    case "reply_done": status(mocks ? "Live · demo mode" : "Live"); break;
     case "photo_request":
       $("photo").classList.add("ask");
       showCaption(msg.caption);
-      log("Le tuteur ne lit pas bien la feuille : envoie une photo nette.", "warn");
+      log("The tutor can't read the sheet well: send a sharp photo.", "warn");
       break;
-    case "error": log("Erreur (" + msg.error + ") : " + (msg.message || ""), "err"); break;
+    case "error": log("Error (" + msg.error + "): " + (msg.message || ""), "err"); break;
   }
 }
 
@@ -392,7 +392,7 @@ async function start() {
     });
   } catch (e) {
     $("start").disabled = false;
-    return log("Caméra ou micro refusés : " + e.message + ". Ouvre la page en localhost ou en https.", "err");
+    return log("Camera or mic refused: " + e.message + ". Open the page on localhost or https.", "err");
   }
   video.srcObject = stream;
   const scheme = location.protocol === "https:" ? "wss" : "ws";
@@ -404,10 +404,10 @@ async function start() {
     ["stop", "photo", "commit"].forEach((id) => ($(id).disabled = false));
     document.body.classList.add("live");
     startClock();
-    status("Connexion…");
+    status("Connecting…");
   };
   ws.onmessage = (e) => { try { onMessage(JSON.parse(e.data)); } catch (_) {} };
-  ws.onclose = () => { log("Session terminée."); stop(); };
+  ws.onclose = () => { log("Session over."); stop(); };
 }
 
 function stop() {
@@ -425,7 +425,7 @@ function stop() {
   document.body.classList.remove("live");
   stopClock();
   setLevel(0);
-  status("Prêt.");
+  status("Ready.");
 }
 
 // ---- the teacher's course: same endpoint as the app's button (POST /courses/upload)
@@ -433,21 +433,21 @@ async function uploadCourse(file) {
   if (!file) return;
   const form = new FormData();
   form.append("student_id", $("student").value.trim() || "s1");
-  form.append("title", file.name.replace(/\.[^.]+$/, "") || "Cours");
+  form.append("title", file.name.replace(/\.[^.]+$/, "") || "Course");
   form.append("file", file);
-  $("courseInfo").textContent = "Envoi du cours…";
+  $("courseInfo").textContent = "Sending the course…";
   try {
     const r = await fetch("/courses/upload", { method: "POST", body: form });
     const body = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(body.detail || ("HTTP " + r.status));
     const method = body.method || [];
-    $("courseInfo").textContent = `« ${body.title} » reçu · ${method.length} ligne(s) de méthode`;
-    log(`Cours « ${body.title} » reçu (${body.chars} caractères).`);
-    method.forEach((l) => log("Méthode du cours : " + l, "info"));
-    showCaption(method.length ? "Méthode du cours extraite : " + method[0] : "Cours reçu, aucune méthode trouvée", "course");
+    $("courseInfo").textContent = `“${body.title}” received · ${method.length} method line(s)`;
+    log(`Course “${body.title}” received (${body.chars} characters).`);
+    method.forEach((l) => log("Course method: " + l, "info"));
+    showCaption(method.length ? "Course method found: " + method[0] : "Course received, no method found", "course");
   } catch (e) {
-    $("courseInfo").textContent = "Cours non envoyé";
-    log("Cours non envoyé : " + e.message, "err");
+    $("courseInfo").textContent = "Course not sent";
+    log("Course not sent: " + e.message, "err");
   }
 }
 $("courseBtn").onclick = () => $("courseFile").click();

@@ -32,13 +32,13 @@
 
   function ago(iso) {
     var t = Date.parse(iso);
-    if (isNaN(t)) return "date inconnue";
+    if (isNaN(t)) return "unknown date";
     var mins = Math.round((Date.now() - t) / 60000);
-    if (mins < 1) return "à l'instant";
-    if (mins < 60) return "il y a " + mins + " min";
+    if (mins < 1) return "just now";
+    if (mins < 60) return mins + " min ago";
     var hours = Math.round(mins / 60);
-    if (hours < 24) return "il y a " + hours + " h";
-    return "il y a " + Math.round(hours / 24) + " j";
+    if (hours < 24) return hours + " h ago";
+    return Math.round(hours / 24) + " d ago";
   }
 
   // Group memory records by concept. A concept counts as mastered only if every record for it is mastered.
@@ -62,18 +62,18 @@
     var concepts = groupByConcept(records);
     var weak = concepts.filter(function (c) { return !c.mastered; });
 
-    document.getElementById("who").textContent = "Progrès de l'élève " + (data.student_id || student);
+    document.getElementById("who").textContent = "Progress for student " + (data.student_id || student);
 
     var banner = document.getElementById("banner");
     banner.hidden = source === "live";
-    banner.textContent = source === "live" ? "" : "Données d'exemple affichées (" + source + ").";
+    banner.textContent = source === "live" ? "" : "Showing sample data (" + source + ").";
 
     var summary = document.getElementById("summary");
     summary.replaceChildren();
     [
-      [weak.length, "points faibles"],
-      [concepts.length - weak.length, "notions maîtrisées"],
-      [concepts.reduce(function (s, c) { return s + c.total; }, 0), "erreurs notées"]
+      [weak.length, "weak spots"],
+      [concepts.length - weak.length, "topics mastered"],
+      [concepts.reduce(function (s, c) { return s + c.total; }, 0), "mistakes logged"]
     ].forEach(function (s) {
       var box = el("div", "stat");
       box.appendChild(el("b", null, String(s[0])));
@@ -83,13 +83,13 @@
 
     var main = document.getElementById("concepts");
     main.replaceChildren();
-    if (!concepts.length) main.appendChild(el("p", "meta", "Aucune erreur notée pour l'instant."));
+    if (!concepts.length) main.appendChild(el("p", "meta", "No mistakes logged yet."));
     concepts.forEach(function (c) {
       var card = el("article", "concept" + (c.mastered ? " mastered" : ""));
       var h = el("h2", null, c.concept);
-      h.appendChild(el("span", "badge", c.mastered ? "Maîtrisé" : "À travailler"));
+      h.appendChild(el("span", "badge", c.mastered ? "Mastered" : "To work on"));
       card.appendChild(h);
-      card.appendChild(el("div", "meta", c.total + " erreur" + (c.total === 1 ? "" : "s") + " · vue " + ago(c.last_seen)));
+      card.appendChild(el("div", "meta", c.total + " mistake" + (c.total === 1 ? "" : "s") + " · seen " + ago(c.last_seen)));
       var ul = el("ul");
       c.mistakes.sort(function (a, b) { return b.count - a.count; }).forEach(function (m) {
         ul.appendChild(el("li", null, m.type + " (" + m.count + ")"));
@@ -99,7 +99,7 @@
     });
 
     renderRing(concepts);
-    document.getElementById("updated").textContent = "Mis à jour à " + new Date().toLocaleTimeString("fr-FR");
+    document.getElementById("updated").textContent = "Updated at " + new Date().toLocaleTimeString("en-US");
   }
 
   function showDuo() {
@@ -115,7 +115,7 @@
     if (!concepts.length) return;
     var mastered = concepts.filter(function (c) { return c.mastered; }).length;
     var pct = Math.round(100 * mastered / concepts.length);
-    box.appendChild(el("h2", null, "Notions maîtrisées"));
+    box.appendChild(el("h2", null, "Topics mastered"));
     var r = 52, len = 2 * Math.PI * r;
     var svg = document.createElementNS(SVG, "svg");
     svg.setAttribute("viewBox", "0 0 140 140");
@@ -144,7 +144,7 @@
     text.textContent = pct + "%";
     svg.appendChild(text);
     box.appendChild(svg);
-    box.appendChild(el("div", "meta", mastered + " sur " + concepts.length + " notion" + (concepts.length === 1 ? "" : "s")));
+    box.appendChild(el("div", "meta", mastered + " of " + concepts.length + " topic" + (concepts.length === 1 ? "" : "s")));
   }
 
   // Activity: turns with the tutor per day over the last 7 days, counted from the latest traced turns.
@@ -163,7 +163,7 @@
     box.hidden = !total;
     showDuo();
     if (!total) return;
-    box.appendChild(el("h2", null, "Activité des 7 derniers jours"));
+    box.appendChild(el("h2", null, "Activity over the last 7 days"));
     var max = Math.max.apply(null, days.map(function (d) { return d.n; }));
     var bars = el("div", "bars");
     days.forEach(function (d) {
@@ -173,11 +173,11 @@
       bar.style.height = Math.max(4, Math.round(100 * d.n / max)) + "%";
       slot.appendChild(bar);
       col.appendChild(slot);
-      col.appendChild(el("span", "d", new Date(d.start).toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")));
+      col.appendChild(el("span", "d", new Date(d.start).toLocaleDateString("en-US", { weekday: "short" }).replace(".", "")));
       bars.appendChild(col);
     });
     box.appendChild(bars);
-    box.appendChild(el("div", "meta", total + " échange" + (total === 1 ? "" : "s") + " avec le tuteur (comptés sur les " + turns.length + " derniers)"));
+    box.appendChild(el("div", "meta", total + " exchange" + (total === 1 ? "" : "s") + " with the tutor (counted over the last " + turns.length + ")"));
   }
 
   function loadSample(reason) {
@@ -197,10 +197,10 @@
       .catch(function () { return loadSample("backend not reachable"); });
   }
 
-  var ERROR_NAMES = { inattention: "inattention", method: "méthode", habit: "habitude (même piège)" };
-  var ERROR_SHORT = { inattention: "Inattention", method: "Méthode", habit: "Habitude" };
+  var ERROR_NAMES = { inattention: "inattention", method: "method", habit: "habit (same trap)" };
+  var ERROR_SHORT = { inattention: "Inattention", method: "Method", habit: "Habit" };
 
-  // "Mes erreurs fréquentes": concepts with the most logged mistakes, with the kind that comes up most.
+  // "Frequent mistakes": concepts with the most logged mistakes, with the kind that comes up most.
   function renderFrequent(data) {
     var box = document.getElementById("frequent");
     box.replaceChildren();
@@ -216,13 +216,13 @@
       .sort(function (a, b) { return b.total - a.total; }).slice(0, 5);
     box.hidden = !rows.length;
     if (!rows.length) return;
-    box.appendChild(el("h2", null, "Erreurs fréquentes"));
+    box.appendChild(el("h2", null, "Frequent mistakes"));
     var ul = el("ul", "freq");
     rows.forEach(function (r) {
       var li = el("li");
       li.appendChild(el("span", "name", r.name));
       if (r.top) li.appendChild(el("span", "chip " + r.top, ERROR_SHORT[r.top] || r.top));
-      li.appendChild(el("span", "times", r.total + " fois"));
+      li.appendChild(el("span", "times", r.total + " times"));
       ul.appendChild(li);
     });
     box.appendChild(ul);
@@ -235,7 +235,7 @@
     var any = Object.keys(totals).some(function (k) { return totals[k] > 0; });
     box.hidden = !any;
     if (!any) return;
-    box.appendChild(el("h2", null, "Comment l'élève se trompe"));
+    box.appendChild(el("h2", null, "How the student goes wrong"));
     var grid = el("div", "grid3");
     ["inattention", "method", "habit"].forEach(function (k) {
       var s = el("div", "stat " + k);
@@ -251,20 +251,20 @@
     box.replaceChildren();
     box.hidden = !s;
     if (!s) return;
-    box.appendChild(el("h2", null, "Règles fixées par les parents et les profs"));
+    box.appendChild(el("h2", null, "Rules set by parents and teachers"));
     var ul = el("ul");
-    ul.appendChild(el("li", null, s.allow_solution ? "Solution complète après " + s.max_hints + " indice" + (s.max_hints === 1 ? "" : "s")
-                                                   : "Indices seulement, jamais la solution complète"));
-    ul.appendChild(el("li", null, "Matières : " + ((s.subjects && s.subjects.length) ? s.subjects.join(", ") : "toutes")));
-    ul.appendChild(el("li", null, "Langue : " + (s.language || "celle de l'élève")));
+    ul.appendChild(el("li", null, s.allow_solution ? "Full solution after " + s.max_hints + " hint" + (s.max_hints === 1 ? "" : "s")
+                                                   : "Hints only, never the full solution"));
+    ul.appendChild(el("li", null, "Subjects: " + ((s.subjects && s.subjects.length) ? s.subjects.join(", ") : "all")));
+    ul.appendChild(el("li", null, "Language: " + (s.language || "the student's own")));
     box.appendChild(ul);
-    var a = el("a", null, "Changer les règles");
+    var a = el("a", null, "Change the rules");
     a.href = api + "/settings";
     box.appendChild(a);
   }
 
-  var TOOL_NAMES = { transcribe: "Voix en texte", course: "Cours : trouver le bon passage", controller: "Contrôleur : indice, vérification ou exercice", read_photo: "Vision : lire la feuille", math_check: "Maths : vérifier chaque étape", check_work: "Codex : vérifier le travail",
-                     write_hint: "Codex : écrire un indice", guard: "Garde-fou du Harness", memory_recall: "Mémoire : erreur d'une séance passée", course_method: "Cours : méthode du prof", new_exercise: "Codex : nouvel exercice", speak: "Voix" };
+  var TOOL_NAMES = { transcribe: "Speech to text", course: "Course: find the right passage", controller: "Controller: hint, check or exercise", read_photo: "Vision: read the sheet", math_check: "Maths: check each step", check_work: "Codex: check the work",
+                     write_hint: "Codex: write a hint", guard: "Harness guard", memory_recall: "Memory: a mistake from a past session", course_method: "Course: the teacher's method", new_exercise: "Codex: new exercise", speak: "Voice" };
 
   // The steps where the Harness shows itself: red when it blocks, amber for a recall, green for the course.
   var STEP_CLASS = { guard: "blocked", memory_recall: "recall", course_method: "course" };
@@ -276,7 +276,7 @@
     var turns = (data && Array.isArray(data.turns)) ? data.turns.slice(0, 5) : [];
     box.hidden = !turns.length;
     if (!turns.length) return;
-    box.appendChild(el("h2", null, "Ce que le Harness a fait"));
+    box.appendChild(el("h2", null, "What the Harness did"));
     turns.forEach(function (t, i) {
       var card = el("article", "turn" + (i === 0 ? " latest" : ""));
       var h = el("div", "turn-head");
@@ -292,7 +292,7 @@
         ol.appendChild(li);
       });
       card.appendChild(ol);
-      if (t.reply) card.appendChild(el("div", "reply", "Tuteur : " + t.reply));
+      if (t.reply) card.appendChild(el("div", "reply", "Tutor: " + t.reply));
       box.appendChild(card);
     });
   }
