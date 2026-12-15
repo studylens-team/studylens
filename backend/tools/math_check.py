@@ -9,6 +9,7 @@ Written by Mouad's Codex agent (Slack DM, Dec 12 18:43), added to the repo by Ad
 from __future__ import annotations
 
 import ast
+import itertools
 import re
 from typing import Any
 
@@ -202,7 +203,7 @@ def check_steps(lines: list[str]) -> dict[str, Any]:
         result["reason"] = "No readable equations were found."
         return result
 
-    for (previous_index, previous), (current_index, current) in zip(parsed, parsed[1:]):
+    for (_, previous), (current_index, current) in itertools.pairwise(parsed):
         if not _same_solution_set(previous, current):
             result["first_wrong"] = current_index
             result["reason"] = f"Line {current_index + 1} changes the real solutions."

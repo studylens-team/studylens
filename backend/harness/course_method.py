@@ -47,7 +47,7 @@ def extract(course_text: str, use_mocks: bool) -> tuple:
     if not use_mocks:
         try:
             from backend.tools import codex  # only in real mode: the SDK isn't needed for mocks
-            lines = [_clean(str(l)) for l in codex.extract_method(course_text) if str(l).strip()]
+            lines = [_clean(str(step)) for step in codex.extract_method(course_text) if str(step).strip()]
             if lines:
                 return lines[:MAX_LINES], "codex"
         except Exception:

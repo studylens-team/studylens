@@ -50,7 +50,7 @@ class ReplayTools:
         self.next_hint = HINTS[0]
 
     def read_photo(self, photo):
-        return "\n".join(l["text"] for l in self.page if not l.get("struck"))
+        return "\n".join(line["text"] for line in self.page if not line.get("struck"))
 
     def check_work(self, page_text, question, attempt=0):
         return dict(self.next_check)
@@ -108,9 +108,9 @@ def _script(sid: str, session: str, speed: float) -> None:
 
     def page(*lines, strike=None):
         if strike is not None:
-            for l in tools.page:
-                if l["text"] == strike:
-                    l["struck"] = True
+            for line in tools.page:
+                if line["text"] == strike:
+                    line["struck"] = True
         for text in lines:
             tools.page.append({"text": text, "struck": False})
         live_feed.set_page(sid, tools.page)
@@ -163,7 +163,7 @@ def _script(sid: str, session: str, speed: float) -> None:
     at(41); sent({"type": "transcript", "text": "W daba, hadi s7i7a ?"})
     at(42.5); sent({"type": "photo_request", "reason": "unreadable_page", "text": live.ASK_PHOTO,
                     "caption": live.PHOTO_CAPTION})
-    at(44); live_feed.publish(sid, "photo", picture="", lines=[dict(l) for l in tools.page])
+    at(44); live_feed.publish(sid, "photo", picture="", lines=[dict(line) for line in tools.page])
     at(46); turn("check_work", "correct", question="W daba, hadi s7i7a ?")
     sent({"type": "reply_text", "text": TUTOR[2]})
 

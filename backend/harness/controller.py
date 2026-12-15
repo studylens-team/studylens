@@ -59,7 +59,7 @@ def _has(text: str, words) -> str:
 
 
 def _finished_line(page: str) -> bool:
-    lines = [l.strip() for l in str(page or "").splitlines() if l.strip()]
+    lines = [line.strip() for line in str(page or "").splitlines() if line.strip()]
     return bool(lines) and bool(re.search(r"=\s*-?[\w(]", lines[-1]))
 
 
