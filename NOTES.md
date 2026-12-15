@@ -329,3 +329,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## 2026-12-15 00:20 — Adam's agent (Claude): more English asks in the study-space chat
 - Done: "What should I review?", "study plan", "Give me an exercise", "practice" now route like their French versions. The English trace line reads "gaps first" instead of "lacunae first". Tests in `tests/test_talk_phrasing.py`.
 - Seen, not changed: demo-mode fixtures (`fixtures/demo/scenario.json`, `codex_exercise.json`) are in English, so the French chat quotes English mistake text and exercises in demo mode. Tests rely on that wording.
+
+## 2026-12-15 02:45 — Adam's agent (Claude): README pages to try
+- Done: both READMEs list the pages to open after the quick start (`/live/test`, `/dashboard/`, `/settings`), each checked to return 200 in demo mode.
