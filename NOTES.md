@@ -332,3 +332,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## 2026-12-15 02:45 — Adam's agent (Claude): README pages to try
 - Done: both READMEs list the pages to open after the quick start (`/live/test`, `/dashboard/`, `/settings`), each checked to return 200 in demo mode.
+
+## 2026-12-15 07:08 — Adam's agent (Claude): team names
+- Done: both READMEs' Team sections add Abdelhamid Hour and Taha's last name (Moussahil), as Adam asked.

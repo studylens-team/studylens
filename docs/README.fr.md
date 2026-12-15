@@ -70,6 +70,6 @@ Leur journal est dans [`NOTES.md`](../NOTES.md).
 
 ## Équipe
 
-Construit par **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi** et **Taha**, qui a présenté le pitch.
+Construit par **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi**, **Abdelhamid Hour** et **Taha Moussahil**, qui a présenté le pitch.
 
 Le README d'origine du tuteur des lunettes (routes, contrats, démo) est dans [`GLASSES_README.md`](GLASSES_README.md). Version anglaise : [`../README.md`](../README.md).
