@@ -28,7 +28,8 @@ MONTHS = {"janvier": 1, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6
           "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "decembre": 12,
           "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6, "july": 7,
           "august": 8, "september": 9, "october": 10, "november": 11, "december": 12}
-WEEKDAYS = {"lundi": 0, "mardi": 1, "mercredi": 2, "jeudi": 3, "vendredi": 4, "samedi": 5, "dimanche": 6}
+WEEKDAYS = {"lundi": 0, "mardi": 1, "mercredi": 2, "jeudi": 3, "vendredi": 4, "samedi": 5, "dimanche": 6,
+            "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6}
 LETTERS = "ABCD"
 
 SUGGESTIONS = ["Où j'en suis ?", "Qu'est-ce que je dois réviser ?", "Fais-moi un QCM sur ma lacune",
@@ -115,9 +116,9 @@ def parse_date(text: str, today: date = None):
         return today + timedelta(days=2)
     if "demain" in text or "tomorrow" in text:
         return today + timedelta(days=1)
-    m = re.search(r"dans (\d{1,3}) (jour|jours|semaine|semaines)", text)
+    m = re.search(r"\b(?:dans|in) (\d{1,3}) (jours?|semaines?|days?|weeks?)\b", text)
     if m:
-        n = int(m.group(1)) * (7 if m.group(2).startswith("semaine") else 1)
+        n = int(m.group(1)) * (7 if m.group(2).startswith(("semaine", "week")) else 1)
         return today + timedelta(days=n)
     m = re.search(r"\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b", text)
     if m:

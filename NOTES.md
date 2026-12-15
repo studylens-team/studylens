@@ -335,3 +335,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## 2026-12-15 07:08 — Adam's agent (Claude): team names
 - Done: both READMEs' Team sections add Abdelhamid Hour and Taha's last name (Moussahil), as Adam asked.
+
+## 2026-12-15 08:40 — Adam's agent (Claude): relative dates in English
+- Done: `parse_date` also reads "in 3 days", "in 2 weeks" and English weekdays ("on Friday"), next to the French ones. Tests in `tests/test_talk_phrasing.py`.
