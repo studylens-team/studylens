@@ -196,3 +196,25 @@ def test_repeated_attempts_award_xp_only_once_per_quiz(
     xp_response = client.get(f"/api/modules/{module['id']}/xp/", headers=headers)
     assert xp_response.status_code == 200
     assert xp_response.json()["total_xp"] == sum(attempt["xp"] for attempt in attempts)
+
+
+def test_submission_refuses_an_oversized_answer(
+    client,
+    headers: dict[str, str],
+    unique_user_id: str,
+    db_session,
+) -> None:
+    module = create_module(client, headers, title="Oversized answer")
+    quiz = _create_quiz(db_session, module["id"], unique_user_id)
+    answers = [{"question_index": i, "chosen_answer": "A"} for i in range(len(QUESTIONS))]
+    answers[0]["chosen_answer"] = "A" * 1001
+
+    response = client.post(
+        f"/api/modules/{module['id']}/quizzes/{quiz.id}/attempts/",
+        json={"answers": answers},
+        headers=headers,
+    )
+
+    assert response.status_code == 422, response.text
+    db_session.expire_all()
+    assert db_session.query(QuizAttempt).filter(QuizAttempt.quiz_id == quiz.id).count() == 0

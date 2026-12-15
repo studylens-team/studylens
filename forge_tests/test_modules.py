@@ -400,3 +400,16 @@ def test_titles_are_trimmed(client, headers: dict[str, str]) -> None:
     response = client.post("/api/modules/", json={"title": "  Algebra  "}, headers=headers)
     assert response.status_code == 200
     assert response.json()["title"] == "Algebra"
+
+
+@pytest.mark.parametrize("field", ["description", "professor_instructions", "important_topics", "excluded_topics"])
+def test_module_text_fields_have_a_length_cap(client, headers: dict[str, str], field: str) -> None:
+    from app.schemas import TEXT_MAX
+
+    too_long = {"title": "Algebra", field: "x" * (TEXT_MAX + 1)}
+    assert client.post("/api/modules/", json=too_long, headers=headers).status_code == 422
+    at_cap = {"title": "Algebra", field: "x" * TEXT_MAX}
+    module = client.post("/api/modules/", json=at_cap, headers=headers)
+    assert module.status_code == 200
+    patch = {field: "x" * (TEXT_MAX + 1)}
+    assert client.patch(f"/api/modules/{module.json()['id']}", json=patch, headers=headers).status_code == 422
