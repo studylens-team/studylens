@@ -561,3 +561,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: `asks_for_answer` now also catches "je veux la réponse", "I want the answer", "can you just solve it", "show me the solution", "montre-moi la solution", "la solution stp", "x = ?" and Darija "ach howa x". "je veux un indice", "show me how to start", "je veux comprendre la solution", "can you explain how to solve it?" and "is x = 2 right?" are still plain help.
 - Tests: `tests/test_visible_guard.py`.
 - Needs: nothing.
+
+## Dec 15, "le coefficient devant x vaut 3" is not the answer (backend/harness/guard.py)
+- Did: the live tutor's speech guard read "le coefficient devant x vaut 3", "the term in x is 4" and "le terme en x vaut 5" as stating the value of x, and would cut a useful hint. After "devant", "de", "en", "of", "in", "par", "by" or "for", x is no longer read as the subject. "The value of x is 2", "la valeur de x est égale à 2" and "the value of x equals two" are still caught, now by the "you should get" pattern.
+- Tests: `tests/test_output_guard.py`.
+- Needs: nothing.

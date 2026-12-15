@@ -62,6 +62,13 @@ class SpeechLeaksTest(unittest.TestCase):
             self.assertFalse(guard.leaks_answer(text), text)
         self.assertFalse(guard.speech_leaks("Oui, tu devrais trouver 4, c'est ça.", "j'ai trouvé 4"))
 
+    def test_a_coefficient_of_x_is_not_the_value_of_x(self):
+        for text in ("Le coefficient devant x vaut 3.", "The term in x is 4.", "Le terme en x vaut 5."):
+            self.assertFalse(guard.speech_leaks(text), text)
+        for text in ("x vaut 2.", "So x equals 2.", "The value of x is 2.", "la valeur de x est égale à 2.",
+                     "The value of x equals two."):
+            self.assertTrue(guard.speech_leaks(text), text)
+
     def test_teaching_and_questions_pass(self):
         for text in ("Que vaut x si tu divises par -2 ?", "Regarde le signe du 10.",
                      "Divise les deux membres par moins deux.", "Commence par développer.", ""):
