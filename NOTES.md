@@ -432,3 +432,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: the Harness trace on the dashboard said "1 line(s)", "2 passage(s)", "3 indice(s) déjà donné(s)", "1 time(s)". A `trace.count` helper writes "1 line", "2 passages", "3 indices déjà donnés" (French singular for 0 and 1).
 - Tests: new `tests/test_trace_count.py`; `tests/test_trace_french.py` now checks no "(s)" is left in a French turn.
 - Needs: nothing.
+
+## Dec 15, chat edge cases (tests only)
+- Did: new `tests/test_talk_edges.py`: a quiz with no module or no course, the last session before any, the fallback to the last mistake in memory, an exercise when the tool fails, settings behind the parent PIN. All behaved as intended; no code change.
+- Needs: nothing.
