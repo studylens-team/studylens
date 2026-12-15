@@ -48,6 +48,16 @@ def _has(text: str, *words) -> bool:
     return any(re.search(r"\b" + w, text) for w in words)
 
 
+def _days(n: int) -> str:
+    """French counts: 0 and 1 take the singular ("1 jour", "0 jour"), 2 and more the plural."""
+    return f"{n} jour" + ("s" if n >= 2 else "")
+
+
+def _when(days: int) -> str:
+    """"aujourd'hui", "demain" or "dans 5 jours", for an exam."""
+    return "aujourd'hui" if days == 0 else "demain" if days == 1 else f"dans {_days(days)}"
+
+
 # --- StudyForge access ------------------------------------------------------------------------
 
 def _db():
@@ -337,13 +347,13 @@ def _greeting(student_id: str) -> dict:
     st, gaps, exams = evidence.stats(student_id), evidence.gaps(student_id), _exams(student_id)
     parts = ["Salut ! "]
     if exams:
-        parts.append(f"Ton examen « {exams[0]['title']} » est dans {exams[0]['days']} jour(s). ")
+        parts.append(f"Ton examen « {exams[0]['title']} » est {_when(exams[0]['days'])}. ")
     if gaps:
         parts.append(f"Ta lacune prioritaire : « {gaps[0]['concept']} ». On fait un QCM ciblé dessus ?")
         evidence.set_state(student_id, "pending", {"action": "quiz", "concept": gaps[0]["concept"],
                                                     "label": f"QCM ciblé sur {gaps[0]['concept']}"})
     else:
-        parts.append(f"Série de {st['streak_days']} jour(s). Dis-moi sur quoi tu travailles.")
+        parts.append(f"Série de {_days(st['streak_days'])}. Dis-moi sur quoi tu travailles.")
     return {"reply": "".join(parts), "card": {"type": "progress", "data": overview(student_id)},
             "suggestions": ["Oui", "Pas maintenant", "Où j'en suis ?"]}
 
@@ -360,7 +370,7 @@ def _progress(student_id: str) -> dict:
         reply = (f"Tu maîtrises {st['mastered']} notion(s), {st['gaps']} lacune(s) à travailler, "
                  f"{st['seen']} seulement vue(s).{on_way} Je compte comme maîtrisé seulement ce que tu réussis seul "
                  f"(3 fois d'affilée) ou au premier essai officiel. Niveau {st['level']}, {st['xp']} XP, "
-                 f"série de {st['streak_days']} jour(s).")
+                 f"série de {_days(st['streak_days'])}.")
     return {"reply": reply, "card": {"type": "progress", "data": overview(student_id)}}
 
 
@@ -384,7 +394,7 @@ def _plan(student_id: str, text: str) -> dict:
                    "planifier les révisions : lacunes d'abord" + (", avant l'examen" if exams else ""))
     if gaps:
         reply = (f"Priorité : « {gaps[0]['concept']} »"
-                 + (f", avant ton examen dans {exams[0]['days']} jour(s)" if exams else "")
+                 + (f", avant ton examen {_when(exams[0]['days'])}" if exams else "")
                  + ". " + ("Ensuite : " + ", ".join(f"« {g['concept']} »" for g in gaps[1:3]) + ". " if len(gaps) > 1 else "")
                  + "On fait un QCM ciblé sur ta première lacune ?")
         evidence.set_state(student_id, "pending", {"action": "quiz", "concept": gaps[0]["concept"],
@@ -392,7 +402,7 @@ def _plan(student_id: str, text: str) -> dict:
                                                     "label": f"QCM ciblé sur {gaps[0]['concept']}"})
         sugg = ["Oui", "Pas maintenant", "Fais-moi un exercice"]
     else:
-        reply = "Aucune lacune mesurée. " + (f"Ton examen est dans {exams[0]['days']} jour(s) : on révise le module avec un QCM ?" if exams else "Dis-moi la date de ton prochain examen.")
+        reply = "Aucune lacune mesurée. " + (f"Ton examen est {_when(exams[0]['days'])} : on révise le module avec un QCM ?" if exams else "Dis-moi la date de ton prochain examen.")
         if exams:
             evidence.set_state(student_id, "pending", {"action": "quiz", "concept": None,
                                                         "module_id": mod.id if mod else None, "label": "QCM de révision"})
@@ -418,6 +428,10 @@ def _create_module(student_id: str, raw: str) -> dict:
 
 def _create_exam(student_id: str, text: str, raw: str) -> dict:
     when = parse_date(text)
+    if when < date.today():  # "le 10/12/2026" said after that day
+        tracing.decide("refuse an exam date in the past", "refuser une date d'examen déjà passée")
+        return {"reply": f"Le {when.strftime('%d/%m/%Y')} est déjà passé. Redis-moi la date de ton prochain examen.",
+                "card": None, "suggestions": ["J'ai un examen dans 2 semaines", "Où j'en suis ?"]}
     mod = _module(student_id, text)
     if mod is None:
         name = "Mathématiques"
@@ -434,7 +448,7 @@ def _create_exam(student_id: str, text: str, raw: str) -> dict:
     tracing.decide(f"save the exam on {when.isoformat()} ({mod.title})",
                    f"enregistrer l'examen du {when.strftime('%d/%m')} ({mod.title})")
     gaps = evidence.gaps(student_id)
-    reply = f"C'est noté : examen « {mod.title} » le {when.strftime('%d/%m/%Y')}, dans {days} jour(s). "
+    reply = f"C'est noté : examen « {mod.title} » le {when.strftime('%d/%m/%Y')}, {_when(days)}. "
     if gaps:
         reply += f"Je mets ta lacune « {gaps[0]['concept']} » en priorité dans ton planning."
     return {"reply": reply, "card": {"type": "plan", "data": {"gaps": gaps[:5], "exams": _exams(student_id)[:3], "plan": None}},

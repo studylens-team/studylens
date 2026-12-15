@@ -361,3 +361,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - `evidence.stats` counts the daily streak against today's UTC date, like the rows it reads (they are stamped in UTC); it used the machine's local date.
 - Removed an unused QCM XP query in `stats` (QCM XP was already mirrored per right answer).
 - New `tests/test_evidence_stats.py`: streak (consecutive days, alive until end of today, broken by a missed day, coverage not counted) and XP/level. 321 tests pass.
+
+## Dec 15 - orchestrator: natural day counts, past exam dates refused
+- Chat replies say "aujourd'hui", "demain" or "dans 5 jours" for an exam, and "1 jour" / "2 jours" for the streak, instead of "dans 1 jour(s)".
+- An exam date already past (e.g. "le 10/12/2020") is no longer saved as an exam "dans -5 jour(s)": the chat asks for the next exam date.
+- 328 tests pass.

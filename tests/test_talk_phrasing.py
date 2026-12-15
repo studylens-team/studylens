@@ -102,3 +102,28 @@ def test_parse_date_years(text, expected):
 
     got = parse_date(text, today=date(2026, 12, 14))
     assert (got.year, got.month, got.day) == expected
+
+
+@pytest.mark.parametrize("days,expected", [(0, "aujourd'hui"), (1, "demain"), (2, "dans 2 jours"), (12, "dans 12 jours")])
+def test_exam_delay_reads_naturally(days, expected):
+    from orchestrator.talk import _when
+
+    assert _when(days) == expected
+
+
+def test_day_counts_take_french_plural():
+    from orchestrator.talk import _days
+
+    assert [_days(n) for n in (0, 1, 2)] == ["0 jour", "1 jour", "2 jours"]
+
+
+def test_exam_tomorrow_says_demain(client):
+    out = client.post("/api/talk", json={"student_id": "exam-tomorrow", "text": "j'ai un examen d'algèbre demain"}).json()
+    assert (out.get("card") or {}).get("type") == "plan", out.get("reply")
+    assert ", demain." in out["reply"] and "jour(s)" not in out["reply"]
+
+
+def test_exam_date_in_the_past_is_not_saved(client):
+    out = client.post("/api/talk", json={"student_id": "exam-past", "text": "j'ai un examen le 10/12/2020"}).json()
+    assert "déjà passé" in out["reply"]
+    assert client.get("/api/overview/exam-past").json()["exams"] == []
