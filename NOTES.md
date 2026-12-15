@@ -523,3 +523,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: "give me an exercise" with no weak spot measured yet answered "Voici un exercice : Pas encore de point faible..." (the tool's message shown as the exercise). It now gives a real starter exercise. English now works for "why don't you give me the answer?" (research card), "here is my course" (upload card), "set hints to 2", "turn off / allow the solution" (settings), and "I need a hint" (maths). "help" and "what can you do?" get the same help text but are no longer logged as not understood.
 - Tests: cases added to `tests/test_talk_phrasing.py`.
 - Needs: nothing.
+
+## Dec 15, steps written on one line are split (backend/harness/flow.py)
+- Did: students often chain steps on one line. "2x + 3 = 7 <=> 2x = 4 <=> x = 2" was split on "=>", which left a "<" on each step, so the sympy check couldn't read them; "⇔", ";", "->" and "donc" / "d'où" between two steps didn't split at all. All of them now give one step each, so the symbolic check sees the whole line. "x = 2 ou x = -2" stays one step.
+- Tests: `tests/test_math_check_wiring.py`.
+- Needs: nothing.
