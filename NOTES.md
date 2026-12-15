@@ -376,3 +376,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## Dec 15 - docs: "From hackathon to here" gets a Dec 15 row
 - Both READMEs list today's hardening (English phrasing, date formats, past exam dates and oversized uploads refused, natural French) and the test count (335 in `tests/`, 156 in `forge_tests/`).
+
+## Dec 15 - orchestrator: PDF refusals in French in the study space
+- `_pdf_text` takes a language: the glasses routes keep English errors, the study-space upload (`/api/talk/upload`) now says "Je n'arrive pas à lire ce PDF" / "Ce PDF n'a pas de texte (un scan ?)" instead of English.
+- New `tests/test_talk_upload.py`: a real one-page PDF is read, an empty text, a broken PDF and a scanned (textless) PDF are refused in French, the glasses route stays English. Test uploads go to a temp folder. 340 tests pass.

@@ -67,7 +67,7 @@ async def upload_course(student_id: str = Form("s1"), module_id: int = Form(0),
 
     pages = None
     if kind == "application/pdf" or name.lower().endswith(".pdf"):
-        text = _pdf_text(data)
+        text = _pdf_text(data, "fr")
         from app.services.document_service import save_and_process_document
         up = UploadFile(file=io.BytesIO(data), filename=name, headers={"content-type": "application/pdf"})
         with talk._db() as db:

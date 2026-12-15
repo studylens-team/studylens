@@ -194,19 +194,31 @@ async def courses_upload(
     return saved
 
 
-def _pdf_text(data: bytes) -> str:
-    """The text of a PDF course (pypdf). A scanned PDF has no text: ask for a photo instead."""
+PDF_ERRORS = {
+    "en": {"missing": "PDF needs pypdf on the server (pip install pypdf). Send a photo or the text instead.",
+           "unreadable": "Couldn't read that PDF. Send a photo of the page or the text instead.",
+           "empty": "This PDF has no text (a scan?). Send a photo of the page instead."},
+    "fr": {"missing": "Il faut pypdf sur le serveur pour lire un PDF. Envoie une photo ou le texte.",
+           "unreadable": "Je n'arrive pas à lire ce PDF. Envoie une photo de la page ou le texte.",
+           "empty": "Ce PDF n'a pas de texte (un scan ?). Envoie une photo de la page."},
+}
+
+
+def _pdf_text(data: bytes, lang: str = "en") -> str:
+    """The text of a PDF course (pypdf). A scanned PDF has no text: ask for a photo instead.
+    Errors are in English for the glasses routes, in French (lang="fr") for the study space."""
+    errors = PDF_ERRORS.get(lang, PDF_ERRORS["en"])
     try:
         from pypdf import PdfReader
     except ImportError as exc:
-        raise HTTPException(status_code=415, detail="PDF needs pypdf on the server (pip install pypdf). Send a photo or the text instead.") from exc
+        raise HTTPException(status_code=415, detail=errors["missing"]) from exc
     try:
         reader = PdfReader(io.BytesIO(data))
         text = "\n".join((page.extract_text() or "") for page in reader.pages[:30]).strip()
     except Exception as exc:
-        raise HTTPException(status_code=422, detail="Couldn't read that PDF. Send a photo of the page or the text instead.") from exc
+        raise HTTPException(status_code=422, detail=errors["unreadable"]) from exc
     if not text:
-        raise HTTPException(status_code=422, detail="This PDF has no text (a scan?). Send a photo of the page instead.")
+        raise HTTPException(status_code=422, detail=errors["empty"])
     return text
 
 
