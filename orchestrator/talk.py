@@ -607,8 +607,10 @@ def _quiz_finish(student_id: str, state: dict) -> dict:
                    f"corriger le QCM : {result.score}/{result.total}, tentative {attempt.attempt_kind}")
     wrong = [r for r in result.results if not (r.is_correct if hasattr(r, "is_correct") else r["is_correct"])]
     reply = f"{result.score} sur {result.total}. Tentative {kind}. "
-    if wrong:
+    if wrong and attempt.attempt_kind == "official" and mode != "demo":
         reply += "Les erreurs vont dans ta mémoire : le tuteur des lunettes te les rappellera."
+    elif wrong:
+        reply += "Les corrections sont dans la carte ci-dessous."
     else:
         reply += "Tout juste, bravo !"
     return {"reply": reply, "card": {"type": "quiz_result", "data": {

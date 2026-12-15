@@ -90,7 +90,8 @@ async def upload_course(student_id: str = Form("s1"), module_id: int = Form(0),
     first = ((method or [None])[0] or "").rstrip(" .") or None
     reply = (f"J'ai lu « {name} » pour le module {mod.title}. "
              + (f"Méthode du prof retenue : {first}. " if first else "")
-             + "Les lunettes la suivront, et je peux te faire un QCM dessus.")
+             + ("Les lunettes la suivront" if first else "Les lunettes suivront ce cours")
+             + ", et je peux te faire un QCM dessus.")
     evidence.set_state(student_id, "pending", {"action": "quiz", "concept": None, "module_id": mod.id,
                                                 "label": "QCM sur le cours"})
     return {"reply": reply, "card": {"type": "course", "data": {"title": name, "module": mod.title,
