@@ -175,8 +175,8 @@ async def courses_upload(
         if kind.startswith("image/"):
             try:
                 page = await run_in_threadpool(_tools(use_mocks()).read_photo, data)
-            except Exception:
-                raise HTTPException(status_code=422, detail="Couldn't read that photo. Try a clearer one, or paste the text.")
+            except Exception as exc:
+                raise HTTPException(status_code=422, detail="Couldn't read that photo. Try a clearer one, or paste the text.") from exc
             parts.append(page.strip())
         elif kind.startswith("text/") or name.endswith((".txt", ".md")):
             parts.append(data.decode("utf-8", errors="replace").strip())
@@ -198,13 +198,13 @@ def _pdf_text(data: bytes) -> str:
     """The text of a PDF course (pypdf). A scanned PDF has no text: ask for a photo instead."""
     try:
         from pypdf import PdfReader
-    except ImportError:
-        raise HTTPException(status_code=415, detail="PDF needs pypdf on the server (pip install pypdf). Send a photo or the text instead.")
+    except ImportError as exc:
+        raise HTTPException(status_code=415, detail="PDF needs pypdf on the server (pip install pypdf). Send a photo or the text instead.") from exc
     try:
         reader = PdfReader(io.BytesIO(data))
         text = "\n".join((page.extract_text() or "") for page in reader.pages[:30]).strip()
-    except Exception:
-        raise HTTPException(status_code=422, detail="Couldn't read that PDF. Send a photo of the page or the text instead.")
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="Couldn't read that PDF. Send a photo of the page or the text instead.") from exc
     if not text:
         raise HTTPException(status_code=422, detail="This PDF has no text (a scan?). Send a photo of the page instead.")
     return text
@@ -256,7 +256,7 @@ def settings_save(student_id: str, body: dict) -> dict:
     try:
         settings = memory.save_settings(student_id, changes)
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"student_id": student_id, "pin_required": bool((os.getenv("SETTINGS_PIN") or "").strip()),
             **settings}
 

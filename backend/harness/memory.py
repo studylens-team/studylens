@@ -311,8 +311,8 @@ def clean_settings(data: dict, base: dict = None) -> dict:
     if "max_hints" in data:
         try:
             n = int(data["max_hints"])
-        except (TypeError, ValueError):
-            raise ValueError("max_hints must be a whole number")
+        except (TypeError, ValueError) as exc:
+            raise ValueError("max_hints must be a whole number") from exc
         if not HINTS_RANGE[0] <= n <= HINTS_RANGE[1]:
             raise ValueError(f"max_hints must be between {HINTS_RANGE[0]} and {HINTS_RANGE[1]}")
         out["max_hints"] = n
