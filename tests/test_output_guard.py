@@ -35,6 +35,13 @@ class SpeechLeaksTest(unittest.TestCase):
         for text in ("Donc x = -2.", "x égale moins deux", "x vaut −2", "La réponse est 4.", "x is two"):
             self.assertTrue(guard.speech_leaks(text), text)
 
+    def test_x_fait_a_value(self):
+        for text in ("Donc x fait 2.", "x fait moins trois", "So x makes 4."):
+            self.assertTrue(guard.speech_leaks(text), text)
+        for text in ("Il a fait 2 erreurs, regarde la ligne 3.", "Tu as fait 2 étapes justes.", "Combien x fait ?"):
+            self.assertFalse(guard.speech_leaks(text), text)
+        self.assertFalse(guard.speech_leaks("Oui, x fait 2, bravo !", "j'ai trouvé que x fait 2"))
+
     def test_the_solution_is_a_value(self):
         for text in ("The solution is two.", "The final solution is x = -3.", "La solution est 4.",
                      "La bonne solution, c'est moins deux.", "la seule solution vaut 5"):

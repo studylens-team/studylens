@@ -44,7 +44,8 @@ def leaks_answer(text: str, expected_answer: str = None) -> bool:
 
 
 # What the live tutor says out loud can state a value in words: "x égale moins deux", "x vaut -2",
-# "x is minus two". Checked on the Realtime model's own speech (backend/live.py), not only on hints.
+# "x is minus two", "donc x fait 2" ("fait" only after x, y or z: "il a fait 2 erreurs" is fine).
+# Checked on the Realtime model's own speech (backend/live.py), not only on hints.
 _NUMBER_WORDS = (r"z[ée]ro|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|"
                  r"zero|one|two|three|four|five|seven|eight|nine|ten|eleven|twelve")
 # "The solution is two", "la solution est x = 2". "La solution est de factoriser" is a method, not a value.
@@ -52,7 +53,7 @@ _SOLUTION_VALUE = re.compile(
     r"\b(?:the (?:final |correct |only )?solution is|la (?:bonne |seule )?solution,? (?:est|c['’]est|vaut))\s*:?\s*"
     r"(?:[a-z]\s*=\s*)?(?:moins |minus |[-−+]\s*)?(?:\d|(?:" + _NUMBER_WORDS + r")\b)", re.I)
 _SAYS_VALUE = re.compile(
-    r"\b[a-z]\s*(=|[ée]gale?|vaut|est [ée]gal [àa]|equals|is equal to|is)\s*"
+    r"\b(?:[a-z]\s*(=|[ée]gale?|vaut|est [ée]gal [àa]|equals|is equal to|is)|[xyz]\s+(?:fait|makes))\s*"
     r"(moins |minus |n[ée]gati(f|ve) |[-−+]\s*)?(\d+(?:[.,/]\d+)?|" + _NUMBER_WORDS + r")\b", re.I)
 
 
