@@ -18,15 +18,18 @@ from backend.harness.wording import t
 
 # Asking for practice, not talking about the exercise on the page ("is this exercise right?").
 EXERCISE_WORDS = ("another exercise", "new exercise", "an exercise", "give me another", "another one",
-                  "practice", "practise", "quiz me", "train me",
+                  "practice", "practise", "quiz me", "train me", "another problem", "new problem",
                   "un autre exercice", "un exercice", "nouvel exercice", "autre exercice", "entrainer",
+                  "autre probleme", "nouveau probleme",
                   "عطيني تمرين", "عطيني شي تمرين", "تمرين آخر", "تمرين اخر", "تمرين جديد",
                   "شي تمرين", "تمرين خور", "عطيني واحد")
 CHECK_WORDS = ("check", "right", "correct", "wrong", "mistake", "good", "is it ok", "did i",
-               "verifie", "corrige", "juste", "faux", "erreur", "bon", "c'est ca",
+               "verifie", "corrige", "juste", "faux", "erreur", "bon", "c'est ca", "trompe",
                "صحيح", "صح", "مزيان", "غالط", "خطأ", "غلط", "صحح", "راجع", "شوف")
 HINT_WORDS = ("hint", "help", "stuck", "how", "where do i start", "don't know", "dont know",
               "explain", "aide", "aidez", "bloque", "indice", "comment", "explique", "je sais pas",
+              "lost", "don't get", "dont get", "do not get", "next step",
+              "perdu", "comprends pas", "comprend pas", "prochaine etape",
               "عاوني", "مساعدة", "كيفاش", "ماعرفتش", "معرفتش", "فسر", "شرح")
 NUDGE_AFTER = 3  # the same mistake this many times: offer a targeted exercise
 

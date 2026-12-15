@@ -440,3 +440,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15, README: the harness (adam's ask)
 - Did: new section "The harness: what we built" in README.md (and "Le Harness : ce qu'on a construit" in docs/README.fr.md), linked from the intro and the nav bar: the hackathon theme (build your own harness), the six things it does on each turn, a diagram, the file-by-file map of `backend/harness/`, and how /ask, live mode and the web chat all go through it.
 - Needs: nothing.
+
+## Dec 15, auto mode words (backend/harness/controller.py)
+- Did: the controller now hears "another problem" / "nouveau problème" as an exercise ask, "je me suis trompé ?" as a check, and "I'm lost", "I don't get it", "je comprends pas", "je suis perdu", "next step" as a hint ask. Before, these fell to the default, and with a finished line on the page "je suis perdu" was answered with a check.
+- Tests: 9 phrases added to `tests/test_auto_mode.py`.
+- Needs: nothing.
