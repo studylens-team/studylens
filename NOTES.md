@@ -509,3 +509,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: `asks_for_answer` missed "donne la réponse", "quelle est la réponse ?", "c est quoi la reponse" (no apostrophe), "donne moi x", "fais-le pour moi", "résous-la à ma place", "solve it for me", "do this for me", "tell me what x is", "what does x equal?" and Darija "7elha liya". These now count as asking for the answer before the hints, so the Harness blocks it and gives a hint. "donne-moi un indice", "quelle est la règle ?" and "how do I solve it?" are still plain help.
 - Tests: cases added to `tests/test_visible_guard.py`.
 - Needs: nothing.
+
+## Dec 15, stop tracking the coverage data file (.coverage)
+- Did: a local `.coverage` file (coverage.py's binary data) slipped into a commit earlier today, though `.gitignore` already lists it. Removed it from the repo; it stays ignored.
+- Needs: nothing.
