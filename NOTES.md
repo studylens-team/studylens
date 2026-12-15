@@ -366,3 +366,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Chat replies say "aujourd'hui", "demain" or "dans 5 jours" for an exam, and "1 jour" / "2 jours" for the streak, instead of "dans 1 jour(s)".
 - An exam date already past (e.g. "le 10/12/2020") is no longer saved as an exam "dans -5 jour(s)": the chat asks for the next exam date.
 - 328 tests pass.
+
+## Dec 15 - app: French plural for the streak
+- Tutor page: "1 jour de suite" / "3 jours de suite" instead of "jour(s) de suite". Dashboard: "0 jour" (French singular for 0 and 1) instead of "0 jours".
+- Web build rebuilt (`frontend/dist`); vitest 83 passed, tsc clean.

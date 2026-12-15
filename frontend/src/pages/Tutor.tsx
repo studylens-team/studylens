@@ -802,7 +802,7 @@ export default function Tutor() {
                   {st?.xp ?? 0} <span className="text-base font-semibold text-navy-200">XP</span>
                 </div>
                 <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-semibold">
-                  <Flame className="h-3.5 w-3.5 text-warning-200" /> {st?.streak_days ?? 0} jour(s) de suite
+                  <Flame className="h-3.5 w-3.5 text-warning-200" /> {st?.streak_days ?? 0} {(st?.streak_days ?? 0) >= 2 ? "jours" : "jour"} de suite
                 </div>
               </div>
             </div>
