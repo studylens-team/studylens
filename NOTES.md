@@ -380,3 +380,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 - orchestrator: PDF refusals in French in the study space
 - `_pdf_text` takes a language: the glasses routes keep English errors, the study-space upload (`/api/talk/upload`) now says "Je n'arrive pas à lire ce PDF" / "Ce PDF n'a pas de texte (un scan ?)" instead of English.
 - New `tests/test_talk_upload.py`: a real one-page PDF is read, an empty text, a broken PDF and a scanned (textless) PDF are refused in French, the glasses route stays English. Test uploads go to a temp folder. 340 tests pass.
+
+## Dec 15 - orchestrator: refuse an empty course before creating anything
+- `/api/talk/upload` now reads the course first; an empty text or a textless PDF is refused before a "Mathématiques" module is created for the student. Test added in `tests/test_talk_upload.py` (fails on the old code). 341 tests pass.

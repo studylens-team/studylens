@@ -55,6 +55,18 @@ async def upload_course(student_id: str = Form("s1"), module_id: int = Form(0),
     data = await _read_course_file(file, "Ce fichier est trop lourd (20 Mo maximum).")
     name = (file.filename or "cours").strip()
     kind = (file.content_type or "").lower()
+    # Read the course first: an empty or unreadable file is refused before anything is created.
+    is_pdf = kind == "application/pdf" or name.lower().endswith(".pdf")
+    if is_pdf:
+        text = _pdf_text(data, "fr")
+    elif kind.startswith("image/"):
+        text = await run_in_threadpool(_tools(talk.use_mocks()).read_photo, data)
+    else:
+        text = data.decode("utf-8", errors="replace")
+    text = (text or "").strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="Ce cours est vide.")
+
     mod = talk._module(student_id)
     if module_id:
         mod = next((m for m in talk._modules(student_id) if m.id == module_id), mod)
@@ -66,24 +78,14 @@ async def upload_course(student_id: str = Form("s1"), module_id: int = Form(0),
     evidence.set_state(student_id, "current_module", mod.id)
 
     pages = None
-    if kind == "application/pdf" or name.lower().endswith(".pdf"):
-        text = _pdf_text(data, "fr")
+    if is_pdf:
         from app.services.document_service import save_and_process_document
         up = UploadFile(file=io.BytesIO(data), filename=name, headers={"content-type": "application/pdf"})
         with talk._db() as db:
             doc = await run_in_threadpool(save_and_process_document, db, mod.id, student_id, up)
             pages = getattr(doc, "status", None)
     else:
-        if kind.startswith("image/"):
-            text = await run_in_threadpool(_tools(talk.use_mocks()).read_photo, data)
-        else:
-            text = data.decode("utf-8", errors="replace")
-        text = (text or "").strip()
-        if text:
-            _store_text_course(student_id, mod.id, name, text)
-    text = (text or "").strip()
-    if not text:
-        raise HTTPException(status_code=422, detail="Ce cours est vide.")
+        _store_text_course(student_id, mod.id, name, text)
     saved = memory.save_course(student_id, name[:120], text[:COURSE_MAX_CHARS])
     method = await run_in_threadpool(course_method_upload, student_id, saved, text[:COURSE_MAX_CHARS], talk.use_mocks())
     evidence.from_document(student_id, mod.id, mod.title, name)
