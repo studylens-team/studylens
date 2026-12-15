@@ -634,3 +634,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 · Test coverage in CI (Adam5107, with Claude)
 - What: CI runs both Python test suites under `coverage` (config in `.coveragerc`: backend, orchestrator, app), writes the table to the job summary, and fails under 90%. Today: 93% (lowest: study-space document and AI services, around 77-81%). `coverage` added to `requirements-dev.txt`; README shows the local command.
 - Tests: 470 + 165 passed under coverage, `coverage report --fail-under=90` passes.
+
+### Dec 15 — tooling: tests for the study space's upload rules
+- New `forge_tests/test_upload_rules.py` (16 tests): display names lose their folders (Windows and Unix paths, null bytes, empty, `..`, very long names keep `.pdf`); `_safe_unlink` never deletes outside the upload root, the root itself, a folder or another module's file; empty files, fake PDFs, Word files and PDFs with no text are refused with a clear 400 and leave nothing on disk.
+- `app/services/document_service.py` coverage 77% → 88%. No code change.
