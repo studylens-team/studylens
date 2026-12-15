@@ -571,3 +571,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: with `SETTINGS_PIN` set, `POST /settings/{student_id}` compared the PIN with `==` and had no limit on tries, so a 4-digit PIN could be found by trying all 10,000. It now compares in constant time, and after 5 wrong PINs in 5 minutes every try gets a 429 until the window passes (the right PIN clears the count). The /settings page already shows the server's message. With no PIN set (the demo), nothing changes.
 - Tests: `tests/test_family_settings.py`.
 - Needs: nothing.
+
+## Dec 15, module and exam titles must be real (app/schemas.py)
+- Did: the study-space API accepted a module or exam with an empty or blank title, or a 5,000-character one, and renaming a module to "" worked too (the web form already blocked empty titles, but the API didn't). Titles are now trimmed, and empty ones or ones over 200 characters get a 422 with a clear message, on create, rename and new exam. The chat's own module and exam names are short, so it's unaffected.
+- Tests: `forge_tests/test_modules.py`.
+- Needs: nothing.

@@ -385,3 +385,18 @@ def test_module_attempts_list_reflects_submissions(client, headers: dict[str, st
 
     delete_response = client.delete(f"/api/modules/{module['id']}", headers=headers)
     assert delete_response.status_code == 204
+
+
+@pytest.mark.parametrize("title", ["", "   ", "x" * 201])
+def test_module_and_exam_titles_must_be_real(client, headers: dict[str, str], title: str) -> None:
+    assert client.post("/api/modules/", json={"title": title}, headers=headers).status_code == 422
+    module_id = client.post("/api/modules/", json={"title": "Algebra"}, headers=headers).json()["id"]
+    assert client.patch(f"/api/modules/{module_id}", json={"title": title}, headers=headers).status_code == 422
+    exam = {"title": title, "exam_date": (date.today() + timedelta(days=10)).isoformat()}
+    assert client.post(f"/api/modules/{module_id}/exams/", json=exam, headers=headers).status_code == 422
+
+
+def test_titles_are_trimmed(client, headers: dict[str, str]) -> None:
+    response = client.post("/api/modules/", json={"title": "  Algebra  "}, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["title"] == "Algebra"
