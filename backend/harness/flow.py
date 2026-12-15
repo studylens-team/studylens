@@ -47,6 +47,7 @@ NO_DETECTION = {"concept": None, "mistake": None, "step": None}
 
 def handle_ask(photo: bytes, audio: bytes, student_id: str, session_id: str,
                mode: str, use_mocks: bool) -> dict:
+    mode = (mode or "").strip().lower()  # "Check" or " auto" from an app still picks that mode
     if mode not in MODES + ("auto",):
         mode = "hint"  # agreed default when the mode is unclear
     try:

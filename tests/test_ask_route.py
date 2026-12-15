@@ -46,6 +46,14 @@ class AskRouteTest(unittest.TestCase):
                 self.assertIsInstance(body["memory_updated"], bool)
                 self.assertNotIn("error", body)
 
+    def test_mode_ignores_case_and_spaces(self):
+        # "Auto" and " auto " are still auto: the reply carries the mode the Harness chose.
+        for mode in ("Auto", " auto ", "AUTO"):
+            with self.subTest(mode=mode):
+                body = post(mode).json()
+                self.assertIn(body.get("mode"), ("hint", "check", "exercise"))
+        self.assertNotIn("mode", post("Hint").json())
+
     def test_audio_rejects_paths_outside_the_audio_folder(self):
         client = TestClient(app)
         for name in ("..%2F.env", "..%2F..%2Fetc%2Fpasswd", "x.txt", ".env"):
