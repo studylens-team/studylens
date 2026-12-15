@@ -21,6 +21,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements-dev.txt
+      - name: Lint (unused imports, undefined names)
+        run: ruff check --select F .
       - name: Glasses tutor and orchestrator
         run: python -m pytest -q tests
       - name: Study space

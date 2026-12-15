@@ -194,9 +194,10 @@ cd frontend && npm ci && npm run build
 python -m pytest -q tests                                   # glasses tutor and orchestrator
 python -m pytest -q -c forge_tests/pytest.ini forge_tests   # study space
 cd frontend && npm test                                     # web app
+ruff check --select F .                                     # lint: unused imports, undefined names
 ```
 
-CI runs all three on every pull request.
+CI runs all four on every pull request.
 
 </details>
 
