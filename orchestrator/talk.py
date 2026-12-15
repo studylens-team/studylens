@@ -265,10 +265,13 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
         return {"reply": "D'accord, je le garde pour plus tard.", "card": None}
 
     # 3. Intents, decided by code.
-    if _has(text, "cree", "creer", "ajoute", "nouveau", "nouvelle") and _has(text, "module", "matiere"):
+    create = _has(text, "cree", "creer", "ajoute", "nouveau", "nouvelle", "create", "add a", "new module", "new subject")
+    if create and _has(text, "module", "matiere", "subject"):
         return _create_module(student_id, raw)
     if _has(text, "examen", "exam", "ds ", "controle", "partiel") and parse_date(text):
         return _create_exam(student_id, text, raw)
+    if _has(text, "examen", "exam") and _has(text, "quand", "combien", "when", "how many", "how long", "reste"):
+        return _next_exam(student_id)
     if _has(text, "cours", "pdf", "document", "chapitre") and _has(text, "ajout", "envoi", "voici", "upload", "charge", "mettre", "met "):
         decide("ask for the course file (the only thing to drop)", "demander le fichier du cours")
         mod = _module(student_id, text)
@@ -278,7 +281,8 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
     if _has(text, "qcm", "quiz", "teste", "interroge", "test ") or text.startswith("test"):
         target = _target_concept(student_id, text)
         return _quiz_start(student_id, target, None)
-    if _has(text, "derniere seance", "resume", "seance d'hier", "hier", "bilan de seance", "fin de seance"):
+    if _has(text, "derniere seance", "derniere erreur", "last session", "last mistake",
+            "resume", "seance d'hier", "hier", "bilan de seance", "fin de seance"):
         return _last_session(student_id)
     stuck = _has(text, "je bloque", "bloque sur", "je suis bloque", "suis bloque")  # the student is stuck: maths help
     if _has(text, "harness", "trace", "decision", "orchestrat") or ("bloque" in text and not stuck):
@@ -322,6 +326,9 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
                 "agent": "maths", "blocked": result.get("blocked"), "save_trace": False,
                 "hints_given": result.get("hints_given"),
                 "suggestions": ["Vérifie mon étape", "Donne-moi un indice", "Où j'en suis ?"]}
+    if re.match(r"^(merci|thanks|thank you|thx|choukran|shukran|chokran)\b", text) and len(text) < 40:
+        decide("the student said thanks", "l'élève a dit merci")
+        return {"reply": "Avec plaisir. Je suis là quand tu reprends.", "card": None}
     if _has(text, "bonjour", "salut", "hello", "coucou", "salam", "hey"):
         return _greeting(student_id)
     if _has(text, "exercice", "entraine", "pratique", "exercise", "practice"):
@@ -426,7 +433,8 @@ def _plan(student_id: str, text: str) -> dict:
 
 
 def _create_module(student_id: str, raw: str) -> dict:
-    m = re.search(r"(?:module|matiere|matière)\s+(?:de |d'|du |des |sur |en |:)?\s*(.+)$", raw, re.I)
+    m = re.search(r"(?:module|matiere|matière|subject)\s+(?:called |named |appel[ée]e? |nomm[ée]e? |for |de |d'|du |des |sur |en |:)?\s*(.+)$",
+                  raw, re.I)
     title = (m.group(1).strip(" .!?\"'«»") if m else "").strip()[:80] or "Nouveau module"
     title = title[:1].upper() + title[1:]
     from app.schemas import ModuleCreate
@@ -497,6 +505,20 @@ def _settings(student_id: str, text: str) -> dict:
              + (f"Le tuteur parle {'anglais' if s.get('language') == 'en' else 'français'}. " if "language" in changes else "")
              + "Le Harness l'applique dans les lunettes aussi.")
     return {"reply": reply, "card": {"type": "settings", "data": s}}
+
+
+def _next_exam(student_id: str) -> dict:
+    exams = _exams(student_id)
+    if not exams:
+        tracing.decide("no exam saved: ask for the date", "aucun examen noté : demander la date")
+        return {"reply": "Je n'ai pas encore d'examen noté. Dis-moi sa date, par exemple « j'ai un examen le 20 décembre ».",
+                "card": None, "suggestions": ["J'ai un examen dans 2 semaines", "Où j'en suis ?"]}
+    e = exams[0]
+    tracing.decide("give the next exam date", "donner la date du prochain examen")
+    day = date.fromisoformat(e["date"]).strftime("%d/%m/%Y")
+    return {"reply": f"Ton examen « {e['title']} » est {_when(e['days'])}, le {day}.",
+            "card": {"type": "plan", "data": {"gaps": evidence.gaps(student_id)[:5], "exams": exams[:3], "plan": None}},
+            "suggestions": ["Qu'est-ce que je dois réviser ?", "Fais-moi un QCM"]}
 
 
 def _last_session(student_id: str) -> dict:
