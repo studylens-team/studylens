@@ -38,7 +38,7 @@ def leaks_answer(text: str, expected_answer: str = None) -> bool:
         sentence = sentence.strip()
         if not sentence or sentence.endswith("?"):
             continue
-        if _GIVEAWAY_FR.search(sentence) or _SOLVED.search(sentence.rstrip(".! ")):
+        if _GIVEAWAY_FR.search(sentence) or _SOLVED.search(sentence.rstrip(".! ")) or _SOLUTION_VALUE.search(sentence):
             return True
     return False
 
@@ -47,6 +47,10 @@ def leaks_answer(text: str, expected_answer: str = None) -> bool:
 # "x is minus two". Checked on the Realtime model's own speech (backend/live.py), not only on hints.
 _NUMBER_WORDS = (r"z[ée]ro|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|"
                  r"zero|one|two|three|four|five|seven|eight|nine|ten|eleven|twelve")
+# "The solution is two", "la solution est x = 2". "La solution est de factoriser" is a method, not a value.
+_SOLUTION_VALUE = re.compile(
+    r"\b(?:the (?:final |correct |only )?solution is|la (?:bonne |seule )?solution,? (?:est|c['’]est|vaut))\s*:?\s*"
+    r"(?:[a-z]\s*=\s*)?(?:moins |minus |[-−+]\s*)?(?:\d|(?:" + _NUMBER_WORDS + r")\b)", re.I)
 _SAYS_VALUE = re.compile(
     r"\b[a-z]\s*(=|[ée]gale?|vaut|est [ée]gal [àa]|equals|is equal to|is)\s*"
     r"(moins |minus |n[ée]gati(f|ve) |[-−+]\s*)?(\d+(?:[.,/]\d+)?|" + _NUMBER_WORDS + r")\b", re.I)
