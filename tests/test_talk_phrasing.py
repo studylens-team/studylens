@@ -61,6 +61,15 @@ def test_unknown_sentence_still_gets_the_help_reply(client):
     ("examen le 31/02", None),
     ("examen le 31 fevrier", None),
     ("un ds de 1.5 heures", None),
+    ("exam on the 20th of december", (12, 20)),
+    ("exam dec 20", (12, 20)),
+    ("exam 20 dec", (12, 20)),
+    ("exam on jan 5th", (1, 5)),
+    ("exam on march the 3rd", (3, 3)),
+    ("examen le 3 fevr.", (2, 3)),
+    ("examen le 7 sept", (9, 7)),
+    ("examen mardi 3", (12, 15)),  # "mar" inside "mardi" is not March
+    ("decision le 2", None),
 ])
 def test_parse_date_reads_day_and_month_in_either_order(text, expected):
     from datetime import date

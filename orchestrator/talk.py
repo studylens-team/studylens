@@ -28,6 +28,10 @@ MONTHS = {"janvier": 1, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6
           "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "decembre": 12,
           "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6, "july": 7,
           "august": 8, "september": 9, "october": 10, "november": 11, "december": 12}
+# Short forms a student types: "20 dec", "jan 5th", "le 3 fevr". Longest first in the pattern.
+MONTHS.update({"janv": 1, "jan": 1, "fevr": 2, "fev": 2, "feb": 2, "mar": 3, "apr": 4, "avr": 4, "jun": 6,
+               "juil": 7, "jul": 7, "aug": 8, "sept": 9, "sep": 9, "oct": 10, "nov": 11, "dec": 12})
+_MONTH = "(" + "|".join(sorted(MONTHS, key=len, reverse=True)) + r")\.?"
 WEEKDAYS = {"lundi": 0, "mardi": 1, "mercredi": 2, "jeudi": 3, "vendredi": 4, "samedi": 5, "dimanche": 6,
             "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6}
 LETTERS = "ABCD"
@@ -146,7 +150,7 @@ def parse_date(text: str, today: date = None):
             return got if got >= today or m.group(4) else date(y + 1, mo, d)
         except ValueError:
             return None
-    m = re.search(r"\b(\d{1,2})(?:er)? (" + "|".join(MONTHS) + r")\b", text)
+    m = re.search(r"\b(\d{1,2})(?:er|st|nd|rd|th)? (?:of )?" + _MONTH + r"(?!\w)", text)  # "20 dec", "20th of december"
     if m:
         d, mo = int(m.group(1)), MONTHS[m.group(2)]
         try:
@@ -154,7 +158,7 @@ def parse_date(text: str, today: date = None):
         except ValueError:
             return None
         return got if got >= today else date(today.year + 1, mo, d)
-    m = re.search(r"\b(" + "|".join(MONTHS) + r") (\d{1,2})(?:st|nd|rd|th)?\b", text)  # "december 20"
+    m = re.search(r"\b" + _MONTH + r" (?:the )?(\d{1,2})(?:st|nd|rd|th)?\b", text)  # "december 20", "jan 5th"
     if m:
         mo, d = MONTHS[m.group(1)], int(m.group(2))
         try:
