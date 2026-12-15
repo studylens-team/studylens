@@ -450,3 +450,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: `parse_date` now reads short month names ("20 dec", "jan 5th", "le 3 févr.", "le 7 sept") and ordinals ("the 20th of december", "march the 3rd"). "mardi" is not read as March.
 - Tests: 9 cases added to `tests/test_talk_phrasing.py`.
 - Needs: nothing.
+
+## Dec 15, numbered steps in the step checker (backend/tools/math_check.py)
+- Did: a line that starts with a step number ("1) 2x = 4", "2. x = 2", "(3) x = 2", "b) x = 2", "Étape 2 : x = 2", "Step 3: x = 2") was skipped, so a wrong numbered step went unnoticed. The label is now removed before the equation is read. "1.5x = 3" still reads 1.5 as a number.
+- Tests: `test_numbered_steps` and `test_labels_do_not_eat_the_maths` in `tests/test_math_check.py`.
+- Needs: nothing.
