@@ -233,3 +233,79 @@ def test_ds_blanc_unreliable_open_correction_requests_manual_review_without_scor
     assert result["results"][0]["status"] == "graded"
     assert result["results"][1]["status"] == "manual_review"
     assert "Manual review" in result["results"][1]["explanation"]
+
+
+def _submit_with_grader(client, headers, module, exam_id, monkeypatch, evaluation):
+    client.post(f"/api/modules/{module['id']}/ds-blancs/{exam_id}/sessions/", headers=headers)
+    monkeypatch.setattr(
+        "app.services.ai_service.AIService.grade_ds_open_answers",
+        lambda self, exercises: {1: evaluation},
+    )
+    response = client.post(
+        f"/api/modules/{module['id']}/ds-blancs/{exam_id}/attempts/",
+        json={"answers": [
+            {"exercise_index": 0, "answer": "E and B are transverse"},
+            {"exercise_index": 1, "answer": "B0 = E0/c."},
+        ]},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _evaluation(**changes):
+    evaluation = {
+        "earned_points": 4,
+        "confidence": 0.95,
+        "needs_manual_review": False,
+        "correct_elements": [],
+        "missing_elements": [],
+        "explanation": "ok",
+        "weak_concepts": [],
+        "recommended_activities": [],
+    }
+    evaluation.update(changes)
+    return evaluation
+
+
+def test_a_low_confidence_correction_is_sent_to_manual_review_not_scored(
+    client, headers, monkeypatch
+) -> None:
+    module = _create_module_with_pdf(client, headers)
+    exam_id = _generate(client, headers, module, monkeypatch).json()["exam_id"]
+    result = _submit_with_grader(client, headers, module, exam_id, monkeypatch, _evaluation(confidence=0.5))
+    assert result["status"] == "manual_review"
+    assert result["score"] is None
+    assert result["results"][1]["status"] == "manual_review"
+    assert "not confident enough" in result["results"][1]["explanation"]
+
+
+def test_a_correction_that_asks_for_review_is_not_scored_even_when_confident(
+    client, headers, monkeypatch
+) -> None:
+    module = _create_module_with_pdf(client, headers)
+    exam_id = _generate(client, headers, module, monkeypatch).json()["exam_id"]
+    result = _submit_with_grader(
+        client, headers, module, exam_id, monkeypatch, _evaluation(needs_manual_review=True)
+    )
+    assert result["results"][1]["status"] == "manual_review"
+    assert result["score"] is None
+
+
+def test_the_list_shows_only_the_students_own_exams_newest_first_without_answers(
+    client, headers, monkeypatch
+) -> None:
+    module = _create_module_with_pdf(client, headers)
+    first = _generate(client, headers, module, monkeypatch).json()["exam_id"]
+    second = _generate(client, headers, module, monkeypatch).json()["exam_id"]
+    listed = client.get(f"/api/modules/{module['id']}/ds-blancs/", headers=headers)
+    assert listed.status_code == 200
+    assert [item["exam_id"] for item in listed.json()] == [second, first]
+    for secret in ("correct_answer", "expected_answer", "rubric", "E0 = c B0"):
+        assert secret not in listed.text
+
+    stranger = {"X-User-Id": "test-user-someone-else"}
+    assert client.get(f"/api/modules/{module['id']}/ds-blancs/", headers=stranger).status_code == 404
+    assert client.get(
+        f"/api/modules/{module['id']}/ds-blancs/{first}", headers=stranger
+    ).status_code == 404

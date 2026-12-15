@@ -652,3 +652,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - New `tests/test_math_check_limits.py` (16 tests): over-long lines, odd characters, broken syntax, huge or symbolic powers, floor division and more than four "or" branches are refused and skipped, never evaluated; number-only lines follow the equation they come from; x/0 is flagged, not a crash. `math_check.py` coverage 90% → 94%. No code change.
 - READMEs' Dec 15 row: "Over 800 automated tests, at over 90% coverage" (488 + 271 Python, 83 web).
 - Noted, not changed: a verification line such as "2*2 = 4" after "x = 2" reads as a wrong step (all reals vs {2}). Telling a check from a step needs a rule the team should agree on first.
+
+### Dec 15 — study space: DS blanc review
+- Removed `get_ds_blanc_progress` from `app/services/ds_blanc_service.py`: nothing called it (the dashboard computes DS blanc progress in `dashboard_service.py`).
+- New tests in `forge_tests/test_ds_blanc_experience.py`: a low-confidence correction, or one that asks for review, goes to manual review with no score; the DS blanc list shows only the student's own exams, newest first, with no answers, and another user gets 404. `ds_blanc_service.py` coverage 91% → 96%.
