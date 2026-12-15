@@ -4,10 +4,10 @@ import type { ModuleTab } from "./router";
 import type { StudyActivity } from "../types";
 
 export const ACTIVITY_META: Record<StudyActivity, { label: string; icon: LucideIcon; tab: ModuleTab }> = {
-  learn: { label: "Apprendre", icon: BookOpen, tab: "summary" },
-  practice: { label: "S'entraîner", icon: ListChecks, tab: "qcm" },
-  review: { label: "Réviser", icon: RotateCcw, tab: "summary" },
-  final_review: { label: "Révision finale", icon: ClipboardCheck, tab: "planning" },
+  learn: { label: "Learn", icon: BookOpen, tab: "summary" },
+  practice: { label: "Practice", icon: ListChecks, tab: "qcm" },
+  review: { label: "Review", icon: RotateCcw, tab: "summary" },
+  final_review: { label: "Final review", icon: ClipboardCheck, tab: "planning" },
   mock_exam: { label: "DS Blanc", icon: Timer, tab: "exams" },
 };
 
@@ -16,10 +16,10 @@ export function activityMeta(activity: string | undefined) {
 }
 
 export const SOURCE_LABELS: Record<string, string> = {
-  listed: "Choisi par toi",
-  ds_blanc: "Raté au DS Blanc",
-  quiz: "Raté au QCM",
-  module: "Notion du module",
+  listed: "Picked by you",
+  ds_blanc: "Missed in a DS Blanc",
+  quiz: "Missed in a QCM",
+  module: "Module topic",
 };
 
 /** "1 h", "0.5 h", "1.25 h" */

@@ -580,3 +580,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15, French README timeline matches the English one (docs/README.fr.md)
 - Did: the French README's 15 décembre row now names the same later improvements as the English one (#124).
 - Needs: nothing.
+
+## Dec 15, the web app screens are in English (frontend/)
+- Did: Adam asked for an all-English web app. The Study space (dashboard), the tutor page, the live glasses page, the sidebar, module cards, the mistake grid and the study-plan labels were still in French; every label, empty state, error and date is now English (dates in en-US, "in 12 days", "D-5"). Starter phrases on the tutor page are English ones the chat already understands. "QCM" and "DS Blanc" stay as terms. Rebuilt `frontend/dist`.
+- Not yet: the tutor chat's own replies and suggestions (orchestrator/talk.py) and the speech language are still French; next PR.
+- Tests: `npx tsc -b`, `npx vitest run` (83 pass), `npm run build`.
+- Needs: nothing.

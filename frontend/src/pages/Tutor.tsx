@@ -47,11 +47,11 @@ type Message = {
 };
 
 const STARTERS = [
-  "Bonjour !",
-  "J'ai un examen d'algèbre le 20 décembre",
-  "Où j'en suis ?",
-  "Aide-moi sur 3(x − 1) + 2 = 3 + 5x",
-  "Pourquoi tu ne me donnes pas la réponse ?",
+  "Hello!",
+  "I have an algebra exam on December 20",
+  "How am I doing?",
+  "Help me with 3(x − 1) + 2 = 3 + 5x",
+  "Why don't you give me the answer?",
 ];
 
 /* ---------- speech (browser) ---------- */
@@ -92,10 +92,10 @@ function speak(text: string) {
 /* ---------- small pieces ---------- */
 
 const STATUS = {
-  mastered: { label: "Maîtrisé", dot: "bg-navy-600", chip: "bg-navy-600 text-white", icon: CheckCircle2 },
-  progress: { label: "En progrès", dot: "bg-navy-200", chip: "bg-primary-100 text-navy-800 ring-1 ring-navy-200", icon: TrendingUp },
-  gap: { label: "Lacune", dot: "bg-warning-600", chip: "bg-warning-50 text-warning-800 ring-1 ring-warning-200", icon: AlertTriangle },
-  seen: { label: "Vu", dot: "bg-navy-200", chip: "bg-subtle text-ink-muted ring-1 ring-line", icon: Eye },
+  mastered: { label: "Mastered", dot: "bg-navy-600", chip: "bg-navy-600 text-white", icon: CheckCircle2 },
+  progress: { label: "In progress", dot: "bg-navy-200", chip: "bg-primary-100 text-navy-800 ring-1 ring-navy-200", icon: TrendingUp },
+  gap: { label: "Gap", dot: "bg-warning-600", chip: "bg-warning-50 text-warning-800 ring-1 ring-warning-200", icon: AlertTriangle },
+  seen: { label: "Seen", dot: "bg-navy-200", chip: "bg-subtle text-ink-muted ring-1 ring-line", icon: Eye },
 } as const;
 
 function Orb({ listening, busy, size = 72, onClick }: { listening: boolean; busy: boolean; size?: number; onClick?: () => void }) {
@@ -103,7 +103,7 @@ function Orb({ listening, busy, size = 72, onClick }: { listening: boolean; busy
     <button
       type="button"
       onClick={onClick}
-      aria-label={listening ? "J'écoute… touche pour arrêter" : "Parler au tuteur"}
+      aria-label={listening ? "Listening… tap to stop" : "Talk to the tutor"}
       className="group relative isolate flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-navy-200"
       style={{ width: size, height: size }}
     >
@@ -178,7 +178,7 @@ function LevelRing({ xp, level, next }: { xp: number; level: number; next: numbe
 
 function ConceptChips({ concepts, limit = 12 }: { concepts: Concept[]; limit?: number }) {
   if (!concepts.length) {
-    return <p className="text-sm text-ink-faint">Rien de mesuré pour l'instant. Parle-moi ou mets tes lunettes.</p>;
+    return <p className="text-sm text-ink-faint">Nothing measured yet. Talk to me or put on your glasses.</p>;
   }
   return (
     <ul className="flex flex-wrap gap-1.5">
@@ -197,7 +197,7 @@ function ConceptChips({ concepts, limit = 12 }: { concepts: Concept[]; limit?: n
 }
 
 function TraceList({ turns, limit = 4 }: { turns: TraceTurn[]; limit?: number }) {
-  if (!turns.length) return <p className="text-sm text-ink-faint">Aucune décision pour l'instant.</p>;
+  if (!turns.length) return <p className="text-sm text-ink-faint">No decisions yet.</p>;
   return (
     <ol className="space-y-2">
       {turns.slice(0, limit).map((t, i) => {
@@ -227,7 +227,7 @@ function TraceList({ turns, limit = 4 }: { turns: TraceTurn[]; limit?: number })
             ) : null}
             {blocked ? (
               <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-danger-700">
-                <ShieldAlert className="h-3.5 w-3.5" /> Bloqué par le Harness
+                <ShieldAlert className="h-3.5 w-3.5" /> Blocked by the Harness
               </span>
             ) : null}
           </li>
@@ -262,7 +262,7 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
           <div className="mt-3">
             <ConceptChips concepts={o.concepts} />
           </div>
-          <p className="mt-3 text-[12px] text-ink-faint">« Vu » n'est pas « maîtrisé » : il faut 3 réussites seul d'affilée, ou le premier essai officiel juste.</p>
+          <p className="mt-3 text-[12px] text-ink-faint">“Seen” is not “mastered”: it takes 3 solved alone in a row, or a right first official try.</p>
         </div>
       );
     }
@@ -277,14 +277,14 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
               <CalendarClock className="h-5 w-5 text-navy-200" />
               <div className="flex-1">
                 <div className="text-sm font-bold">{exams[0].title}</div>
-                <div className="text-[12px] text-navy-200">{new Date(exams[0].date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</div>
+                <div className="text-[12px] text-navy-200">{new Date(exams[0].date).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</div>
               </div>
               <div className="text-right">
-                <div className="text-2xl font-extrabold leading-none">J-{exams[0].days}</div>
+                <div className="text-2xl font-extrabold leading-none">D-{exams[0].days}</div>
               </div>
             </div>
           ) : null}
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Priorités (lacunes d'abord)</p>
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Priorities (gaps first)</p>
           <ol className="mt-2 space-y-1.5">
             {gaps.length ? (
               gaps.map((g, i) => (
@@ -295,14 +295,14 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
                 </li>
               ))
             ) : (
-              <li className="text-sm text-ink-faint">Aucune lacune mesurée.</li>
+              <li className="text-sm text-ink-faint">No gaps measured.</li>
             )}
           </ol>
           {sessions.length ? (
             <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
               {sessions.slice(0, 6).map((s: any, i: number) => (
                 <div key={i} className="rounded-lg bg-subtle px-3 py-2 text-[12.5px]">
-                  <span className="font-semibold text-navy-800">{s.date ? new Date(s.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : `Séance ${i + 1}`}</span>
+                  <span className="font-semibold text-navy-800">{s.date ? new Date(s.date).toLocaleDateString("en-US", { day: "numeric", month: "short" }) : `Session ${i + 1}`}</span>
                   {" · "}
                   {s.topic} <span className="text-ink-faint">({s.hours} h)</span>
                 </div>
@@ -340,7 +340,7 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[12px] text-ink-faint">Dis « A », « B », « C » ou « D ».</p>
+          <p className="mt-2 text-[12px] text-ink-faint">Say “A”, “B”, “C” or “D”.</p>
         </div>
       );
     }
@@ -354,9 +354,9 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
             </div>
             <div className="text-sm">
               <div className="font-semibold text-ink">
-                Tentative {d.attempt_kind === "official" ? "officielle" : d.attempt_kind === "practice" ? "d'entraînement" : "de démo"}
+                {d.attempt_kind === "official" ? "Official" : d.attempt_kind === "practice" ? "Practice" : "Demo"} attempt
               </div>
-              <div className="text-ink-faint">{d.attempt_kind === "official" ? `+${d.xp} XP · compte pour la maîtrise` : "ne compte pas pour la maîtrise"}</div>
+              <div className="text-ink-faint">{d.attempt_kind === "official" ? `+${d.xp} XP · counts toward mastery` : "doesn't count toward mastery"}</div>
             </div>
           </div>
           <ul className="mt-3 space-y-1.5">
@@ -373,8 +373,8 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
       return (
         <label className="mt-3 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-navy-200 bg-subtle px-4 py-6 text-center transition hover:border-navy-600">
           <Upload className="h-7 w-7 text-navy-600" />
-          <span className="text-sm font-semibold text-ink">Dépose ton cours{d.module ? ` · ${d.module.title}` : ""}</span>
-          <span className="text-[12px] text-ink-faint">PDF, photo d'une page ou texte</span>
+          <span className="text-sm font-semibold text-ink">Upload your course{d.module ? ` · ${d.module.title}` : ""}</span>
+          <span className="text-[12px] text-ink-faint">PDF, a photo of a page, or text</span>
           <input type="file" accept=".pdf,.txt,.md,image/*" className="sr-only" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
         </label>
       );
@@ -386,7 +386,7 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
           </div>
           {d.method?.length ? (
             <>
-              <p className="mt-3 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Méthode du prof (suivie par les lunettes)</p>
+              <p className="mt-3 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Teacher's method (followed by the glasses)</p>
               <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[13px] text-ink">
                 {d.method.slice(0, 5).map((m: string, i: number) => (
                   <li key={i}>{m}</li>
@@ -416,7 +416,7 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Connecteurs</p>
+          <p className="mt-3 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Connectors</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {d.connectors.map((c: any) => (
               <span key={c.name} title={c.role} className="rounded-full bg-subtle px-2.5 py-1 text-[12px] font-semibold text-navy-800 ring-1 ring-line">
@@ -431,15 +431,15 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
         <div className={box + " grid grid-cols-3 gap-2 text-center"}>
           <div className="rounded-xl bg-subtle py-3">
             <div className="text-2xl font-extrabold text-navy-950">{d.max_hints}</div>
-            <div className="text-[11px] font-semibold uppercase text-ink-faint">indices</div>
+            <div className="text-[11px] font-semibold uppercase text-ink-faint">hints</div>
           </div>
           <div className="rounded-xl bg-subtle py-3">
-            <div className="text-lg font-extrabold text-navy-950">{d.allow_solution ? "Oui" : "Non"}</div>
+            <div className="text-lg font-extrabold text-navy-950">{d.allow_solution ? "Yes" : "No"}</div>
             <div className="text-[11px] font-semibold uppercase text-ink-faint">solution</div>
           </div>
           <div className="rounded-xl bg-subtle py-3">
             <div className="text-lg font-extrabold uppercase text-navy-950">{d.language}</div>
-            <div className="text-[11px] font-semibold uppercase text-ink-faint">langue</div>
+            <div className="text-[11px] font-semibold uppercase text-ink-faint">language</div>
           </div>
         </div>
       );
@@ -448,9 +448,9 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
         <div className={box}>
           {(d as any[]).slice(0, 1).map((s) => (
             <div key={s.session_id} className="space-y-2 text-[13px]">
-              <Row label="Travaillé" items={s.concepts_worked} />
-              <Row label="Réussi seul" items={s.solved_alone} tone="good" />
-              <Row label="Lacunes" items={s.lacunae} tone="gap" />
+              <Row label="Worked on" items={s.concepts_worked} />
+              <Row label="Solved alone" items={s.solved_alone} tone="good" />
+              <Row label="Gaps" items={s.lacunae} tone="gap" />
               {s.errors?.length ? (
                 <ul className="space-y-1">
                   {s.errors.map((e: any, i: number) => (
@@ -475,25 +475,25 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
             <Glasses className="h-6 w-6" />
           </div>
           <div className="flex-1 text-sm">
-            <div className="font-semibold text-ink">Séance lunettes</div>
-            <div className="text-ink-faint">Le Live démarre seul quand tu écris.</div>
+            <div className="font-semibold text-ink">Glasses session</div>
+            <div className="text-ink-faint">The live view starts on its own when you write.</div>
           </div>
           <a href={d.live_test} target="_blank" rel="noreferrer" className="rounded-lg bg-navy-900 px-3 py-2 text-[12px] font-semibold text-white hover:bg-navy-800">
-            Vue Live
+            Live view
           </a>
         </div>
       );
     case "exercise":
       return (
         <div className={box}>
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Exercice {d.concept ? `· ${d.concept}` : ""}</p>
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Exercise {d.concept ? `· ${d.concept}` : ""}</p>
           <p className="mt-1 text-lg font-bold text-navy-950">{d.exercise}</p>
         </div>
       );
     case "blocked":
       return (
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-danger-50 px-3 py-2 text-[13px] font-semibold text-danger-700 ring-1 ring-danger-200">
-          <ShieldAlert className="h-4 w-4" /> Bloqué par le Harness · {d.text}
+          <ShieldAlert className="h-4 w-4" /> Blocked by the Harness · {d.text}
         </div>
       );
     default:
@@ -501,7 +501,7 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
   }
 }
 
-const ERR: Record<string, string> = { inattention: "étourderie", method: "méthode", habit: "habitude" };
+const ERR: Record<string, string> = { inattention: "careless", method: "method", habit: "habit" };
 
 function Row({ label, items, tone }: { label: string; items: string[]; tone?: "good" | "gap" }) {
   if (!items?.length) return null;
@@ -536,7 +536,7 @@ export default function Tutor() {
   const idRef = useRef(1);
 
   useEffect(() => {
-    getOverview().then(setOverview).catch(() => setError("Le serveur StudyLens ne répond pas."));
+    getOverview().then(setOverview).catch(() => setError("The StudyLens server isn't answering."));
   }, []);
 
   useEffect(() => {
@@ -563,7 +563,7 @@ export default function Tutor() {
       try {
         receive(await talk(t));
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Erreur");
+        setError(e instanceof Error ? e.message : "Error");
       } finally {
         setBusy(false);
       }
@@ -578,7 +578,7 @@ export default function Tutor() {
       try {
         receive(await uploadCourse(file, overview?.module?.id));
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Erreur");
+        setError(e instanceof Error ? e.message : "Error");
       } finally {
         setBusy(false);
       }
@@ -594,7 +594,7 @@ export default function Tutor() {
     const rec = makeRecognition();
     if (!rec) {
       setTyping(true);
-      setError("La reconnaissance vocale n'est pas disponible dans ce navigateur (utilise Chrome ou Edge).");
+      setError("Speech recognition isn't available in this browser (use Chrome or Edge).");
       return;
     }
     window.speechSynthesis?.cancel();
@@ -651,26 +651,26 @@ export default function Tutor() {
           </span>
           <div>
             <div className="text-lg font-extrabold tracking-tight text-navy-950">StudyLens</div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-600">Tuteur IA · Mathématiques</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-600">AI tutor · Maths</div>
           </div>
         </div>
         <nav className="flex items-center gap-2">
           <span className="hidden items-center gap-1.5 rounded-full bg-subtle px-3 py-1.5 text-[12px] font-semibold text-navy-800 ring-1 ring-line sm:inline-flex">
-            <ShieldCheck className="h-4 w-4 text-navy-600" /> Harness actif
+            <ShieldCheck className="h-4 w-4 text-navy-600" /> Harness on
           </span>
           <button
             type="button"
             onClick={() => setVoiceOn((v) => !v)}
-            aria-label={voiceOn ? "Couper la voix du tuteur" : "Activer la voix du tuteur"}
+            aria-label={voiceOn ? "Mute the tutor's voice" : "Turn on the tutor's voice"}
             className="flex h-9 w-9 items-center justify-center rounded-full text-navy-800 ring-1 ring-line hover:bg-subtle"
           >
             {voiceOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
           <a href={href({ name: "glasses" })} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-semibold text-navy-800 ring-1 ring-line hover:bg-subtle">
-            <Glasses className="h-4 w-4" /> Lunettes en direct
+            <Glasses className="h-4 w-4" /> Live glasses
           </a>
           <a href={href({ name: "dashboard" })} className="inline-flex items-center gap-1.5 rounded-full bg-navy-950 px-3.5 py-2 text-[12.5px] font-semibold text-white hover:bg-navy-900">
-            <LayoutDashboard className="h-4 w-4" /> Espace académique
+            <LayoutDashboard className="h-4 w-4" /> Study space
           </a>
         </nav>
       </header>
@@ -682,13 +682,13 @@ export default function Tutor() {
             <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
               <Orb listening={listening} busy={busy} size={148} onClick={toggleMic} />
               <h1 className="mt-8 max-w-xl text-[34px] font-extrabold leading-tight tracking-tight text-navy-950 sm:text-[42px]">
-                Parle-moi.
-                <span className="block bg-gradient-to-r from-navy-600 to-navy-800 bg-clip-text text-transparent">Je m'occupe du reste.</span>
+                Talk to me.
+                <span className="block bg-gradient-to-r from-navy-600 to-navy-800 bg-clip-text text-transparent">I'll handle the rest.</span>
               </h1>
               <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-muted">
-                Tes cours, tes examens, tes lacunes : tout se fait en parlant. Ta progression se mesure toute seule, à partir de ce que tu réussis vraiment.
+                Your courses, your exams, your gaps: everything happens by talking. Your progress is measured on its own, from what you actually get right.
               </p>
-              {interim ? <p className="mt-6 text-lg font-semibold text-navy-800">« {interim} »</p> : null}
+              {interim ? <p className="mt-6 text-lg font-semibold text-navy-800">“{interim}”</p> : null}
             </div>
           ) : (
             <div className="flex-1 space-y-5 overflow-y-auto pb-4 pt-2">
@@ -706,14 +706,14 @@ export default function Tutor() {
                       <div className="rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3 text-[15px] leading-relaxed text-ink shadow-card">{m.text}</div>
                       {m.blocked ? (
                         <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-danger-50 px-3 py-1 text-[12px] font-bold text-danger-700 ring-1 ring-danger-200">
-                          <ShieldAlert className="h-3.5 w-3.5" /> Bloqué par le Harness
+                          <ShieldAlert className="h-3.5 w-3.5" /> Blocked by the Harness
                         </div>
                       ) : null}
                       {m.card && m.card.type !== "blocked" ? <CardView card={m.card} onSay={say} onFile={sendFile} /> : null}
                       {m.decision ? (
                         <p className="mt-1.5 flex items-center gap-1.5 pl-1 text-[11.5px] font-medium text-ink-faint">
                           <ShieldCheck className="h-3.5 w-3.5 text-navy-600" />
-                          Harness{m.agent === "maths" ? " · sous-agent Maths" : ""} : {m.decision}
+                          Harness{m.agent === "maths" ? " · Maths sub-agent" : ""}: {m.decision}
                         </p>
                       ) : null}
                     </div>
@@ -727,7 +727,7 @@ export default function Tutor() {
                     <span className="h-2 w-2 animate-bounce rounded-full bg-navy-600 [animation-delay:-0.1s]" />
                     <span className="h-2 w-2 animate-bounce rounded-full bg-navy-600" />
                   </span>
-                  Le Harness réfléchit…
+                  The Harness is thinking…
                 </div>
               ) : null}
               <div ref={endRef} className="h-40" />
@@ -754,18 +754,18 @@ export default function Tutor() {
               <button
                 type="button"
                 onClick={() => setTyping((t) => !t)}
-                aria-label="Écrire plutôt"
+                aria-label="Type instead"
                 className="flex h-10 w-10 items-center justify-center rounded-full text-ink-faint ring-1 ring-line hover:bg-subtle"
               >
                 <Keyboard className="h-4 w-4" />
               </button>
               {!empty ? <Orb listening={listening} busy={busy} size={68} onClick={toggleMic} /> : null}
-              <label className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink-faint ring-1 ring-line hover:bg-subtle" aria-label="Déposer un cours">
+              <label className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink-faint ring-1 ring-line hover:bg-subtle" aria-label="Upload a course">
                 <Upload className="h-4 w-4" />
                 <input type="file" accept=".pdf,.txt,.md,image/*" className="sr-only" onChange={(e) => e.target.files?.[0] && void sendFile(e.target.files[0])} />
               </label>
             </div>
-            {!empty && interim ? <p className="mt-2 text-center text-[15px] font-semibold text-navy-800">« {interim} »</p> : null}
+            {!empty && interim ? <p className="mt-2 text-center text-[15px] font-semibold text-navy-800">“{interim}”</p> : null}
             {typing ? (
               <form
                 className="mx-auto mt-3 flex max-w-xl items-center gap-2"
@@ -778,7 +778,7 @@ export default function Tutor() {
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Ou écris ici…"
+                  placeholder="Or type here…"
                   className="h-11 flex-1 rounded-full border border-line px-4 text-[15px] outline-none focus:border-navy-600"
                 />
                 <button type="submit" className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-900 text-white hover:bg-navy-800" aria-label="Envoyer">
@@ -793,7 +793,7 @@ export default function Tutor() {
         <aside className="space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-32px)] lg:self-start lg:overflow-y-auto lg:pb-4">
           <div className="rounded-2xl bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-5 text-white shadow-glow">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-200">
-              <Activity className="h-3.5 w-3.5" /> Suivi automatique
+              <Activity className="h-3.5 w-3.5" /> Automatic tracking
             </p>
             <div className="mt-3 flex items-center gap-4">
               {st ? <LevelRing xp={st.xp} level={st.level} next={st.next_level_xp} /> : null}
@@ -802,17 +802,17 @@ export default function Tutor() {
                   {st?.xp ?? 0} <span className="text-base font-semibold text-navy-200">XP</span>
                 </div>
                 <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-semibold">
-                  <Flame className="h-3.5 w-3.5 text-warning-200" /> {st?.streak_days ?? 0} {(st?.streak_days ?? 0) >= 2 ? "jours" : "jour"} de suite
+                  <Flame className="h-3.5 w-3.5 text-warning-200" /> {st?.streak_days ?? 0} {(st?.streak_days ?? 0) === 1 ? "day" : "days"} in a row
                 </div>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-4 gap-2 text-center">
               {(
                 [
-                  ["Maîtrisé", st?.mastered, "bg-navy-600"],
-                  ["Progrès", st?.progress, "bg-navy-200"],
-                  ["Lacunes", st?.gaps, "bg-warning-600"],
-                  ["Vu", st?.seen, "bg-navy-200"],
+                  ["Mastered", st?.mastered, "bg-navy-600"],
+                  ["In progress", st?.progress, "bg-navy-200"],
+                  ["Gaps", st?.gaps, "bg-warning-600"],
+                  ["Seen", st?.seen, "bg-navy-200"],
                 ] as const
               ).map(([l, v, dot]) => (
                 <div key={l} className="rounded-xl bg-white/[0.07] py-2">
@@ -826,38 +826,38 @@ export default function Tutor() {
           </div>
 
           {exam ? (
-            <Panel title="Prochain examen" icon={CalendarClock} right={<span className="text-xl font-extrabold text-navy-950">J-{exam.days}</span>}>
+            <Panel title="Next exam" icon={CalendarClock} right={<span className="text-xl font-extrabold text-navy-950">D-{exam.days}</span>}>
               <p className="text-sm font-semibold text-ink">{exam.title}</p>
-              <p className="text-[12.5px] text-ink-faint">{new Date(exam.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</p>
+              <p className="text-[12.5px] text-ink-faint">{new Date(exam.date).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</p>
             </Panel>
           ) : null}
 
-          <Panel title="Carte des notions" icon={Brain}>
+          <Panel title="Topic map" icon={Brain}>
             <ConceptChips concepts={overview?.concepts || []} />
           </Panel>
 
           {overview?.last_session ? (
-            <Panel title="Dernière séance" icon={Glasses}>
+            <Panel title="Last session" icon={Glasses}>
               <div className="space-y-2 text-[13px]">
-                <Row label="Réussi seul" items={overview.last_session.solved_alone} tone="good" />
-                <Row label="Lacunes" items={overview.last_session.lacunae} tone="gap" />
+                <Row label="Solved alone" items={overview.last_session.solved_alone} tone="good" />
+                <Row label="Gaps" items={overview.last_session.lacunae} tone="gap" />
                 <p className="font-semibold text-navy-800">→ {overview.last_session.next_step}</p>
               </div>
             </Panel>
           ) : null}
 
-          <Panel title="Le Harness en direct" icon={ShieldCheck}>
+          <Panel title="The Harness, live" icon={ShieldCheck}>
             <TraceList turns={overview?.trace || []} />
           </Panel>
 
           <button
             type="button"
-            onClick={() => void say("Pourquoi tu ne me donnes pas la réponse ?")}
+            onClick={() => void say("Why don't you give me the answer?")}
             className="flex w-full items-center gap-3 rounded-2xl border border-line bg-subtle px-4 py-3 text-left transition hover:border-navy-600"
           >
             <FlaskConical className="h-5 w-5 shrink-0 text-navy-600" />
             <span className="text-[12.5px] text-ink-muted">
-              <span className="font-bold text-navy-900">Fondé sur la recherche.</span> Rappel actif, aide progressive, répétition espacée, IA avec garde-fous.
+              <span className="font-bold text-navy-900">Built on research.</span> Active recall, step-by-step help, spaced repetition, AI with guardrails.
             </span>
           </button>
         </aside>
@@ -867,8 +867,8 @@ export default function Tutor() {
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-navy-950/70 backdrop-blur-sm">
           <div className="rounded-3xl border-2 border-dashed border-navy-200 bg-white/95 px-10 py-12 text-center">
             <Upload className="mx-auto h-10 w-10 text-navy-600" />
-            <p className="mt-3 text-xl font-extrabold text-navy-950">Dépose ton cours</p>
-            <p className="text-sm text-ink-faint">Je le lis, et les lunettes suivront la méthode du prof.</p>
+            <p className="mt-3 text-xl font-extrabold text-navy-950">Drop your course here</p>
+            <p className="text-sm text-ink-faint">I read it, and the glasses follow the teacher's method.</p>
           </div>
         </div>
       ) : null}

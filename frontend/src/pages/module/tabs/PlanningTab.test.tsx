@@ -34,8 +34,8 @@ describe("StudyPlanView", () => {
     expect(bars).toHaveLength(2);
     expect(bars[0]).toHaveStyle({ width: "100%" });
     expect(bars[1]).toHaveStyle({ width: "50%" });
-    expect(screen.getByText("Choisi par toi")).toBeInTheDocument();
-    expect(screen.getByText("Notion du module")).toBeInTheDocument();
+    expect(screen.getByText("Picked by you")).toBeInTheDocument();
+    expect(screen.getByText("Module topic")).toBeInTheDocument();
 
     const timeline = screen.getByRole("heading", { name: "Timeline" }).closest("section")!;
     expect(within(timeline).getAllByRole("heading", { level: 4 })).toHaveLength(3);

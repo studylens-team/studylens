@@ -29,20 +29,20 @@ export function ModuleCard({ module, stats, statsLoading = false, nextExam }: Mo
   const unavailable = stats?.unavailable ?? [];
 
   const xpText = unavailable.includes("xp")
-    ? "XP indisponible"
+    ? "XP unavailable"
     : stats?.xp
-      ? `${stats.xp.total_xp} XP · Niveau ${stats.xp.level}`
+      ? `${stats.xp.total_xp} XP · Level ${stats.xp.level}`
       : "—";
   const scoreText = unavailable.includes("progress")
-    ? "Stats QCM indisponibles"
+    ? "QCM stats unavailable"
     : stats?.progress
-      ? `${stats.progress.quizzes} QCM · meilleur ${stats.progress.best_percentage}%`
+      ? `${stats.progress.quizzes} QCM · best ${stats.progress.best_percentage}%`
       : "—";
   const examText = unavailable.includes("exams")
-    ? "Dates indisponibles"
+    ? "Dates unavailable"
     : nextExam
-      ? `Examen ${countdownText(nextExam).toLowerCase()}`
-      : "Aucun examen prévu";
+      ? `Exam ${countdownText(nextExam).toLowerCase()}`
+      : "No exam planned";
 
   return (
     <a
@@ -54,9 +54,9 @@ export function ModuleCard({ module, stats, statsLoading = false, nextExam }: Mo
     >
       <h3 className="truncate text-[16px] font-bold leading-[22px] text-navy-950">{module.title}</h3>
       <p className="mt-0.5 line-clamp-2 min-h-[36px] text-[13px] leading-[18px] text-ink-muted">
-        {module.description || "Pas de description"}
+        {module.description || "No description"}
       </p>
-      <ProgressBar className="mt-3" value={mastery} label="Maîtrise" showValue />
+      <ProgressBar className="mt-3" value={mastery} label="Mastery" showValue />
       {stats ? (
         <ul className="mt-3 space-y-1.5">
           <Fact icon={Zap} muted={unavailable.includes("xp")}>
@@ -76,7 +76,7 @@ export function ModuleCard({ module, stats, statsLoading = false, nextExam }: Mo
           <Skeleton className="h-4 w-3/5" />
         </div>
       ) : (
-        <p className="mt-3 text-[13px] text-ink-faint">Statistiques indisponibles</p>
+        <p className="mt-3 text-[13px] text-ink-faint">Stats unavailable</p>
       )}
     </a>
   );

@@ -97,7 +97,7 @@ function Sheet({ lines, small = false }: { lines: PageLine[]; small?: boolean })
     >
       <span aria-hidden="true" className="absolute inset-y-0 left-3 w-px bg-danger-200" />
       {lines.length === 0 ? (
-        <p className="py-6 text-center text-sm text-ink-faint">La feuille apparaît ici dès que les lunettes la voient.</p>
+        <p className="py-6 text-center text-sm text-ink-faint">The worksheet shows up here as soon as the glasses see it.</p>
       ) : (
         <ul className={small ? "space-y-0" : "space-y-0.5"}>
           {lines.map((l, i) => (
@@ -135,7 +135,7 @@ function Decision({ text }: { text?: string }) {
     <p className="mt-2 flex items-start gap-1.5 text-[12px] font-medium text-ink-faint">
       <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy-600" />
       <span>
-        <span className="font-semibold text-navy-800">Décision du Harness :</span> {text}
+        <span className="font-semibold text-navy-800">Harness decision:</span> {text}
       </span>
     </p>
   );
@@ -145,19 +145,19 @@ function HarnessCard({ e }: { e: LiveEvent }) {
   const det = e.detected || { concept: null, mistake: null, step: null };
   if (e.tool === "memory_recall" && e.reminder) {
     return (
-      <Shell icon={History} tone="bg-navy-900 text-white" title="Mémoire · rappel au début de la séance">
+      <Shell icon={History} tone="bg-navy-900 text-white" title="Memory · reminder at the start of the session">
         <p className="text-[14px] font-semibold text-navy-950">
-          {e.reminder.when === "hier" ? "Hier" : e.reminder.when} : « {e.reminder.mistake} »
+          {e.reminder.when === "hier" ? "Yesterday" : e.reminder.when}: “{e.reminder.mistake}”
         </p>
         <p className="text-[12.5px] text-ink-faint">
-          {e.reminder.concept} · déjà {e.reminder.count} fois · lu dans la mémoire de l'élève
+          {e.reminder.concept} · {e.reminder.count} times already · read from the student's memory
         </p>
       </Shell>
     );
   }
   if (e.blocked) {
     return (
-      <Shell icon={ShieldAlert} tone="bg-danger-600 text-white" title="Bloqué par le Harness">
+      <Shell icon={ShieldAlert} tone="bg-danger-600 text-white" title="Blocked by the Harness">
         <p className="text-[14px] font-semibold text-danger-700">{e.caption}</p>
         <Decision text={e.decision} />
       </Shell>
@@ -167,7 +167,7 @@ function HarnessCard({ e }: { e: LiveEvent }) {
     const n = e.hints_given || 1;
     const max = e.max_hints || 3;
     return (
-      <Shell icon={Lightbulb} tone="bg-navy-600 text-white" title={`Indice ${n} sur ${max} · sans la réponse`}>
+      <Shell icon={Lightbulb} tone="bg-navy-600 text-white" title={`Hint ${n} of ${max} · without the answer`}>
         <div className="flex items-center gap-2">
           {Array.from({ length: max }).map((_, i) => (
             <span
@@ -177,7 +177,7 @@ function HarnessCard({ e }: { e: LiveEvent }) {
                 (i < n ? "bg-navy-600 text-white" : "bg-subtle text-ink-faint ring-1 ring-line")
               }
             >
-              {i < max ? `Indice ${i + 1}` : ""}
+              {i < max ? `Hint ${i + 1}` : ""}
             </span>
           ))}
           <span className="flex h-7 flex-1 items-center justify-center rounded-lg bg-subtle text-[11px] font-bold text-ink-faint ring-1 ring-dashed ring-line">
@@ -190,8 +190,8 @@ function HarnessCard({ e }: { e: LiveEvent }) {
   }
   if (e.tool === "new_exercise") {
     return (
-      <Shell icon={Target} tone="bg-navy-800 text-white" title="Exercice ciblé sur le point faible">
-        <p className="text-[13.5px] font-semibold text-navy-950">Vise : « {det.mistake} »</p>
+      <Shell icon={Target} tone="bg-navy-800 text-white" title="Exercise aimed at the weak spot">
+        <p className="text-[13.5px] font-semibold text-navy-950">Targets: “{det.mistake}”</p>
         <Decision text={e.decision} />
       </Shell>
     );
@@ -199,13 +199,13 @@ function HarnessCard({ e }: { e: LiveEvent }) {
   if (e.error_type && e.error_type in ERROR_KINDS) {
     const k = ERROR_KINDS[e.error_type as ErrorKind];
     const title =
-      e.error_type === "habit" ? "Habitude : le même piège qu'hier" : e.error_type === "inattention" ? "Erreur d'inattention" : "Erreur de méthode";
+      e.error_type === "habit" ? "Habit: the same trap as yesterday" : e.error_type === "inattention" ? "Careless mistake" : "Method mistake";
     return (
-      <Shell icon={k.icon} tone={k.solid + " text-white"} title={title} right={e.proactive ? <Chip>Intervient seul, après un silence</Chip> : null}>
+      <Shell icon={k.icon} tone={k.solid + " text-white"} title={title} right={e.proactive ? <Chip>Steps in on its own after a silence</Chip> : null}>
         <p className={"text-[14px] font-semibold " + k.text}>{det.mistake}</p>
         <p className="text-[12px] text-ink-faint">
           {e.concept || det.concept}
-          {det.step ? ` · ligne ${det.step}` : ""} · gardé en mémoire
+          {det.step ? ` · line ${det.step}` : ""} · saved to memory
         </p>
         <Decision text={e.decision} />
       </Shell>
@@ -213,20 +213,20 @@ function HarnessCard({ e }: { e: LiveEvent }) {
   }
   if (e.tool === "check_work" && e.streak) {
     return (
-      <Shell icon={CheckCircle2} tone="bg-gradient-to-br from-navy-600 to-navy-900 text-white" title="Juste · confirmé sur la photo">
+      <Shell icon={CheckCircle2} tone="bg-gradient-to-br from-navy-600 to-navy-900 text-white" title="Correct · confirmed on the photo">
         <div className="flex items-center gap-3">
           <StreakDots n={e.streak.streak} of={e.streak.needed} />
           <p className="text-[14px] font-bold text-navy-950">
-            {e.streak.streak} sur {e.streak.needed} pour maîtriser « {e.concept} »
+            {e.streak.streak} of {e.streak.needed} to master “{e.concept}”
           </p>
         </div>
-        <p className="mt-1 text-[12px] text-ink-faint">Réussi seul, sans solution : +10 XP. Vu n'est pas maîtrisé, il faut 3 réussites d'affilée.</p>
+        <p className="mt-1 text-[12px] text-ink-faint">Solved alone, without the solution: +10 XP. Seen is not mastered: it takes 3 in a row.</p>
         <Decision text={e.decision} />
       </Shell>
     );
   }
   return (
-    <Shell icon={ShieldCheck} tone="bg-navy-600 text-white" title={e.caption || "Vérification"}>
+    <Shell icon={ShieldCheck} tone="bg-navy-600 text-white" title={e.caption || "Check"}>
       <Decision text={e.decision} />
     </Shell>
   );
@@ -268,8 +268,8 @@ function Bubble({ e }: { e: LiveEvent }) {
     return (
       <div className="flex animate-[slideUp_.4s_ease] justify-end">
         <div className="max-w-[78%]">
-          <p className="mb-1 text-right text-[11px] font-bold uppercase tracking-wider text-ink-faint">Élève · lunettes</p>
-          <div className="rounded-2xl rounded-br-md bg-navy-900 px-4 py-2.5 text-[16px] font-medium text-white shadow-card">« {e.text} »</div>
+          <p className="mb-1 text-right text-[11px] font-bold uppercase tracking-wider text-ink-faint">Student · glasses</p>
+          <div className="rounded-2xl rounded-br-md bg-navy-900 px-4 py-2.5 text-[16px] font-medium text-white shadow-card">“{e.text}”</div>
         </div>
       </div>
     );
@@ -280,7 +280,7 @@ function Bubble({ e }: { e: LiveEvent }) {
         <Sparkles className="h-4 w-4" />
       </span>
       <div className="max-w-[78%]">
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-ink-faint">Tuteur · voix dans les lunettes</p>
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-ink-faint">Tutor · voice in the glasses</p>
         <div className="rounded-2xl rounded-tl-md border border-line bg-white px-4 py-2.5 text-[16px] leading-relaxed text-ink shadow-card">{e.text}</div>
       </div>
     </div>
@@ -359,9 +359,9 @@ export default function GlassesLive() {
             <GlassesIcon className="h-5 w-5" />
           </span>
           <div>
-            <div className="text-lg font-extrabold tracking-tight text-navy-950">StudyLens · Séance lunettes</div>
+            <div className="text-lg font-extrabold tracking-tight text-navy-950">StudyLens · Glasses session</div>
             <div className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-navy-600">
-              Élève s1 · Mouad · Français · source Lunettes
+              Student s1 · Mouad · French · from the glasses
             </div>
           </div>
         </div>
@@ -373,7 +373,7 @@ export default function GlassesLive() {
             }
           >
             <span className={"h-2.5 w-2.5 rounded-full " + (live ? "animate-pulse bg-danger-600" : "bg-ink-faint")} />
-            {live ? "En direct des lunettes" : events.length ? "Séance terminée" : "En attente des lunettes"}
+            {live ? "Live from the glasses" : events.length ? "Session over" : "Waiting for the glasses"}
           </span>
           {clock && !/[?&]noclock=1/.test(window.location.hash) ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-navy-950 px-3.5 py-1.5 text-[13px] font-bold tabular-nums text-white">
@@ -381,22 +381,22 @@ export default function GlassesLive() {
             </span>
           ) : null}
           <span className="hidden items-center gap-1.5 rounded-full bg-subtle px-3 py-1.5 text-[12px] font-semibold text-navy-800 ring-1 ring-line md:inline-flex">
-            <ShieldCheck className="h-4 w-4 text-navy-600" /> Harness actif
+            <ShieldCheck className="h-4 w-4 text-navy-600" /> Harness on
           </span>
           <a href={href({ name: "tutor" })} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-semibold text-navy-800 ring-1 ring-line hover:bg-subtle">
-            <MessageCircle className="h-4 w-4" /> Parler au tuteur
+            <MessageCircle className="h-4 w-4" /> Talk to the tutor
           </a>
           <a href={href({ name: "dashboard" })} className="inline-flex items-center gap-1.5 rounded-full bg-navy-950 px-3.5 py-2 text-[12.5px] font-semibold text-white hover:bg-navy-900">
-            <GraduationCap className="h-4 w-4" /> Espace académique
+            <GraduationCap className="h-4 w-4" /> Study space
           </a>
           {!live && !replaying ? (
             <button
               type="button"
               onClick={() => void startReplay(1)}
-              title="Rejoue la séance de la démo, avec le vrai Harness"
+              title="Replays the demo session with the real Harness"
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-semibold text-ink-faint hover:bg-subtle"
             >
-              <PlayCircle className="h-4 w-4" /> Rejouer la démo
+              <PlayCircle className="h-4 w-4" /> Replay the demo
             </button>
           ) : null}
         </div>
@@ -407,18 +407,18 @@ export default function GlassesLive() {
         <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto">
           <section>
             <h3 className="mb-2 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.1em] text-ink-muted">
-              <Camera className="h-4 w-4 text-navy-600" /> Ce que voient les lunettes
+              <Camera className="h-4 w-4 text-navy-600" /> What the glasses see
             </h3>
             <Sheet lines={page} />
           </section>
           {recall ? (
             <section className="rounded-2xl bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-4 text-white shadow-glow">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-navy-200">
-                <History className="h-3.5 w-3.5" /> Mémoire de l'élève
+                <History className="h-3.5 w-3.5" /> Student memory
               </p>
-              <p className="mt-2 text-[14px] font-semibold leading-snug">« {recall.mistake} »</p>
+              <p className="mt-2 text-[14px] font-semibold leading-snug">“{recall.mistake}”</p>
               <p className="mt-1 text-[12px] text-navy-200">
-                {recall.concept} · {recall.when} · {recall.count} fois
+                {recall.concept} · {recall.when} · {recall.count} times
               </p>
             </section>
           ) : null}
@@ -428,9 +428,9 @@ export default function GlassesLive() {
         <section className="flex min-h-0 flex-col rounded-3xl border border-line bg-subtle/60">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <p className="flex items-center gap-2 text-[13px] font-bold text-navy-900">
-              <Brain className="h-4 w-4 text-navy-600" /> La séance, telle que le Harness la vit
+              <Brain className="h-4 w-4 text-navy-600" /> The session, as the Harness lives it
             </p>
-            <p className="text-[12px] text-ink-faint">Rien à taper : tout arrive des lunettes</p>
+            <p className="text-[12px] text-ink-faint">Nothing to type: everything comes from the glasses</p>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5">
             {shown.length === 0 ? (
@@ -438,8 +438,8 @@ export default function GlassesLive() {
                 <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white shadow-card">
                   <GlassesIcon className="h-9 w-9 text-navy-600" />
                 </span>
-                <p className="mt-4 text-xl font-extrabold text-navy-950">Mets tes lunettes et lance le live.</p>
-                <p className="mt-1 max-w-md text-sm text-ink-faint">Chaque phrase, chaque erreur, chaque indice s'affiche ici en direct, et la progression se met à jour toute seule.</p>
+                <p className="mt-4 text-xl font-extrabold text-navy-950">Put on your glasses and start the live session.</p>
+                <p className="mt-1 max-w-md text-sm text-ink-faint">Every sentence, mistake and hint shows up here live, and progress updates on its own.</p>
               </div>
             ) : null}
             {shown.map((e) => {
@@ -447,13 +447,13 @@ export default function GlassesLive() {
               if (e.kind === "harness") return <HarnessCard key={e.seq} e={e} />;
               if (e.kind === "photo_request")
                 return (
-                  <Shell key={e.seq} icon={Camera} tone="bg-navy-200 text-navy-950" title="Image floue : le tuteur demande une photo nette" />
+                  <Shell key={e.seq} icon={Camera} tone="bg-navy-200 text-navy-950" title="Blurry image: the tutor asks for a sharp photo" />
                 );
               if (e.kind === "photo")
                 return (
-                  <Shell key={e.seq} icon={Camera} tone="bg-navy-600 text-white" title="Photo nette prise par les lunettes">
+                  <Shell key={e.seq} icon={Camera} tone="bg-navy-600 text-white" title="Sharp photo taken by the glasses">
                     {e.picture ? (
-                      <img src={e.picture} alt="Photo de la feuille" className="max-h-56 rounded-lg" />
+                      <img src={e.picture} alt="Photo of the worksheet" className="max-h-56 rounded-lg" />
                     ) : (
                       <div className="max-w-[380px]">
                         <Sheet lines={e.lines || []} small />
@@ -463,10 +463,10 @@ export default function GlassesLive() {
                 );
               if (e.kind === "session_end")
                 return (
-                  <Shell key={e.seq} icon={CheckCircle2} tone="bg-navy-950 text-white" title="Fin de séance · résumé écrit dans l'Espace académique">
+                  <Shell key={e.seq} icon={CheckCircle2} tone="bg-navy-950 text-white" title="End of session · summary written to the Study space">
                     <p className="text-[13.5px] text-ink-muted">{e.summary?.next_step}</p>
                     <a href={href({ name: "dashboard" })} className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-bold text-navy-800 hover:underline">
-                      Voir les erreurs rangées <ArrowRight className="h-4 w-4" />
+                      See the sorted mistakes <ArrowRight className="h-4 w-4" />
                     </a>
                   </Shell>
                 );
@@ -479,7 +479,7 @@ export default function GlassesLive() {
 
         {/* live indicators */}
         <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto">
-          <Indicator label="Erreurs de la séance">
+          <Indicator label="Mistakes this session">
             <div className="space-y-2">
               {ERROR_ORDER.map((k) => {
                 const s = ERROR_KINDS[k];
@@ -500,7 +500,7 @@ export default function GlassesLive() {
             </div>
           </Indicator>
 
-          <Indicator label="Échelle d'indices">
+          <Indicator label="Hint ladder">
             <div className="flex items-center gap-1.5">
               {Array.from({ length: hints.max }).map((_, i) => (
                 <span key={i} className={"h-2.5 flex-1 rounded-full transition-colors duration-500 " + (i < hints.n ? "bg-navy-600" : "bg-line")} />
@@ -509,13 +509,13 @@ export default function GlassesLive() {
             </div>
             <p className="mt-2 text-[13px] text-ink-muted">
               <span className="font-bold text-navy-950">
-                {hints.n} indice{hints.n > 1 ? "s" : ""} sur {hints.max}
+                {hints.n} hint{hints.n === 1 ? "" : "s"} of {hints.max}
               </span>{" "}
-              · la solution seulement après le {hints.max}e
+              · the solution only after hint {hints.max}
             </p>
           </Indicator>
 
-          <Indicator label="Maîtrise · équations du premier degré">
+          <Indicator label="Mastery · linear equations">
             <div className="flex items-center gap-4">
               <div className="text-4xl font-extrabold tabular-nums text-navy-950">
                 {streak?.streak ?? concept?.streak ?? 0}
@@ -523,25 +523,25 @@ export default function GlassesLive() {
               </div>
               <div className="flex-1">
                 <StreakDots n={streak?.streak ?? concept?.streak ?? 0} of={streak?.needed ?? 3} />
-                <p className="mt-1.5 text-[12px] text-ink-faint">réussites seul d'affilée · 3 pour maîtriser</p>
+                <p className="mt-1.5 text-[12px] text-ink-faint">solved alone in a row · 3 to master</p>
               </div>
             </div>
           </Indicator>
 
           <section className="rounded-2xl bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-4 text-white shadow-glow">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-navy-200">Suivi automatique</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-navy-200">Automatic tracking</p>
             <div className="mt-2 flex items-end gap-4">
               <div className="text-3xl font-extrabold leading-none">
                 {st?.xp ?? 0} <span className="text-sm font-semibold text-navy-200">XP</span>
               </div>
-              <div className="text-[12.5px] font-semibold text-navy-200">Niveau {st?.level ?? 1}</div>
+              <div className="text-[12.5px] font-semibold text-navy-200">Level {st?.level ?? 1}</div>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               {(
                 [
-                  ["Maîtrisé", st?.mastered],
-                  ["En progrès", st?.progress],
-                  ["Lacunes", st?.gaps],
+                  ["Mastered", st?.mastered],
+                  ["In progress", st?.progress],
+                  ["Gaps", st?.gaps],
                 ] as const
               ).map(([l, v]) => (
                 <div key={l} className="rounded-xl bg-white/[0.08] py-2">
