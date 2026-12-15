@@ -132,8 +132,8 @@ class StartScriptTest(unittest.TestCase):
             env = Path(d) / ".env"
             env.write_text("USE_MOCKS=0\n", encoding="utf-8")
             lines = start_demo.check_env(demo=False, env_file=env)
-        self.assertTrue(any(l.startswith("!") and "OPENAI_API_KEY" in l for l in lines))
-        self.assertFalse(any("sk-" in l for l in lines))
+        self.assertTrue(any(line.startswith("!") and "OPENAI_API_KEY" in line for line in lines))
+        self.assertFalse(any("sk-" in line for line in lines))
 
     def test_check_only_in_demo_mode_starts_nothing(self):
         out = io.StringIO()

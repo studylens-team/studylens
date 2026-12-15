@@ -22,7 +22,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - name: Lint (unused imports, undefined names)
-        run: ruff check --select F .
+        run: ruff check --select F,E741,B007 .
       - name: Glasses tutor and orchestrator
         run: python -m pytest -q tests
       - name: Study space

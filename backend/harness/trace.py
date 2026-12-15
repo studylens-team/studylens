@@ -33,7 +33,7 @@ def summarize(name: str, result, lang: str = "en") -> str:
     if name == "transcribe":
         return f'{"entendu" if fr else "heard"} "{_short(result)}"'
     if name == "read_photo":
-        lines = [l for l in str(result or "").splitlines() if l.strip()]
+        lines = [line for line in str(result or "").splitlines() if line.strip()]
         first = _short(lines[0]) if lines else ""
         return (f"{count(len(lines), 'ligne lue', True, 'lignes lues')} : {first}" if fr
                 else f"read {count(len(lines), 'line')}: {first}")

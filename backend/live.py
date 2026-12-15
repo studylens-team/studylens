@@ -307,7 +307,7 @@ def instructions(course: str = None, settings: dict = None, reminder: dict = Non
     if course:
         parts.append(COURSE_RULES.format(course=course[:COURSE_MAX_CHARS]))
         if method:
-            parts.append(METHOD_RULES.format(lines="\n".join("- " + l for l in method)))
+            parts.append(METHOD_RULES.format(lines="\n".join("- " + step for step in method)))
     return "\n\n".join(parts)
 
 

@@ -104,7 +104,7 @@ def main(argv=None) -> int:
     lines = check_env(args.demo)
     for line in lines:
         print("  " + line)
-    blocking = [l for l in lines if l.startswith("!") and ("OPENAI_API_KEY" in l or "no .env" in l)]
+    blocking = [line for line in lines if line.startswith("!") and ("OPENAI_API_KEY" in line or "no .env" in line)]
     ip = lan_ip()
     server = f"http://{ip}:{args.port}"
     print(f"\nServer address for the app: {server}")

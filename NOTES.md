@@ -606,3 +606,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 · Last French labels in the web app (Adam5107, with Claude)
 - What: `frontend/index.html` says `lang="en"` and has a meta description; the tutor chat's send button reads "Send" for screen readers, and its text box has a label. `frontend/dist` rebuilt.
 - Tests: tsc, vitest 83 passed, build ok.
+
+## Dec 15 · Clearer names, stricter lint (Adam5107, with Claude)
+- What: one-letter `l` loop names renamed to `line` or `step`; the step checker walks its equations with `itertools.pairwise`. CI's ruff now also checks E741 (ambiguous names) and B007 (unused loop variables).
+- Tests: 459 passed (USE_MOCKS=1), forge_tests 160 passed, `ruff check --select F,E741,B007 .` clean.
