@@ -551,9 +551,9 @@ export default function Dashboard() {
           hint={
             attemptsUnavailable
               ? "Activité en partie indisponible"
-              : studyStreak === 1
-                ? "jour"
-                : "jours"
+              : studyStreak >= 2 // French: 0 and 1 take the singular
+                ? "jours"
+                : "jour"
           }
         />
       </StatRow>

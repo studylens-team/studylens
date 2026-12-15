@@ -210,6 +210,7 @@ describe("Dashboard", () => {
     await screen.findByText("Final exam");
     const streak = screen.getByText("Série de jours", { selector: "dt" }).closest("div")!;
     expect(within(streak).getByText("0")).toBeInTheDocument();
+    expect(within(streak).getByText("jour")).toBeInTheDocument(); // French: "0 jour", singular
   });
 
   it("opens the New module dialog and creates a module", async () => {
