@@ -59,6 +59,14 @@ class MathCheckInTheHarnessTest(TempDb):
     def test_page_steps_split_on_arrows_and_drop_labels(self):
         self.assertEqual(flow._page_steps("Étape 1 : 2x = 4\n2) x = 2 ⇒ x=2"), ["2x = 4", "x = 2", "x=2"])
 
+    def test_page_steps_split_on_equivalences_semicolons_and_donc(self):
+        three = ["2x + 3 = 7", "2x = 4", "x = 2"]
+        for page in ("2x + 3 = 7 <=> 2x = 4 <=> x = 2", "2x + 3 = 7 ⇔ 2x = 4 ⇔ x = 2",
+                     "2x + 3 = 7; 2x = 4; x = 2", "2x + 3 = 7 donc 2x = 4 d'où x = 2", "2x + 3 = 7 -> 2x = 4 -> x = 2"):
+            self.assertEqual(flow._page_steps(page), three, page)
+        # "ou" joins two solutions, it does not start a new step
+        self.assertEqual(flow._page_steps("x^2 = 4 ⇔ x = 2 ou x = -2"), ["x^2 = 4", "x = 2 ou x = -2"])
+
     def test_live_turn_checks_the_steps_too(self):
         with mock.patch.object(mocks, "read_photo", return_value=SLIP), \
                 mock.patch.object(mocks, "check_work", wraps=mocks.check_work) as check:

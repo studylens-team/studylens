@@ -492,8 +492,9 @@ def _diagnosis(tools, kind, page, transcript, detected, student_id, before=None)
     return t("pause", where=where, mistake=mistake, principle=principle)
 
 
-# Where a written step ends and the next begins on a page: new lines and arrows.
-_STEP_SPLIT = re.compile(r"\n|→|⇒|⟹|=>")
+# Where a written step ends and the next begins on a page: new lines, arrows, "⇔" (and "<=>",
+# matched before "=>" so no "<" is left on a step), a semicolon, or "donc" / "d'où" / "so" between two steps.
+_STEP_SPLIT = re.compile(r"\n|<=>|<->|=>|->|[→⇒⟹⇔⟺↔;]|\s(?:donc|alors|d['’]o[uù]|so|then|hence|thus)\s", re.I)
 # "Étape 2 :" or "1)" before an equation
 _STEP_LABEL = re.compile(r"^\s*(?:[^=:]{0,20}:|\d+[.)])\s*")
 
