@@ -52,6 +52,16 @@ class SpeechLeaksTest(unittest.TestCase):
             self.assertFalse(guard.leaks_answer(text), text)
         self.assertFalse(guard.speech_leaks("Oui, la solution est 2, bravo !", "j'ai trouvé x = 2"))
 
+    def test_what_you_should_get_is_a_value(self):
+        for text in ("Tu devrais trouver 4.", "You should get 4.", "Ta réponse finale devrait être 2.",
+                     "Your answer should be minus three.", "La valeur de x est 2."):
+            self.assertTrue(guard.leaks_answer(text), text)
+            self.assertTrue(guard.speech_leaks(text), text)
+        for text in ("Tu devrais trouver 2 solutions.", "Tu devrais trouver une valeur négative.",
+                     "Tu devrais avoir 2x d'un côté.", "You should get a positive number.", "Tu devrais trouver 4 ?"):
+            self.assertFalse(guard.leaks_answer(text), text)
+        self.assertFalse(guard.speech_leaks("Oui, tu devrais trouver 4, c'est ça.", "j'ai trouvé 4"))
+
     def test_teaching_and_questions_pass(self):
         for text in ("Que vaut x si tu divises par -2 ?", "Regarde le signe du 10.",
                      "Divise les deux membres par moins deux.", "Commence par développer.", ""):

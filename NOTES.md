@@ -528,3 +528,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: students often chain steps on one line. "2x + 3 = 7 <=> 2x = 4 <=> x = 2" was split on "=>", which left a "<" on each step, so the sympy check couldn't read them; "⇔", ";", "->" and "donc" / "d'où" between two steps didn't split at all. All of them now give one step each, so the symbolic check sees the whole line. "x = 2 ou x = -2" stays one step.
 - Tests: `tests/test_math_check_wiring.py`.
 - Needs: nothing.
+
+## Dec 15, "tu devrais trouver 4" counts as giving the answer (backend/harness/guard.py)
+- Did: the answer guard let through "Tu devrais trouver 4.", "You should get 4.", "Ta réponse finale devrait être 2.", "Your answer should be minus three." and "La valeur de x est 2.". These now count as stating the answer, in hints and in the live tutor's speech. A number that isn't a value ("tu devrais trouver 2 solutions", "tu devrais avoir 2x d'un côté") and questions still pass, and the live tutor may still confirm a value the student said first.
+- Tests: `tests/test_output_guard.py`.
+- Needs: nothing.
