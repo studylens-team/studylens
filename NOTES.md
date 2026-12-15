@@ -518,3 +518,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: "create a module called algebra" opened the progress map; it now creates the module "Algebra" ("called", "named", "appelé" are skipped in the title). "What was my last mistake?" and "c'était quoi ma dernière erreur ?" now read the last session. "merci", "thanks" and "choukran" get a short reply instead of the help text (a thanks followed by maths still goes to the maths). "how many days until my exam?" and "c'est quand mon examen ?" give the next exam date, or ask for it when none is saved.
 - Tests: cases added to `tests/test_talk_phrasing.py`.
 - Needs: nothing.
+
+## Dec 15, chat exercise fix and more English (orchestrator/talk.py)
+- Did: "give me an exercise" with no weak spot measured yet answered "Voici un exercice : Pas encore de point faible..." (the tool's message shown as the exercise). It now gives a real starter exercise. English now works for "why don't you give me the answer?" (research card), "here is my course" (upload card), "set hints to 2", "turn off / allow the solution" (settings), and "I need a hint" (maths). "help" and "what can you do?" get the same help text but are no longer logged as not understood.
+- Tests: cases added to `tests/test_talk_phrasing.py`.
+- Needs: nothing.

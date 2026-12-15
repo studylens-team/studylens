@@ -272,7 +272,8 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
         return _create_exam(student_id, text, raw)
     if _has(text, "examen", "exam") and _has(text, "quand", "combien", "when", "how many", "how long", "reste"):
         return _next_exam(student_id)
-    if _has(text, "cours", "pdf", "document", "chapitre") and _has(text, "ajout", "envoi", "voici", "upload", "charge", "mettre", "met "):
+    if _has(text, "cours", "pdf", "document", "chapitre") and _has(text, "ajout", "envoi", "voici", "upload", "charge", "mettre", "met ",
+                                                                         "here is", "here's", "add", "send", "attach"):
         decide("ask for the course file (the only thing to drop)", "demander le fichier du cours")
         mod = _module(student_id, text)
         return {"reply": "Dépose ton cours ici (PDF, photo ou texte). Je le lis, j'extrais la méthode du prof, "
@@ -289,15 +290,17 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
         decide("show the Harness trace", "montrer la trace du Harness")
         return {"reply": "Voici ce que le Harness a décidé sur tes derniers échanges, outil par outil.",
                 "card": {"type": "trace", "data": memory.get_traces(student_id, 8)}, "save_trace": False}
-    if _has(text, "pourquoi tu", "science", "recherche", "article", "pedagog", "methode du tuteur", "comment tu m'aides"):
+    if _has(text, "pourquoi tu", "science", "recherche", "article", "pedagog", "methode du tuteur", "comment tu m'aides",
+            "why don't you", "why won't you", "why do you not", "how do you help", "your method"):
         decide("explain the research behind the tutor", "expliquer la recherche derrière le tuteur")
         return {"reply": "Je ne te donne pas la réponse parce que la recherche montre qu'on apprend en cherchant, "
                          "avec une aide qui diminue. Une IA sans garde-fou fait mieux réussir l'entraînement "
                          "mais moins bien l'examen (Bastani et al., PNAS 2025). Voici les principes que je suis.",
                 "card": {"type": "research", "data": {"research": registry.RESEARCH,
                                                       "connectors": registry.CONNECTORS}}}
-    settings_word = _has(text, "indice", "solution", "langue", "reglage", "parent")
-    settings_value = re.search(r"\d", text) or _has(text, "desactiv", "coupe", "active", "anglais", "francais", "reglage")
+    settings_word = _has(text, "indice", "solution", "langue", "reglage", "parent", "hint", "language", "setting")
+    settings_value = re.search(r"\d", text) or _has(text, "desactiv", "coupe", "active", "anglais", "francais", "reglage",
+                                                    "turn off", "turn on", "disable", "enable", "allow", "english", "french")
     # "parle-moi en anglais", "le tuteur parle français", "speak english"
     speak = _has(text, r"(?:parle|parler|speak)(?:[- ]?moi| to me)?(?: en| in)? (?:anglais|francais|english|french)")
     if (settings_word and settings_value) or speak:
@@ -335,7 +338,10 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
         return _exercise(student_id)
     if _has(text, "module", "matiere", "cours"):
         return _progress(student_id)
-    decide("not understood: offer what can be said", "pas compris : proposer ce qu'on peut dire")
+    if _has(text, r"help\b", r"aide\b", "what can you", "tu sais faire", "tu peux faire", "que peux-tu"):
+        decide("list what the student can say", "lister ce que l'élève peut dire")
+    else:
+        decide("not understood: offer what can be said", "pas compris : proposer ce qu'on peut dire")
     return {"reply": "Je peux suivre tes cours, tes examens et tes lacunes. Dis-moi par exemple : "
                      "« j'ai un examen d'algèbre le 20 décembre », « où j'en suis ? », "
                      "« fais-moi un QCM sur ma lacune » ou lis-moi ton exercice.", "card": None}
@@ -344,7 +350,7 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
 def _maths_like(text: str) -> bool:
     return bool(re.search(r"[0-9x)]\s*[=+\-*/^]\s*-?\s*[0-9x(]", text)) or _has(
         text, "verifie", "equation", "derivee", "deriver", "resoudre", "aide-moi", "aide moi", "je bloque", "bloque sur", "suis bloque",
-        "donne-moi la reponse", "dis-moi juste", "c'est quoi x", "indice")
+        "donne-moi la reponse", "dis-moi juste", "c'est quoi x", "indice", "hint")
 
 
 def _target_concept(student_id: str, text: str):
@@ -433,8 +439,8 @@ def _plan(student_id: str, text: str) -> dict:
 
 
 def _create_module(student_id: str, raw: str) -> dict:
-    m = re.search(r"(?:module|matiere|matière|subject)\s+(?:called |named |appel[ée]e? |nomm[ée]e? |for |de |d'|du |des |sur |en |:)?\s*(.+)$",
-                  raw, re.I)
+    m = re.search(r"(?:module|matiere|matière|subject)\s+"
+                  r"(?:called |named |appel[ée]e? |nomm[ée]e? |for |de |d'|du |des |sur |en |:)?\s*(.+)$", raw, re.I)
     title = (m.group(1).strip(" .!?\"'«»") if m else "").strip()[:80] or "Nouveau module"
     title = title[:1].upper() + title[1:]
     from app.schemas import ModuleCreate
@@ -483,13 +489,14 @@ def _settings(student_id: str, text: str) -> dict:
         return {"reply": "Les réglages sont protégés par le code parent. Ouvre la page Réglages.",
                 "card": {"type": "settings", "data": memory.get_settings(student_id)}}
     changes = {}
-    m = re.search(r"(\d+)\s*indice", text) or re.search(r"indices?\D{0,12}(\d+)", text)
+    m = (re.search(r"(\d+)\s*(?:indice|hint)", text) or re.search(r"indices?\D{0,12}(\d+)", text)
+         or re.search(r"hints?\D{0,12}(\d+)", text))
     if m:
         changes["max_hints"] = int(m.group(1))
     if "solution" in text:
-        if _has(text, "desactiv", "coupe", "enleve", "jamais", "pas de solution", "off"):
+        if _has(text, "desactiv", "coupe", "enleve", "jamais", "pas de solution", "off", "disable", "never", "no solution"):
             changes["allow_solution"] = False
-        elif _has(text, "activ", "autorise", "remet"):
+        elif _has(text, "activ", "autorise", "remet", "enable", "allow", "turn on", r"on\b"):
             changes["allow_solution"] = True
     if "anglais" in text or "english" in text:
         changes["language"] = "en"
@@ -539,15 +546,24 @@ def _last_session(student_id: str) -> dict:
     return {"reply": reply, "card": {"type": "summary", "data": items}}
 
 
+STARTER_EXERCISE = "Résous 3(x − 1) + 2 = 3 + 5x."
+
+
 def _exercise(student_id: str) -> dict:
     from backend.harness import flow
-    tracing.decide("a new exercise on the weakest concept", "un nouvel exercice sur la notion la plus faible")
     try:
         ex = flow.new_exercise(student_id, use_mocks())
     except Exception:
         ex = {}
-    text = ex.get("exercise") or ex.get("reply_text") or "Résous 3(x − 1) + 2 = 3 + 5x."
-    return {"reply": f"Voici un exercice : {text} Écris ta réponse sur ta feuille, avec les lunettes, ou dis-moi tes étapes.",
+    text = ex.get("exercise")
+    lead = "Voici un exercice"
+    if not text:  # no weak spot yet, or the exercise tool failed: a starter exercise, not the tool's message
+        text = STARTER_EXERCISE
+        lead = "Voici un exercice de départ"
+        tracing.decide("a starter exercise (no targeted one yet)", "un exercice de départ (pas encore d'exercice ciblé)")
+    else:
+        tracing.decide("a new exercise on the weakest concept", "un nouvel exercice sur la notion la plus faible")
+    return {"reply": f"{lead} : {text} Écris ta réponse sur ta feuille, avec les lunettes, ou dis-moi tes étapes.",
             "card": {"type": "exercise", "data": {"exercise": text, "concept": ex.get("concept")}},
             "suggestions": ["Donne-moi un indice", "Vérifie mon étape"]}
 
