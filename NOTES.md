@@ -626,3 +626,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 · Session summaries in the tutor's language (Adam5107, with Claude)
 - What: the end-of-session summary's next step (shown on the Study space, the tutor page and the glasses page) is written in the tutor's language. New progress details read "1 of 3 to master"; the map and the summary still read the old French "1 sur 3" details.
 - Tests: 470 passed (USE_MOCKS=1; `tests/test_summary.py` covers both languages and old and new details), forge_tests 165 passed, ruff clean.
+
+## Dec 15 · README Dec 15 row, test count (Adam5107, with Claude)
+- What: both READMEs say course uploads and session summaries follow the tutor's language (#138, #139), and "over 700 tests" (470 + 165 + 83 today).
+- Tests: docs only.
