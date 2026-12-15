@@ -27,7 +27,8 @@ class FrenchTraceTest(TempDb):
         self.assertIn("enregistré en mémoire", turn["decision"])
         steps = {s["tool"]: s["summary"] for s in turn["steps"]}
         self.assertTrue(steps["transcribe"].startswith("entendu"))
-        self.assertIn("ligne(s) lue(s)", steps["read_photo"])
+        self.assertRegex(steps["read_photo"], r"^\d+ lignes? lues? : ")
+        self.assertNotIn("(s)", " ".join(steps.values()) + turn["decision"])
         self.assertTrue(steps["check_work"].startswith("erreur"))
 
     def test_french_hint_and_exercise_decisions(self):

@@ -427,3 +427,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: the on-screen caption said "Solution after 1 hints" / "Solution après 1 indice(s)" when the parent set one hint. Now "Solution after 1 hint", "Solution après 1 indice", plural from 2.
 - Tests: 3 cases added to `CaptionTest` in `tests/test_demo_day.py`.
 - Needs: nothing.
+
+## Dec 15, trace wording (backend/harness/trace.py, flow.py)
+- Did: the Harness trace on the dashboard said "1 line(s)", "2 passage(s)", "3 indice(s) déjà donné(s)", "1 time(s)". A `trace.count` helper writes "1 line", "2 passages", "3 indices déjà donnés" (French singular for 0 and 1).
+- Tests: new `tests/test_trace_count.py`; `tests/test_trace_french.py` now checks no "(s)" is left in a French turn.
+- Needs: nothing.

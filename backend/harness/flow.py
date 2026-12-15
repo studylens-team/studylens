@@ -166,9 +166,9 @@ def _with_course(student_id, transcript, page):
     trace = tracing.CURRENT.get()
     if trace is not None:
         title = saved["title"]
-        summary = (f'{len(found)} passage(s) from "{title}": "{tracing._short(found[0])}"' if found
+        summary = (f'{tracing.count(len(found), "passage")} from "{title}": "{tracing._short(found[0])}"' if found
                    else f'nothing in "{title}" fits this question')
-        fr = (f'{len(found)} passage(s) de « {title} » : "{tracing._short(found[0])}"' if found
+        fr = (f'{tracing.count(len(found), "passage", True)} de « {title} » : "{tracing._short(found[0])}"' if found
               else f'rien dans « {title} » ne correspond à cette question')
         trace.add("course", int((time.monotonic() - start) * 1000), True, summary, fr)
     return wording.for_tools(course.with_course(transcript, found, saved["title"]))
@@ -268,8 +268,8 @@ def _hint(tools, page, transcript, student_id, session_id, asked_answer=False):
         # without the hint guard.
         explanation = (found.get("explanation") or "").strip()
         reply = solution_intro(limit) + (explanation or t("solution_fallback"))
-        decide(f"give the full solution: {limit} hints already given on this exercise",
-               f"donner la solution complète : {limit} indice(s) déjà donné(s) sur cet exercice")
+        decide(f"give the full solution: {tracing.count(limit, 'hint')} already given on this exercise",
+               f"donner la solution complète : {tracing.count(limit, 'indice déjà donné', True, 'indices déjà donnés')} sur cet exercice")
         return reply, detected, False, {"hints_given": limit, "give_solution": True}
     reply = guarded_hint(tools.write_hint, page, transcript, detected,
                          expected_answer=memory.last_expected_answer(student_id))
@@ -332,8 +332,8 @@ def course_method_upload(student_id: str, saved: dict, course_text: str, use_moc
     first = f': "{tracing._short(lines[0])}"' if lines else ""
     first_fr = f' : « {tracing._short(lines[0])} »' if lines else ""
     trace.add("course_method", int((time.monotonic() - start) * 1000), True,
-              f'{len(lines)} method line(s) from "{saved["title"]}" ({"Codex" if how == "codex" else "line rules"}){first}',
-              f'{len(lines)} ligne(s) de méthode tirée(s) de « {saved["title"]} » ({"Codex" if how == "codex" else "règles de lignes"}){first_fr}')
+              f'{tracing.count(len(lines), "method line")} from "{saved["title"]}" ({"Codex" if how == "codex" else "line rules"}){first}',
+              f'{tracing.count(len(lines), "ligne de méthode tirée", True, "lignes de méthode tirées")} de « {saved["title"]} » ({"Codex" if how == "codex" else "règles de lignes"}){first_fr}')
     trace.decision = ("suivre la méthode du cours dans les indices" if lang == "fr"
                       else "follow the course's method in the hints") if lines else (
         "aucune méthode trouvée dans le cours" if lang == "fr" else "no method found in the course")
@@ -439,7 +439,7 @@ def session_recall(student_id: str, session_id: str):
         wording.LANG.reset(token)
     trace = tracing.Trace(student_id, session_id, "live", "recall", lang)
     trace.add("memory_recall", 0, True,
-              f'past mistake loaded: "{tracing._short(r["mistake_type"])}" ({r["concept"]}, {when}, {r["count"]} time(s))',
+              f'past mistake loaded: "{tracing._short(r["mistake_type"])}" ({r["concept"]}, {when}, {tracing.count(r["count"], "time")})',
               f'erreur passée chargée : « {tracing._short(r["mistake_type"])} » ({r["concept"]}, {when}, {r["count"]} fois)')
     trace.decision = (f"rappeler une fois, au début, l'erreur de {when}" if lang == "fr"
                       else f"recall the mistake from {when} once, early")
@@ -643,7 +643,7 @@ def _exercise(tools, student_id):
                "aucun point faible en mémoire : demander d'abord une vérification")
         return t("no_weak"), dict(NO_DETECTION), False
     decide(f"new exercise on the weakest spot in memory: {weak['mistake_type']} "
-           f"({weak['concept']}, {weak['count']} time(s))",
+           f"({weak['concept']}, {tracing.count(weak['count'], 'time')})",
            f"nouvel exercice sur le point le plus faible : {weak['mistake_type']} "
            f"({weak['concept']}, {weak['count']} fois)")
     ex = _exercise_for(tools, student_id, weak)
@@ -667,10 +667,10 @@ def _exercise_for(tools, student_id, weak):
         trace = tracing.CURRENT.get()
         if trace is not None:
             title = saved["title"]
-            summary = (f'{len(found)} passage(s) from "{title}" for the exercise: '
+            summary = (f'{tracing.count(len(found), "passage")} from "{title}" for the exercise: '
                        f'"{tracing._short(found[0])}"' if found
                        else f'nothing in "{title}" fits this exercise')
-            fr = (f'{len(found)} passage(s) de « {title} » pour l\'exercice : '
+            fr = (f'{tracing.count(len(found), "passage", True)} de « {title} » pour l\'exercice : '
                   f'"{tracing._short(found[0])}"' if found
                   else f'rien dans « {title} » ne correspond à cet exercice')
             trace.add("course", int((time.monotonic() - start) * 1000), True, summary, fr)
