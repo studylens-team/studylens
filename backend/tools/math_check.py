@@ -133,14 +133,26 @@ def _parse_expr(text: str) -> sp.Expr:
         raise _InvalidStep("expression trop complexe") from exc
 
 
+# "x = 2 ou x = -2": two equations, either one true.
+_OR = re.compile(r"\s+(?:ou|or)\s+", re.I)
+MAX_ALTERNATIVES = 4
+
+
 def _equation_difference(line: str) -> sp.Expr:
-    # A single equality sign is required; inequalities and chained equations
-    # are outside the scope of this checker.
-    line = _bare_equation(line)
-    if line.count("=") != 1:
-        raise _InvalidStep("une équation avec un seul signe = est requise")
-    left, right = line.split("=", 1)
-    return sp.expand(_parse_expr(left) - _parse_expr(right))
+    # A single equality sign per equation is required; inequalities and chained equations
+    # are outside the scope of this checker. "x = 2 ou x = -2" is read as (x - 2)(x + 2) = 0,
+    # which has exactly the solutions of either equation.
+    parts = _OR.split(_bare_equation(line))
+    if len(parts) > MAX_ALTERNATIVES:
+        raise _InvalidStep("trop d'alternatives")
+    difference = sp.Integer(1)
+    for part in parts:
+        part = _bare_equation(part)
+        if part.count("=") != 1:
+            raise _InvalidStep("une équation avec un seul signe = est requise")
+        left, right = part.split("=", 1)
+        difference *= _parse_expr(left) - _parse_expr(right)
+    return sp.expand(difference)
 
 
 def _solution_set(equation: sp.Expr) -> sp.Set:

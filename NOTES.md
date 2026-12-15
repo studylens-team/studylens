@@ -490,3 +490,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: `TOOL_TIMEOUT_S=eight` (or any non-number) in `.env` crashed the backend on import. `_seconds` now reads "8", "12.5", "8s" and "12,5", and falls back to 8 s for anything else, zero, negative or huge.
 - Tests: `test_a_typo_uses_the_default` and `test_common_spellings_are_read` in `tests/test_tools_timeout.py`.
 - Needs: nothing.
+
+## Dec 15, "x = 2 ou x = -2" in the step checker (backend/tools/math_check.py)
+- Did: a final line with two solutions ("x = 2 ou x = -2", "x = 3 or x = -3") was skipped, so "x^2 = 4 → x = 2 ou x = 3" passed as correct. The line is now read as (x - 2)(x + 2) = 0, which has the solutions of either equation, so a wrong one is caught. Up to 4 alternatives; anything else is skipped as before.
+- Tests: `test_two_solutions_joined_by_or` in `tests/test_math_check.py`.
+- Needs: nothing.

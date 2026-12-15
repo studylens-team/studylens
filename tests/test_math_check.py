@@ -92,6 +92,16 @@ class CheckStepsTest(unittest.TestCase):
         self.assertIs(check_steps(["(1) x + 1 = 3", "(2) x = 2"])["ok"], True)
         self.assertIs(check_steps(["a) 4x = 8", "b) x = 2"])["ok"], True)
 
+    def test_two_solutions_joined_by_or(self):
+        self.assertIs(check_steps(["x^2 = 4", "x = 2 ou x = -2"])["ok"], True)
+        self.assertIs(check_steps(["x² - 9 = 0", "(x - 3)(x + 3) = 0", "donc x = 3 or x = -3."])["ok"], True)
+        wrong = check_steps(["x^2 = 4", "x = 2 ou x = 3"])
+        self.assertEqual(wrong["first_wrong"], 1)
+        self.assertTrue(wrong["steps"][1]["parsed"])
+        self.assertEqual(check_steps(["x^2 = 4", "x = 2"])["first_wrong"], 1)  # a solution was lost
+        self.assertFalse(check_steps(["x = 2 ou -2"])["steps"][0]["parsed"])  # not two equations: skipped
+        self.assertFalse(check_steps(["x = 1 ou x = 2 ou x = 3 ou x = 4 ou x = 5"])["steps"][0]["parsed"])
+
     def test_labels_do_not_eat_the_maths(self):
         self.assertEqual(check_steps(["1.5x = 3", "x = 3"])["first_wrong"], 1)  # 1.5 is a number, not step 1
         self.assertIs(check_steps(["2(x + 1) = 6", "x + 1 = 3", "x = 2"])["ok"], True)
