@@ -292,7 +292,11 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
                          "mais moins bien l'examen (Bastani et al., PNAS 2025). Voici les principes que je suis.",
                 "card": {"type": "research", "data": {"research": registry.RESEARCH,
                                                       "connectors": registry.CONNECTORS}}}
-    if _has(text, "indice", "solution", "langue", "reglage", "parent") and (re.search(r"\d", text) or _has(text, "desactiv", "coupe", "active", "anglais", "francais", "reglage")):
+    settings_word = _has(text, "indice", "solution", "langue", "reglage", "parent")
+    settings_value = re.search(r"\d", text) or _has(text, "desactiv", "coupe", "active", "anglais", "francais", "reglage")
+    # "parle-moi en anglais", "le tuteur parle français", "speak english"
+    speak = _has(text, r"(?:parle|parler|speak)(?:[- ]?moi| to me)?(?: en| in)? (?:anglais|francais|english|french)")
+    if (settings_word and settings_value) or speak:
         return _settings(student_id, text)
     if _has(text, "lunette", "live", "camera", "ray-ban", "rayban"):
         decide("explain how to start a glasses session", "expliquer comment lancer une séance lunettes")
@@ -481,7 +485,7 @@ def _settings(student_id: str, text: str) -> dict:
             changes["allow_solution"] = True
     if "anglais" in text or "english" in text:
         changes["language"] = "en"
-    elif "francais" in text:
+    elif "francais" in text or "french" in text:
         changes["language"] = "fr"
     try:
         s = memory.save_settings(student_id, changes) if changes else memory.get_settings(student_id)
@@ -489,7 +493,9 @@ def _settings(student_id: str, text: str) -> dict:
         return {"reply": f"Je ne peux pas régler ça : {exc}", "card": None}
     tracing.decide("change the tutor's rules (parent settings)", "changer les règles du tuteur (réglages parents)")
     reply = (f"Réglé : {_count(s['max_hints'], 'indice')} avant la solution, solution "
-             f"{'autorisée' if s['allow_solution'] else 'désactivée'}. Le Harness l'applique dans les lunettes aussi.")
+             f"{'autorisée' if s['allow_solution'] else 'désactivée'}. "
+             + (f"Le tuteur parle {'anglais' if s.get('language') == 'en' else 'français'}. " if "language" in changes else "")
+             + "Le Harness l'applique dans les lunettes aussi.")
     return {"reply": reply, "card": {"type": "settings", "data": s}}
 
 

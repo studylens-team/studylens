@@ -109,3 +109,18 @@ def test_settings_reply(client, n, expected):
     out = say(client, f"settings{n}", f"mets {n} indice avant la solution")
     assert card(out) == "settings"
     assert out["reply"].startswith(f"Réglé : {expected}")
+
+
+@pytest.mark.parametrize("said,expected", [("le tuteur parle en anglais", "Le tuteur parle anglais."),
+                                           ("parle-moi en français maintenant", "Le tuteur parle français."),
+                                           ("speak english please", "Le tuteur parle anglais."),
+                                           ("change la langue en français", "Le tuteur parle français.")])
+def test_settings_reply_confirms_the_language(client, said, expected):
+    out = say(client, "settingslang", said)
+    assert card(out) == "settings"
+    assert expected in out["reply"]
+
+
+def test_settings_reply_without_a_language_change_says_nothing_about_it(client):
+    out = say(client, "settingsnolang", "mets 2 indices avant la solution")
+    assert "parle" not in out["reply"]
