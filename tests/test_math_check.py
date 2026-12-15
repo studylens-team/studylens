@@ -74,6 +74,15 @@ class CheckStepsTest(unittest.TestCase):
         self.assertEqual(check_steps(["2x = 5", "x = 2,6"])["first_wrong"], 1)
         self.assertFalse(check_steps(["x = 1, 2"])["steps"][0]["parsed"])  # a list, not a number
 
+    def test_words_and_arrows_around_the_equation(self):
+        page = ["2x + 3 = 7", "⇔ 2x = 4", "donc x = 2."]
+        self.assertTrue(all(step["parsed"] for step in check_steps(page)["steps"]))
+        self.assertIs(check_steps(page)["ok"], True)
+        self.assertEqual(check_steps(["2x + 3 = 7", "<=> 2x = 10", "d'où x = 5 ;"])["first_wrong"], 1)
+        self.assertIs(check_steps(["3x - 6 = 0", "=> 3x = 6", "So x = 2"])["ok"], True)
+        self.assertEqual(check_steps(["⇔ 2x = 4"])["steps"][0]["line"], "⇔ 2x = 4")  # the line is kept as written
+        self.assertFalse(check_steps(["donc"])["steps"][0]["parsed"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -412,3 +412,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: "je bloque" / "je suis bloqué" opened the Harness trace card (the trace route matched "bloque") instead of the maths help. Now a stuck student goes to the Maths sub-agent; "qu'est-ce qui a été bloqué ?" still opens the trace.
 - Tests: new `tests/test_talk_maths.py`, the first tests of the typed-maths path of /api/talk: the exercise stays the page of the next turns, check vs hint mode, the output guard blocks a reply that gives the answer, confirming the student's own value passes.
 - Needs: nothing.
+
+## Dec 15, step checker reads "donc" and "⇔" (backend/tools/math_check.py)
+- Did: lines like "donc x = 2.", "⇔ 2x = 4", "d'où x = 5 ;" or "=> 3x = 6" were skipped as unreadable, so a wrong step written that way was never caught. The checker now drops a leading connector or arrow and a final full stop before reading the equation; the line is still reported as written.
+- Also: `.coverage` was committed by mistake in #91; removed and ignored.
+- Tests: `test_words_and_arrows_around_the_equation` in `tests/test_math_check.py`.
+- Needs: nothing.
