@@ -347,3 +347,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - A course with no teacher method no longer reads "Les lunettes la suivront": it says "Les lunettes suivront ce cours".
 - A demo or practice quiz no longer says the mistakes go to memory (only official attempts are recorded); it points to the corrections in the card.
 - 300 tests pass.
+
+## Dec 15 - tests: the glasses stage replay
+- New `tests/test_replay.py`: plays `orchestrator/replay.py` at high speed through the real Harness and checks the live feed (start, student and tutor lines, three Harness checks, the photo step, the final page `x = −2`, the session summary), plus the `/api/live/{id}/replay` route refusing a second run while one plays. The replay had no test before.
+- 302 tests pass.
