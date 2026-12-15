@@ -656,3 +656,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ### Dec 15 — study space: DS blanc review
 - Removed `get_ds_blanc_progress` from `app/services/ds_blanc_service.py`: nothing called it (the dashboard computes DS blanc progress in `dashboard_service.py`).
 - New tests in `forge_tests/test_ds_blanc_experience.py`: a low-confidence correction, or one that asks for review, goes to manual review with no score; the DS blanc list shows only the student's own exams, newest first, with no answers, and another user gets 404. `ds_blanc_service.py` coverage 91% → 96%.
+
+### Dec 15 — orchestrator: voice QCM answers and 29 February
+- Fixed: during a running QCM, any message starting with a, b, c or d was taken as an answer ("d'accord" = D, "a bit lost" = A), which could record a wrong answer on an official QCM. The letter must now be the whole answer, after optional lead-in words ("la réponse est d", "c'est la b", "I think it's b", "my answer is a").
+- Fixed: "exam on February 29" crashed `parse_date` when the next 29 February was more than a year away (`date(year + 1, 2, 29)` raised). New `_upcoming()` gives the next valid date or None.
+- `_target_concept`: dropped a branch that returned the same thing as the line after it.
+- New `tests/test_talk_quiz_answers.py` (30 tests).

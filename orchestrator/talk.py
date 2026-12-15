@@ -157,6 +157,19 @@ def overview(student_id: str) -> dict:
 
 # --- date parsing for "examen le 20 décembre" ------------------------------------------------
 
+def _upcoming(today: date, mo: int, d: int):
+    """The next time this day and month come, this year or next; None when neither year has
+    that day (29 February outside a leap year), instead of a crash."""
+    for y in (today.year, today.year + 1):
+        try:
+            got = date(y, mo, d)
+        except ValueError:
+            continue
+        if got >= today:
+            return got
+    return None
+
+
 def parse_date(text: str, today: date = None):
     today = today or date.today()
     if "apres-demain" in text or "apres demain" in text:
@@ -174,27 +187,20 @@ def parse_date(text: str, today: date = None):
         d, mo = int(m.group(1)), int(m.group(3))
         y = int(m.group(4)) if m.group(4) else today.year
         y = y + 2000 if y < 100 else y
+        if not m.group(4):
+            return _upcoming(today, mo, d)
         try:
-            got = date(y, mo, d)
-            return got if got >= today or m.group(4) else date(y + 1, mo, d)
+            return date(y, mo, d)
         except ValueError:
             return None
     m = re.search(r"\b(\d{1,2})(?:er|st|nd|rd|th)? (?:of )?" + _MONTH + r"(?!\w)", text)  # "20 dec", "20th of december"
     if m:
         d, mo = int(m.group(1)), MONTHS[m.group(2)]
-        try:
-            got = date(today.year, mo, d)
-        except ValueError:
-            return None
-        return got if got >= today else date(today.year + 1, mo, d)
+        return _upcoming(today, mo, d)
     m = re.search(r"\b" + _MONTH + r" (?:the )?(\d{1,2})(?:st|nd|rd|th)?\b", text)  # "december 20", "jan 5th"
     if m:
         mo, d = MONTHS[m.group(1)], int(m.group(2))
-        try:
-            got = date(today.year, mo, d)
-        except ValueError:
-            return None
-        return got if got >= today else date(today.year + 1, mo, d)
+        return _upcoming(today, mo, d)
     for name, wd in WEEKDAYS.items():
         if re.search(r"\b" + name, text):
             ahead = (wd - today.weekday()) % 7 or 7
@@ -408,9 +414,7 @@ def _target_concept(student_id: str, text: str):
     for keys, name in evidence.CANONICAL:  # "un QCM sur les équations"
         if any(k in text for k in keys):
             return name
-    gaps = evidence.gaps(student_id)
-    if gaps and _has(text, "lacune", "faible", "point faible", "erreur", "weak", "gap", "mistake"):
-        return gaps[0]["concept"]
+    gaps = evidence.gaps(student_id)  # "my weak spot", or nothing named: the weakest concept
     return gaps[0]["concept"] if gaps else None
 
 
@@ -737,7 +741,10 @@ def _say_question(state: dict) -> str:
 
 
 def _quiz_choice(text: str, state: dict):
-    m = re.match(r"^(?:reponse\s+|je dis\s+|c'est\s+|la\s+|le\s+|(?:the )?answer (?:is )?|i say\s+|it'?s\s+|option\s+)?([abcd])\b",
+    # The letter must be the whole answer, after optional lead-in words ("la réponse est b",
+    # "I think it's c"), so "d'accord" or "a bit lost" is never taken as answer D or A.
+    m = re.match(r"^(?:(?:la |le |ma )?reponse\s+(?:est\s+)?|je dis\s+|je pense\s+(?:que\s+)?|c'?\s?est\s+|la\s+|le\s+"
+                 r"|(?:the |my )?answer (?:is )?|i say\s+|i think\s+|it'?s\s+|option\s+)*([abcd])\s*[.)!]?$",
                  text)
     if m:
         return LETTERS.index(m.group(1).upper())
