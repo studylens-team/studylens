@@ -66,3 +66,9 @@ def test_the_glasses_route_keeps_english_errors(client):
                     files={"file": ("scan.pdf", tiny_pdf(""), "application/pdf")})
     assert r.status_code == 422
     assert r.json()["detail"].startswith("This PDF has no text")
+
+
+def test_a_refused_course_creates_no_module(client):
+    for name, data, kind in (("vide.txt", b"  ", "text/plain"), ("scan.pdf", tiny_pdf(""), "application/pdf")):
+        assert upload(client, name, data, kind, student="nothing-yet").status_code == 422
+    assert client.get("/api/overview/nothing-yet").json()["modules"] == []
