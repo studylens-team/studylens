@@ -460,3 +460,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: when the paragraph under a heading was long, `passages` cut the heading off as a passage of its own ("# Dérivée d'un produit" and nothing else). That passage matched the question best and was handed to the tutor with no method in it. A heading now stays with the paragraph under it.
 - Tests: `test_a_heading_stays_with_a_long_paragraph` and `test_short_paragraphs_still_group_and_split` in `tests/test_course_retrieval.py`.
 - Needs: nothing.
+
+## Dec 15, switching the tutor's language from the chat (orchestrator/talk.py)
+- Did: "parle-moi en anglais", "le tuteur parle en anglais" or "speak english" got "I didn't understand"; only sentences with "langue" or "réglage" reached the settings. They now change the language, "french" is read too, and the reply confirms it ("Le tuteur parle anglais."). Other settings replies are unchanged.
+- Tests: `test_settings_reply_confirms_the_language` (4 phrasings) and `test_settings_reply_without_a_language_change_says_nothing_about_it` in `tests/test_talk_replies.py`.
+- Needs: nothing.
