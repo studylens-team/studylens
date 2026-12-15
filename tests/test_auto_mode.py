@@ -49,6 +49,14 @@ class ChooseTest(TempDb):
             "kifach nbda?": "hint",
             "ma fhemtch": "hint",
             "je me suis entraîné hier, c'est juste ?": "check",
+            "one more exercise please": "exercise",
+            "does this look ok?": "check",
+            "I'm done": "check",
+            "I finished": "check",
+            "j'ai fini": "check",
+            "salit": "check",
+            "okay, I'm stuck": "hint",
+            "un autre indice": "hint",
         }
         for question, mode in cases.items():
             self.assertEqual(controller.choose(question)[0], mode, question)

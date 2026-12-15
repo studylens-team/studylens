@@ -542,3 +542,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: `mode` "Check", "AUTO" or " auto " fell back to a hint, because only the exact lowercase words matched. It's now trimmed and lowercased first, so an app that sends "Auto" still gets auto mode. Unknown modes still fall back to a hint, as agreed.
 - Tests: `tests/test_ask_route.py`.
 - Needs: nothing.
+
+## Dec 15, auto mode hears "I'm done" and "one more exercise" (backend/harness/controller.py)
+- Did: "I'm done", "I finished", "j'ai fini", "j'ai terminé" and Darija "salit" / "kmlt" fell to a hint; a student who says they finished wants the work checked, so they now pick check. "does this look ok?" picks check too. "one more exercise please" fell to a hint and now picks exercise. "un autre indice" and "okay, I'm stuck" stay hints.
+- Tests: `tests/test_auto_mode.py`.
+- Needs: nothing.
