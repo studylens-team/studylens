@@ -68,6 +68,23 @@ def _value_words(text: str) -> set:
     return out
 
 
+# An expression the student read out ("2x + 3 = 7"): its numbers are the exercise, not an answer.
+_OPERAND = r"(?:\d+(?:[.,]\d+)?[a-z]?|\b[a-z]\b|[()])"
+_JOIN = r"(?:\s*[-−+*/^=]\s*|\s*(?=\()|(?<=\))\s*)"  # an operator, or a bracket: 3(x + 1)
+_EXPRESSION = re.compile(_OPERAND + r"(?:" + _JOIN + _OPERAND + r")+", re.I)
+
+
+def _said_values(student_said: str) -> set:
+    """The values the student gave as an answer: "x = -2", "x vaut deux", or a bare "-2" outside
+    an expression ("j'ai trouvé -2"). The numbers of the exercise itself don't count."""
+    text = (student_said or "").lower()
+    said = set()
+    for m in _SAYS_VALUE.finditer(text):
+        said |= _value_words(m.group(0))
+    rest = _EXPRESSION.sub(" ", _SAYS_VALUE.sub(" ", text))
+    return said | _value_words(rest)
+
+
 def speech_leaks(text: str, student_said: str = "", expected_answer: str = None) -> bool:
     """True when the live tutor's own words state the answer: a giveaway (leaks_answer), or a
     statement that the unknown equals a value. Questions are fine, and so is a value the student
@@ -81,7 +98,7 @@ def speech_leaks(text: str, student_said: str = "", expected_answer: str = None)
                 hits += [m.group(0) for m in _SAYS_VALUE.finditer(sentence)]
         if not hits:
             return False
-    said = _value_words(student_said)
+    said = _said_values(student_said)
     if said and all(_value_words(h) and _value_words(h) <= said for h in hits):
         return False  # the student said that value first: confirming it gives nothing away
     return True
