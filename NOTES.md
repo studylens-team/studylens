@@ -566,3 +566,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: the live tutor's speech guard read "le coefficient devant x vaut 3", "the term in x is 4" and "le terme en x vaut 5" as stating the value of x, and would cut a useful hint. After "devant", "de", "en", "of", "in", "par", "by" or "for", x is no longer read as the subject. "The value of x is 2", "la valeur de x est égale à 2" and "the value of x equals two" are still caught, now by the "you should get" pattern.
 - Tests: `tests/test_output_guard.py`.
 - Needs: nothing.
+
+## Dec 15, the settings PIN can't be guessed by trying them all (backend/main.py)
+- Did: with `SETTINGS_PIN` set, `POST /settings/{student_id}` compared the PIN with `==` and had no limit on tries, so a 4-digit PIN could be found by trying all 10,000. It now compares in constant time, and after 5 wrong PINs in 5 minutes every try gets a 429 until the window passes (the right PIN clears the count). The /settings page already shows the server's message. With no PIN set (the demo), nothing changes.
+- Tests: `tests/test_family_settings.py`.
+- Needs: nothing.

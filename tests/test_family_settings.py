@@ -97,6 +97,18 @@ class StoreTest(TempDb):
             self.assertEqual(self.client.post("/settings/s1", json={"max_hints": 2, "pin": "4321"}).status_code, 200)
         self.assertEqual(memory.get_settings("s1")["max_hints"], 2)
 
+    def test_too_many_wrong_pins_wait(self):
+        from backend import main
+        main._PIN_FAILS.clear()
+        with mock.patch.dict(os.environ, {"SETTINGS_PIN": "4321"}):
+            for _ in range(main.PIN_MAX_TRIES):
+                self.assertEqual(self.client.post("/settings/s1", json={"pin": "0000"}).status_code, 403)
+            # Locked: even the right PIN waits, so trying all 10,000 PINs isn't possible.
+            self.assertEqual(self.client.post("/settings/s1", json={"pin": "4321"}).status_code, 429)
+            with mock.patch.object(main.time, "monotonic", return_value=main.time.monotonic() + main.PIN_WINDOW + 1):
+                self.assertEqual(self.client.post("/settings/s1", json={"max_hints": 4, "pin": "4321"}).status_code, 200)
+        self.assertEqual(main._PIN_FAILS, [])
+
     def test_page(self):
         r = self.client.get("/settings")
         self.assertEqual(r.status_code, 200)

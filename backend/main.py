@@ -7,8 +7,10 @@ Run from the repo root:
 The glasses relay app (Android, in the pocket) calls http://<laptop-ip>:8000/ask.
 """
 
+import hmac
 import os
 import re
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -236,12 +238,29 @@ def courses_latest(student_id: str) -> dict:
 SETTINGS_PAGE = ROOT / "backend" / "static" / "settings.html"
 
 
+PIN_MAX_TRIES = 5  # wrong PINs allowed in PIN_WINDOW seconds, then every try waits
+PIN_WINDOW = 300.0
+_PIN_FAILS: list = []  # when the recent wrong PINs were typed (time.monotonic)
+
+
 def _settings_pin_ok(pin) -> bool:
     """SETTINGS_PIN in .env, when set, guards changes: the parent or teacher types it on the
     /settings page. Unset (the demo), anyone on the laptop's network can change them. The app
-    never calls this endpoint either way."""
+    never calls this endpoint either way. Compared in constant time; after PIN_MAX_TRIES wrong
+    PINs in PIN_WINDOW seconds, every try is refused until the window has passed, so a 4-digit
+    PIN can't be guessed by trying them all."""
     expected = (os.getenv("SETTINGS_PIN") or "").strip()
-    return not expected or str(pin or "").strip() == expected
+    if not expected:
+        return True
+    now = time.monotonic()
+    _PIN_FAILS[:] = [t for t in _PIN_FAILS if now - t < PIN_WINDOW]
+    if len(_PIN_FAILS) >= PIN_MAX_TRIES:
+        raise HTTPException(status_code=429, detail="Too many wrong PINs. Wait a few minutes.")
+    if hmac.compare_digest(str(pin or "").strip().encode(), expected.encode()):
+        _PIN_FAILS.clear()
+        return True
+    _PIN_FAILS.append(now)
+    return False
 
 
 @app.get("/settings", response_class=HTMLResponse)
