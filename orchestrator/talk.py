@@ -114,20 +114,22 @@ def parse_date(text: str, today: date = None):
     today = today or date.today()
     if "apres-demain" in text or "apres demain" in text:
         return today + timedelta(days=2)
-    if "demain" in text or "tomorrow" in text:
+    if re.search(r"\b(?:demain|tomorrow)\b", text):  # not "le lendemain"
         return today + timedelta(days=1)
     m = re.search(r"\b(?:dans|in) (\d{1,3}) (jours?|semaines?|days?|weeks?)\b", text)
     if m:
         n = int(m.group(1)) * (7 if m.group(2).startswith(("semaine", "week")) else 1)
         return today + timedelta(days=n)
-    m = re.search(r"\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b", text)
+    # 20/12, 20-12, 20/12/2026 or 20.12.2026; a lone "1.5" is a number, not the 1st of May.
+    m = (re.search(r"\b(\d{1,2})([/-])(\d{1,2})(?:\2(\d{2,4}))?\b", text)
+         or re.search(r"\b(\d{1,2})(\.)(\d{1,2})\.(\d{2,4})\b", text))
     if m:
-        d, mo = int(m.group(1)), int(m.group(2))
-        y = int(m.group(3)) if m.group(3) else today.year
+        d, mo = int(m.group(1)), int(m.group(3))
+        y = int(m.group(4)) if m.group(4) else today.year
         y = y + 2000 if y < 100 else y
         try:
             got = date(y, mo, d)
-            return got if got >= today or m.group(3) else date(y + 1, mo, d)
+            return got if got >= today or m.group(4) else date(y + 1, mo, d)
         except ValueError:
             return None
     m = re.search(r"\b(\d{1,2})(?:er)? (" + "|".join(MONTHS) + r")\b", text)
