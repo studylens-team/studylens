@@ -44,6 +44,13 @@ def test_unknown_sentence_still_gets_the_help_reply(client):
     ("exam on december 20", (12, 20)),
     ("exam on march 3rd", (3, 3)),
     ("examen en mai 2027", None),
+    ("examen dans 3 jours", (12, 17)),
+    ("examen dans 2 semaines", (12, 28)),
+    ("exam in 3 days", (12, 17)),
+    ("exam in 1 week", (12, 21)),
+    ("examen vendredi", (12, 18)),
+    ("exam on friday", (12, 18)),
+    ("exam on monday", (12, 21)),
 ])
 def test_parse_date_reads_day_and_month_in_either_order(text, expected):
     from datetime import date
