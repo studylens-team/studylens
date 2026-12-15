@@ -38,7 +38,8 @@ def leaks_answer(text: str, expected_answer: str = None) -> bool:
         sentence = sentence.strip()
         if not sentence or sentence.endswith("?"):
             continue
-        if _GIVEAWAY_FR.search(sentence) or _SOLVED.search(sentence.rstrip(".! ")) or _SOLUTION_VALUE.search(sentence):
+        if (_GIVEAWAY_FR.search(sentence) or _SOLVED.search(sentence.rstrip(".! ")) or _SOLUTION_VALUE.search(sentence)
+                or _SHOULD_GET.search(sentence)):
             return True
     return False
 
@@ -52,6 +53,13 @@ _NUMBER_WORDS = (r"z[ée]ro|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|o
 _SOLUTION_VALUE = re.compile(
     r"\b(?:the (?:final |correct |only )?solution is|la (?:bonne |seule )?solution,? (?:est|c['’]est|vaut))\s*:?\s*"
     r"(?:[a-z]\s*=\s*)?(?:moins |minus |[-−+]\s*)?(?:\d|(?:" + _NUMBER_WORDS + r")\b)", re.I)
+# "Tu devrais trouver 4", "you should get 4", "ta réponse finale devrait être 2", "la valeur de x est 2".
+# A value must follow: "tu devrais trouver 2 solutions" and "une valeur négative" are teaching.
+_SHOULD_GET = re.compile(
+    r"\b(?:(?:tu devrais|tu dois|tu vas|you should|you will|you'll) (?:trouver|obtenir|avoir|tomber sur|get|find|end up with)|"
+    r"(?:ta|your) (?:r[ée]ponse|answer|r[ée]sultat|result) (?:finale? |final )?(?:devrait [êe]tre|doit [êe]tre|should be|must be|is)|"
+    r"la valeur de [a-z] (?:est|vaut|c['’]est))\s*:?\s*(?:[a-z]\s*=\s*)?(?:moins |minus |[-−+]\s*)?"
+    r"(?:\d+(?:[.,/]\d+)?(?!\s*[a-zà-ÿ])|(?:" + _NUMBER_WORDS + r")\s*[.!,;]?\s*$)", re.I)
 _SAYS_VALUE = re.compile(
     r"\b(?:[a-z]\s*(=|[ée]gale?|vaut|est [ée]gal [àa]|equals|is equal to|is)|[xyz]\s+(?:fait|makes))\s*"
     r"(moins |minus |n[ée]gati(f|ve) |[-−+]\s*)?(\d+(?:[.,/]\d+)?|" + _NUMBER_WORDS + r")\b", re.I)
