@@ -276,7 +276,8 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
         return _quiz_start(student_id, target, None)
     if _has(text, "derniere seance", "resume", "seance d'hier", "hier", "bilan de seance", "fin de seance"):
         return _last_session(student_id)
-    if _has(text, "harness", "trace", "decision", "bloque", "orchestrat"):
+    stuck = _has(text, "je bloque", "bloque sur", "je suis bloque", "suis bloque")  # the student is stuck: maths help
+    if _has(text, "harness", "trace", "decision", "orchestrat") or ("bloque" in text and not stuck):
         decide("show the Harness trace", "montrer la trace du Harness")
         return {"reply": "Voici ce que le Harness a décidé sur tes derniers échanges, outil par outil.",
                 "card": {"type": "trace", "data": memory.get_traces(student_id, 8)}, "save_trace": False}
@@ -327,7 +328,7 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
 
 def _maths_like(text: str) -> bool:
     return bool(re.search(r"[0-9x)]\s*[=+\-*/^]\s*-?\s*[0-9x(]", text)) or _has(
-        text, "verifie", "equation", "derivee", "deriver", "resoudre", "aide-moi", "aide moi", "je bloque", "bloque sur",
+        text, "verifie", "equation", "derivee", "deriver", "resoudre", "aide-moi", "aide moi", "je bloque", "bloque sur", "suis bloque",
         "donne-moi la reponse", "dis-moi juste", "c'est quoi x", "indice")
 
 
