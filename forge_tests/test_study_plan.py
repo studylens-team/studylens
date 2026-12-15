@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
 
-from app.models import DSBlancAttempt, GeneratedDSBlanc
+from app.models import DSBlancAttempt, GeneratedDSBlanc, Quiz, QuizAttempt
+from app.services.exam_service import _allocate, _build_topic_pool, _PoolTopic
 from app.timeutil import utcnow
 from forge_tests.support import create_module
 
@@ -204,3 +205,69 @@ def test_client_today_shifts_the_plan_and_is_validated(client, headers):
     assert shifted.json()["days_until_exam"] == 9
     too_far = client.post(url, json={**body, "today": (server_today + timedelta(days=2)).isoformat()}, headers=headers)
     assert too_far.status_code == 422
+
+
+def _add_quiz_attempt(db, module_id, user_id, kind, answers):
+    quiz = Quiz(
+        module_id=module_id,
+        user_id=user_id,
+        questions_json=[
+            {"question": "q0", "options": ["a", "b"], "correct_answer": "a", "concepts": ["Chain rule", " "]},
+            {"question": "q1", "options": ["a", "b"], "correct_answer": "b", "concepts": ["Product rule"]},
+            {"question": "q2", "options": ["a", "b"], "correct_answer": "a"},
+        ],
+    )
+    db.add(quiz)
+    db.flush()
+    db.add(QuizAttempt(
+        quiz_id=quiz.id, module_id=module_id, user_id=user_id, score=0, total=3,
+        percentage=0, attempt_kind=kind, answers_json=answers,
+    ))
+    db.commit()
+
+
+def test_missed_qcm_concepts_feed_the_plan_from_official_attempts_only(
+    client, headers, unique_user_id, db_session
+):
+    module = create_module(client, headers, important_topics="Core")
+    mid = module["id"]
+    answers = [
+        {"question_index": 0, "chosen_answer": "b"},  # wrong: Chain rule counts
+        {"question_index": 1, "chosen_answer": "b"},  # right: Product rule does not
+        {"question_index": 2, "chosen_answer": "b"},  # wrong but no concepts
+        {"question_index": 9, "chosen_answer": "a"},  # out of range: ignored
+        {"question_index": "0", "chosen_answer": "b"},  # not an int: ignored
+        "garbage",
+    ]
+    _add_quiz_attempt(db_session, mid, unique_user_id, "official", answers)
+    _add_quiz_attempt(
+        db_session, mid, unique_user_id, "practice", [{"question_index": 1, "chosen_answer": "a"}]
+    )
+    plan, _ = _plan(client, headers, mid, days=10, hours=8)
+    topics = {t["topic"]: t for t in plan["topics"]}
+    assert topics["Chain rule"]["source"] == "quiz"
+    assert "Product rule" not in topics
+    reasons = {s["topic"]: s["reason"] for s in plan["sessions"]}
+    assert reasons["Chain rule"] == "Missed in your QCM"
+
+
+def test_a_repeated_topic_keeps_its_first_spelling_and_the_strongest_signal():
+    class _Module:
+        title = "Maths"
+        important_topics = "chain rule, Limits"
+
+    pool = _build_topic_pool(_Module(), "", [], ["Chain Rule"])
+    by_key = {topic.topic.casefold(): topic for topic in pool}
+    assert by_key["chain rule"].topic == "Chain Rule"
+    assert by_key["chain rule"].source == "quiz"
+    pool = _build_topic_pool(_Module(), "", ["limits"], ["LIMITS"])
+    assert [t.topic for t in pool if t.topic.casefold() == "limits"] == ["limits"]
+
+
+def test_allocation_never_exceeds_the_sessions_even_with_a_floor_of_one():
+    pool = [_PoolTopic("weak", 3, "listed")] + [_PoolTopic(f"core{i}", 1, "module") for i in range(5)]
+    allocation = _allocate(pool, 7)
+    assert sum(allocation) == 7
+    assert min(allocation) >= 1
+    assert allocation[0] == max(allocation)
+    assert _allocate(pool, 3) == [1, 1, 1, 0, 0, 0]
