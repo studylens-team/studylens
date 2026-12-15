@@ -24,9 +24,13 @@ jobs:
       - name: Lint (unused imports, undefined names)
         run: ruff check --select F,E741,B007 .
       - name: Glasses tutor and orchestrator
-        run: python -m pytest -q tests
+        run: python -m coverage run -m pytest -q tests
       - name: Study space
-        run: python -m pytest -q -c forge_tests/pytest.ini forge_tests
+        run: python -m coverage run --append -m pytest -q -c forge_tests/pytest.ini forge_tests
+      - name: Coverage (fails under 90%)
+        run: |
+          python -m coverage report --sort=cover --format=markdown >> "$GITHUB_STEP_SUMMARY"
+          python -m coverage report --fail-under=90
 
   frontend:
     name: Web app

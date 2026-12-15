@@ -197,7 +197,7 @@ cd frontend && npm test                                     # web app
 ruff check --select F,E741,B007 .                           # lint: unused imports, undefined names, unclear names
 ```
 
-CI runs all four on every pull request.
+CI runs all four on every pull request, and fails if Python test coverage drops under 90% (93% today). Locally: `coverage run -m pytest -q tests && coverage run --append -m pytest -q -c forge_tests/pytest.ini forge_tests && coverage report`.
 
 </details>
 

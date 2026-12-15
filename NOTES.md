@@ -630,3 +630,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 · README Dec 15 row, test count (Adam5107, with Claude)
 - What: both READMEs say course uploads and session summaries follow the tutor's language (#138, #139), and "over 700 tests" (470 + 165 + 83 today).
 - Tests: docs only.
+
+## Dec 15 · Test coverage in CI (Adam5107, with Claude)
+- What: CI runs both Python test suites under `coverage` (config in `.coveragerc`: backend, orchestrator, app), writes the table to the job summary, and fails under 90%. Today: 93% (lowest: study-space document and AI services, around 77-81%). `coverage` added to `requirements-dev.txt`; README shows the local command.
+- Tests: 470 + 165 passed under coverage, `coverage report --fail-under=90` passes.
