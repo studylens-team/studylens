@@ -20,12 +20,15 @@ from backend.harness.wording import t
 EXERCISE_WORDS = ("another exercise", "new exercise", "an exercise", "give me another", "another one",
                   "practice", "practise", "quiz me", "train me", "another problem", "new problem",
                   "un autre exercice", "un exercice", "nouvel exercice", "autre exercice", "entrainer",
+                  "one more exercise", "more exercises", "more problems",
                   "autre probleme", "nouveau probleme", "m'entrainer", "entraine moi",
                   "tamrin", "tmrin",
                   "عطيني تمرين", "عطيني شي تمرين", "تمرين آخر", "تمرين اخر", "تمرين جديد",
                   "شي تمرين", "تمرين خور", "عطيني واحد")
 CHECK_WORDS = ("check", "right", "correct", "wrong", "mistake", "good", "is it ok", "did i",
+               "look ok", "looks ok", "i'm done", "im done", "i am done", "i finished",
                "verifie", "corrige", "juste", "faux", "erreur", "bon", "c'est ca", "trompe",
+               "j'ai fini", "j'ai termine", "salit", "kmlt",
                "s7i7", "s7i7a", "sa7", "mzyan", "ghalet", "ghalta",
                "صحيح", "صح", "مزيان", "غالط", "خطأ", "غلط", "صحح", "راجع", "شوف")
 HINT_WORDS = ("hint", "help", "stuck", "how", "where do i start", "don't know", "dont know",
