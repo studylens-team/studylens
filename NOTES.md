@@ -422,3 +422,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15, README
 - Did: the "Dec 15, 2026" row in README.md and docs/README.fr.md now names the step checker and answer guard fixes, and the test count (378 tests/ + 156 forge_tests + 83 vitest = 617, "over 600").
 - Needs: nothing.
+
+## Dec 15, glasses caption (backend/live.py)
+- Did: the on-screen caption said "Solution after 1 hints" / "Solution après 1 indice(s)" when the parent set one hint. Now "Solution after 1 hint", "Solution après 1 indice", plural from 2.
+- Tests: 3 cases added to `CaptionTest` in `tests/test_demo_day.py`.
+- Needs: nothing.

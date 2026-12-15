@@ -59,6 +59,13 @@ class CaptionTest(unittest.TestCase):
         five = dict(memory.DEFAULT_SETTINGS, max_hints=5)
         self.assertEqual(live.caption("give_hint", dict(HINT, hints_given=2), settings=five),
                          "Hint 2 of 5, no answer given")
+        one = dict(memory.DEFAULT_SETTINGS, max_hints=1)
+        self.assertEqual(live.caption("give_hint", dict(HINT, hints_given=1, give_solution=True), settings=one),
+                         "Solution after 1 hint")
+        for n, expected in ((1, "Solution après 1 indice"), (3, "Solution après 3 indices")):
+            fr = dict(memory.DEFAULT_SETTINGS, max_hints=n, language="French")
+            self.assertEqual(live.caption("give_hint", dict(HINT, hints_given=n, give_solution=True), settings=fr),
+                             expected)
 
     def test_error_grid_and_stepping_in(self):
         method = dict(HINT, error_type="method", memory_updated=True)

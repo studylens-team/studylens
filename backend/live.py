@@ -194,7 +194,8 @@ def caption(tool: str, result: dict, proactive: bool = False, settings: dict = N
     if tool == "new_exercise":
         text = "Nouvel exercice sur le point le plus faible" if fr else "New exercise on the weakest topic"
     elif result.get("give_solution"):
-        text = f"Solution après {limit} indice(s)" if fr else f"Solution after {limit} hints"
+        plural = "s" if limit >= 2 else ""
+        text = f"Solution après {limit} indice{plural}" if fr else f"Solution after {limit} hint{plural}"
     elif "hints_given" in result:
         n = result["hints_given"]
         if settings.get("allow_solution", True):
