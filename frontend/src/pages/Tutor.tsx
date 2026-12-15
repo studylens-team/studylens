@@ -796,9 +796,10 @@ export default function Tutor() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Or type here…"
+                  aria-label="Message to the tutor"
                   className="h-11 flex-1 rounded-full border border-line px-4 text-[15px] outline-none focus:border-navy-600"
                 />
-                <button type="submit" className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-900 text-white hover:bg-navy-800" aria-label="Envoyer">
+                <button type="submit" className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-900 text-white hover:bg-navy-800" aria-label="Send">
                   <Send className="h-4 w-4" />
                 </button>
               </form>

@@ -602,3 +602,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 · README rows mention the English web app (Adam5107, with Claude)
 - What: the Dec 15 row in `README.md` and `docs/README.fr.md` now says the chat answers in English or French and the web app is in English.
 - Tests: docs only.
+
+## Dec 15 · Last French labels in the web app (Adam5107, with Claude)
+- What: `frontend/index.html` says `lang="en"` and has a meta description; the tutor chat's send button reads "Send" for screen readers, and its text box has a label. `frontend/dist` rebuilt.
+- Tests: tsc, vitest 83 passed, build ok.
