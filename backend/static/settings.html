@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StudyLens · réglages parents et profs</title>
+<title>StudyLens · settings for parents and teachers</title>
 <style>
   /* StudyLens design (Dec 12): navy, blue, rounded cards. Inter if installed, else the system font. */
   :root { color-scheme: dark; --bg: #050B18; --card: #0B1530; --card2: #111E40; --line: rgba(85,200,255,.16);
@@ -50,34 +50,34 @@
   </div>
 </header>
 <section class="card">
-<h1>Réglages du tuteur</h1>
-<p class="sub">Pour les parents et les profs : ces règles s'appliquent au tuteur de l'élève, en mode live comme avec la photo.
-L'élève ne peut pas les changer depuis l'application.</p>
+<h1>Tutor settings</h1>
+<p class="sub">For parents and teachers: these rules apply to the student's tutor, in live mode and with photos.
+The student can't change them from the app.</p>
 
 <form id="form">
-  <label>Élève (identifiant)
+  <label>Student (ID)
     <input id="student" value="s1" required>
   </label>
-  <label>Nombre d'indices avant la solution
+  <label>Hints before the solution
     <input id="max_hints" type="number" min="1" max="10" value="3" required>
   </label>
-  <label class="check"><input id="allow_solution" type="checkbox" checked> Le tuteur peut donner la solution complète après ces indices</label>
-  <label>Matières autorisées
-    <input id="subjects" placeholder="ex. maths, physique">
-    <small>Séparées par des virgules. Vide = toutes les matières.</small>
+  <label class="check"><input id="allow_solution" type="checkbox" checked> The tutor may give the full solution after these hints</label>
+  <label>Allowed subjects
+    <input id="subjects" placeholder="e.g. maths, physics">
+    <small>Separated by commas. Empty = all subjects.</small>
   </label>
-  <label>Langue du tuteur
-    <input id="language" list="langs" placeholder="vide = la langue de l'élève">
+  <label>Tutor language
+    <input id="language" list="langs" placeholder="empty = the student's own language">
     <datalist id="langs"><option value="French"><option value="Moroccan Darija"><option value="Arabic"><option value="English"></datalist>
   </label>
-  <label id="pinRow" hidden>Code PIN
+  <label id="pinRow" hidden>PIN
     <input id="pin" type="password" autocomplete="off">
   </label>
-  <button type="submit">Enregistrer</button>
+  <button type="submit">Save</button>
   <div id="status"></div>
 </form>
 </section>
-<nav class="links"><a href="/live/test">Session live</a><a href="/dashboard/">Progrès de l'élève</a></nav>
+<nav class="links"><a href="/live/test">Live session</a><a href="/dashboard/">Student progress</a></nav>
 </div>
 
 <script>
@@ -99,7 +99,7 @@ async function load() {
     const r = await fetch("/settings/" + encodeURIComponent(id));
     show(await r.json());
     say("");
-  } catch (e) { say("Serveur injoignable.", "err"); }
+  } catch (e) { say("Can't reach the server.", "err"); }
 }
 
 $("student").addEventListener("change", load);
@@ -117,10 +117,10 @@ $("form").addEventListener("submit", async (ev) => {
     const r = await fetch("/settings/" + encodeURIComponent(id), {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
     const data = await r.json();
-    if (!r.ok) { say(data.detail || "Erreur.", "err"); return; }
+    if (!r.ok) { say(data.detail || "Error.", "err"); return; }
     show(data);
-    say("Enregistré. Le tuteur les suit dès la prochaine question (et au prochain live).", "ok");
-  } catch (e) { say("Serveur injoignable.", "err"); }
+    say("Saved. The tutor follows them from the next question (and the next live session).", "ok");
+  } catch (e) { say("Can't reach the server.", "err"); }
 });
 load();
 </script>

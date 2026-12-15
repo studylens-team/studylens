@@ -125,7 +125,7 @@ class CaptionTest(TempDb):
         page = (ROOT / "backend" / "static" / "live_test.html").read_text(encoding="utf-8")
         self.assertIn("msg.blocked", page)
         self.assertIn("#caption.blocked", page)
-        self.assertIn('guard: "Garde-fou du Harness"', (ROOT / "dashboard" / "app.js").read_text(encoding="utf-8"))
+        self.assertIn('guard: "Harness guard"', (ROOT / "dashboard" / "app.js").read_text(encoding="utf-8"))
 
     def test_realtime_output_passes_blocked(self):
         self.assertIn('"blocked")', (ROOT / "backend" / "live.py").read_text(encoding="utf-8"))

@@ -34,7 +34,7 @@ class LiveTestPageTest(unittest.TestCase):
         r = TestClient(app).get("/live/test")
         self.assertEqual(r.status_code, 200)
         self.assertIn("text/html", r.headers["content-type"])
-        self.assertIn("Envoyer une photo nette", r.text)
+        self.assertIn("Send a sharp photo", r.text)
         self.assertIn("/live?student_id=", r.text)
 
     def test_it_sends_only_what_the_contract_lists(self):

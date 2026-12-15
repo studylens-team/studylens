@@ -59,7 +59,8 @@ _SHOULD_GET = re.compile(
     r"\b(?:(?:tu devrais|tu dois|tu vas|you should|you will|you'll) (?:trouver|obtenir|avoir|tomber sur|get|find|end up with)|"
     r"(?:ta|your) (?:r[ée]ponse|answer|r[ée]sultat|result) (?:finale? |final )?"
     r"(?:devrait [êe]tre|doit [êe]tre|should be|must be|is)|"
-    r"la valeur de [a-z] (?:est [ée]gale? [àa]|est|vaut|c['’]est)|the value of [a-z] (?:is equal to|is|equals))\s*:?\s*(?:[a-z]\s*=\s*)?(?:moins |minus |[-−+]\s*)?"
+    r"la valeur de [a-z] (?:est [ée]gale? [àa]|est|vaut|c['’]est)|the value of [a-z] (?:is equal to|is|equals))"
+    r"\s*:?\s*(?:[a-z]\s*=\s*)?(?:moins |minus |[-−+]\s*)?"
     r"(?:\d+(?:[.,/]\d+)?(?!\s*[a-zà-ÿ])|(?:" + _NUMBER_WORDS + r")\s*[.!,;]?\s*$)", re.I)
 # The unknown as the object of a preposition is not the subject: "le coefficient devant x vaut 3",
 # "the term in x is 4" talk about a coefficient, not about the value of x.
