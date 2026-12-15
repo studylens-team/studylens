@@ -576,3 +576,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: the study-space API accepted a module or exam with an empty or blank title, or a 5,000-character one, and renaming a module to "" worked too (the web form already blocked empty titles, but the API didn't). Titles are now trimmed, and empty ones or ones over 200 characters get a 422 with a clear message, on create, rename and new exam. The chat's own module and exam names are short, so it's unaffected.
 - Tests: `forge_tests/test_modules.py`.
 - Needs: nothing.
+
+## Dec 15, French README timeline matches the English one (docs/README.fr.md)
+- Did: the French README's 15 décembre row now names the same later improvements as the English one (#124).
+- Needs: nothing.
