@@ -547,3 +547,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: "I'm done", "I finished", "j'ai fini", "j'ai terminé" and Darija "salit" / "kmlt" fell to a hint; a student who says they finished wants the work checked, so they now pick check. "does this look ok?" picks check too. "one more exercise please" fell to a hint and now picks exercise. "un autre indice" and "okay, I'm stuck" stay hints.
 - Tests: `tests/test_auto_mode.py`.
 - Needs: nothing.
+
+## Dec 15, test that English and French replies stay in step (tests/test_wording_parity.py)
+- Did: every spoken reply in `backend/harness/wording.py` exists in both languages today, with the same placeholders. A new test keeps it that way: a reply added in one language only, or a `{mistake}` placeholder missing on one side, now fails CI instead of failing on stage after a parent switches the language.
+- Needs: nothing.
