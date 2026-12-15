@@ -74,6 +74,7 @@ type Recognition = {
   continuous: boolean;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
   onresult: ((e: any) => void) | null;
   onend: (() => void) | null;
   onerror: ((e: any) => void) | null;
@@ -556,6 +557,22 @@ export default function Tutor() {
       .catch(() => setError("The StudyLens server isn't answering."));
   }, []);
 
+  // Leaving the page stops the microphone and the tutor's voice, and drops a
+  // half-heard question so it is never sent after the page is gone.
+  useEffect(
+    () => () => {
+      const rec = recRef.current;
+      if (rec) {
+        rec.onresult = null;
+        rec.onend = null;
+        rec.onerror = null;
+        (rec.abort ?? rec.stop).call(rec);
+      }
+      window.speechSynthesis?.cancel();
+    },
+    [],
+  );
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
@@ -590,6 +607,8 @@ export default function Tutor() {
 
   const sendFile = useCallback(
     async (file: File) => {
+      if (busy) return;
+      setError(null);
       setMessages((m) => [...m, { id: idRef.current++, who: "student", text: `📄 ${file.name}` }]);
       setBusy(true);
       try {
@@ -600,7 +619,7 @@ export default function Tutor() {
         setBusy(false);
       }
     },
-    [overview, receive],
+    [busy, overview, receive],
   );
 
   const toggleMic = useCallback(() => {
@@ -677,7 +696,10 @@ export default function Tutor() {
           </span>
           <button
             type="button"
-            onClick={() => setVoiceOn((v) => !v)}
+            onClick={() => {
+              if (voiceOn) window.speechSynthesis?.cancel();
+              setVoiceOn(!voiceOn);
+            }}
             aria-label={voiceOn ? "Mute the tutor's voice" : "Turn on the tutor's voice"}
             className="flex h-9 w-9 items-center justify-center rounded-full text-navy-800 ring-1 ring-line hover:bg-subtle"
           >
