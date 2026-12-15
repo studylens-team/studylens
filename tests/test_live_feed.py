@@ -86,3 +86,21 @@ def test_the_feed_keeps_the_latest_events_only(sid, monkeypatch):
         live_feed.publish(sid, "tutor", text=str(i))
     feed = live_feed.since(sid)
     assert [e["text"] for e in feed["events"]] == ["2", "3", "4"] and feed["seq"] == 5
+
+
+def test_a_photo_that_is_not_a_plain_picture_is_not_shown(sid):
+    for data in ("data:image/svg+xml;base64,PHN2Zz4=", "data:text/html,<script>alert(1)</script>",
+                 "data:image/png,not-base64"):
+        live_feed.on_received(sid, {"type": "photo", "data": data})
+    for data in ("data:image/jpeg;base64,QUJD", "data:image/webp;base64,QUJD"):
+        live_feed.on_received(sid, {"type": "photo", "data": data})
+    pictures = [e["picture"] for e in live_feed.since(sid)["events"] if e["kind"] == "photo"]
+    assert pictures == ["", "", "", "data:image/jpeg;base64,QUJD", "data:image/webp;base64,QUJD"]
+
+
+def test_an_odd_detected_field_still_reaches_the_timeline(sid):
+    for detected in ("2x", ["2x"], {"concept": 3}, None):
+        live_feed.on_sent(sid, {"type": "detected", "tool": "check_work", "detected": detected})
+    events = [e for e in live_feed.since(sid)["events"] if e["kind"] == "harness"]
+    assert len(events) == 4
+    assert all("concept" not in e for e in events)

@@ -662,3 +662,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Fixed: "exam on February 29" crashed `parse_date` when the next 29 February was more than a year away (`date(year + 1, 2, 29)` raised). New `_upcoming()` gives the next valid date or None.
 - `_target_concept`: dropped a branch that returned the same thing as the line after it.
 - New `tests/test_talk_quiz_answers.py` (30 tests).
+
+### Dec 15 — orchestrator: live session feed hardening
+- `orchestrator/live_feed.py`: a photo sent as a `data:` URL is shown only when it is a base64 JPEG, PNG or WebP; anything else (SVG, HTML) is dropped and the event shows no picture. A `detected` field that isn't an object (a string or list from a buggy client) no longer raises and drops the event; it reaches the timeline without a concept.
+- Two new tests in `tests/test_live_feed.py`.
