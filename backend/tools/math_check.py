@@ -36,6 +36,18 @@ _SUPERSCRIPTS = str.maketrans("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\
                               "0123456789-")
 _DECIMAL_COMMA = re.compile(r"(?<=\d),(?=\d)")
 _SUPERSCRIPT_RUN = re.compile("[\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207b]+")
+# What a student writes around an equation: "donc x = 2", "⇔ 2x = 4", "x = 2." The equation is the rest.
+_LEAD = re.compile(r"^\s*(?:(?:donc|alors|ainsi|soit|so|then|hence|thus|therefore)\b|d['’]o[uù]|"
+                   r"<=>|<->|=>|->|[⇔⟺⇒⟹→↔∴])\s*:?\s*", re.I)
+_TRAIL = re.compile(r"[\s.;,!]+$")
+
+
+def _bare_equation(line: str) -> str:
+    """The equation on a line, without a leading "donc", "d'où", "⇔" or "=>" and a final full stop."""
+    previous = None
+    while previous != line:
+        previous, line = line, _LEAD.sub("", line, count=1)
+    return _TRAIL.sub("", line)
 
 
 def _normalize(text: str) -> str:
@@ -119,6 +131,7 @@ def _parse_expr(text: str) -> sp.Expr:
 def _equation_difference(line: str) -> sp.Expr:
     # A single equality sign is required; inequalities and chained equations
     # are outside the scope of this checker.
+    line = _bare_equation(line)
     if line.count("=") != 1:
         raise _InvalidStep("une équation avec un seul signe = est requise")
     left, right = line.split("=", 1)
