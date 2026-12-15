@@ -19,6 +19,7 @@ import {
 
 import { ERROR_KINDS, ERROR_ORDER, type ErrorKind } from "../components/ErrorGrid";
 import { href } from "../lib/router";
+import { usePolling } from "../lib/usePolling";
 import { getLiveFeed, getOverview, startReplay, type LiveEvent, type Overview, type PageLine } from "../lib/platform";
 
 /* ---------- live feed (polls the server, nothing to click) ---------- */
@@ -36,6 +37,11 @@ function useLiveFeed() {
     let stop = false;
     let timer: number | undefined;
     const tick = async () => {
+      if (document.hidden) {
+        // A hidden tab asks for nothing; the feed keeps its place (seq) and catches up when shown.
+        if (!stop) timer = window.setTimeout(tick, 600);
+        return;
+      }
       try {
         const f = await getLiveFeed(seqRef.current);
         if (stop) return;
@@ -305,16 +311,9 @@ export default function GlassesLive() {
   const endRef = useRef<HTMLDivElement>(null);
   const autoReplay = useRef(false);
 
-  useEffect(() => {
-    let stop = false;
-    const load = () => getOverview().then((o) => !stop && setOverview(o)).catch(() => undefined);
-    load();
-    const t = window.setInterval(load, 2000);
-    return () => {
-      stop = true;
-      window.clearInterval(t);
-    };
-  }, []);
+  usePolling(() => {
+    getOverview().then(setOverview).catch(() => undefined);
+  }, 2000);
 
   // #/lunettes?replay=1 starts the stage script by itself (for the screen recording).
   useEffect(() => {

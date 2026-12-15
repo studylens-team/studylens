@@ -27,6 +27,7 @@ import {
 } from "../components/ui";
 import { countdownText, formatShortDate } from "../lib/format";
 import { href } from "../lib/router";
+import { usePolling } from "../lib/usePolling";
 import { ErrorGrid } from "../components/ErrorGrid";
 import { getErrors, getOverview, type ErrorsByType, type SessionSummary } from "../lib/platform";
 import { activityMeta, formatHours } from "../lib/studyPlan";
@@ -357,19 +358,10 @@ function DashboardSkeleton() {
 function GlassesErrors() {
   const [data, setData] = useState<ErrorsByType | null>(null);
   const [last, setLast] = useState<SessionSummary | null>(null);
-  useEffect(() => {
-    let stop = false;
-    const load = () => {
-      getErrors().then((d) => !stop && setData(d)).catch(() => undefined);
-      getOverview().then((o) => !stop && setLast(o.last_session)).catch(() => undefined);
-    };
-    load();
-    const t = window.setInterval(load, 3000);
-    return () => {
-      stop = true;
-      window.clearInterval(t);
-    };
-  }, []);
+  usePolling(() => {
+    getErrors().then(setData).catch(() => undefined);
+    getOverview().then((o) => setLast(o.last_session)).catch(() => undefined);
+  }, 3000);
   if (!data) return null;
   const total = data.counts.inattention + data.counts.habit + data.counts.method;
   return (
@@ -443,16 +435,9 @@ export default function Dashboard() {
 
   const allAttempts = useMemo(() => statList.flatMap((stats) => stats.attempts), [statList]);
   const [platform, setPlatform] = useState<{ xp: number; streak_days: number } | null>(null);
-  useEffect(() => {
-    let stop = false;
-    const load = () => getOverview().then((o) => !stop && setPlatform(o.stats)).catch(() => undefined);
-    load();
-    const t = window.setInterval(load, 3000);
-    return () => {
-      stop = true;
-      window.clearInterval(t);
-    };
-  }, []);
+  usePolling(() => {
+    getOverview().then((o) => setPlatform(o.stats)).catch(() => undefined);
+  }, 3000);
   // One XP and one streak for the whole platform (glasses + QCM + DS), from the shared memory.
   const studyStreak = Math.max(useMemo(() => computeStreak(allAttempts), [allAttempts]), platform?.streak_days ?? 0);
   const buckets = useMemo(() => weeklyBuckets(allAttempts), [allAttempts]);
