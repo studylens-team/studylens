@@ -642,3 +642,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ### Dec 15 — tooling: tests for how the study space reads the model's answers
 - New `forge_tests/test_ai_output_shapes.py` (87 tests): JSON found inside chatty or fenced replies; every QCM shape the model sends (list, single question, `questions`/`qcm`/`quiz` keys, nested or keyed dicts) gives the same clean question; answers given as text, index, letter or "Option D" match an option; bad options, answers, sources and exams are refused with a clear reason; provider errors map to readable messages that never echo the provider's text.
 - `app/services/ai_service.py` coverage 81% → 93%. No code change.
+
+### Dec 15 — tooling: tests for missed-QCM topics in the study plan and the shared OpenAI client
+- `forge_tests/test_study_plan.py`: a wrong answer on an official QCM puts that question's concept in the plan ("Missed in your QCM"); right answers, practice attempts, out-of-range or malformed answers don't. A repeated topic keeps its first spelling but takes the strongest signal. The session split never goes over the total even with one session per topic.
+- `tests/test_tools_timeout.py`: one shared OpenAI client with the configured timeout and no retries; blank model names fall back to the defaults.
+- No code change.

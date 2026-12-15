@@ -38,6 +38,20 @@ class ToolTimeoutTest(unittest.TestCase):
                 importlib.reload(_openai)
             self.assertEqual(_openai.TIMEOUT_S, expected, value)
 
+    def test_one_shared_client_with_the_timeout_and_no_retries(self):
+        with mock.patch.dict(os.environ, {"TOOL_TIMEOUT_S": "5", "OPENAI_API_KEY": "sk-test-not-real"}):
+            importlib.reload(_openai)
+            client = _openai.get_client()
+        self.assertIs(_openai.get_client(), client)
+        self.assertEqual(client.timeout, 5.0)
+        self.assertEqual(client.max_retries, 0)
+
+    def test_blank_model_names_use_the_defaults(self):
+        with mock.patch.dict(os.environ, {"OPENAI_VISION_MODEL": " ", "OPENAI_CODEX_MODEL": ""}):
+            importlib.reload(_openai)
+        self.assertEqual(_openai.VISION_MODEL, "gpt-4o-mini")
+        self.assertEqual(_openai.CODEX_MODEL, "gpt-5.3-codex")
+
 
 if __name__ == "__main__":
     unittest.main()
