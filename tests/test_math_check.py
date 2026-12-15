@@ -69,6 +69,11 @@ class CheckStepsTest(unittest.TestCase):
         self.assertIs(check_steps(["x² = 4", "x² − 4 = 0"])["ok"], True)
         self.assertEqual(check_steps(["x² = 4", "x = 2"])["first_wrong"], 1)  # loses x = −2
 
+    def test_french_decimal_comma(self):
+        self.assertIs(check_steps(["2x = 5", "x = 2,5"])["ok"], True)
+        self.assertEqual(check_steps(["2x = 5", "x = 2,6"])["first_wrong"], 1)
+        self.assertFalse(check_steps(["x = 1, 2"])["steps"][0]["parsed"])  # a list, not a number
+
 
 if __name__ == "__main__":
     unittest.main()
