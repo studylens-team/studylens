@@ -45,6 +45,14 @@ class FrenchTraceTest(TempDb):
         step = next(s for s in self.last_turn()["steps"] if s["tool"] == "controller")
         self.assertTrue(step["summary"].startswith("choisi :"), step["summary"])
 
+    def test_every_controller_reason_reads_in_french(self):
+        self.assertEqual(flow._why_fr('heard "indice"'), "entendu « indice »")
+        self.assertEqual(flow._why_fr("no clear ask, and the page ends on a result"),
+                         "pas de demande claire, et la feuille finit sur un résultat")
+        self.assertEqual(flow._why_fr("no clear ask: a hint is the safe default"),
+                         "pas de demande claire : un indice par défaut, sans risque")
+        self.assertEqual(flow._why_fr("something else"), "something else")
+
     def test_math_check_step_in_french(self):
         page = "3(x-4)+2 = 5x-6\n3x-4+2 = 5x-6"
         with mock.patch.dict(memory.DEFAULT_SETTINGS, FRENCH), \

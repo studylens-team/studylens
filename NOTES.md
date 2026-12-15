@@ -475,3 +475,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: the glasses tutor saying "Donc x fait 2." or "So x makes 4." got through the guard. `_SAYS_VALUE` now reads "fait"/"makes" after x, y or z only, so "il a fait 2 erreurs" stays fine. A student saying "x fait 2" first can still be confirmed.
 - Tests: `test_x_fait_a_value` in `tests/test_output_guard.py`.
 - Needs: nothing.
+
+## Dec 15, French quotes in the auto-mode trace (backend/harness/flow.py)
+- Did: in French, the Harness trace showed the controller's reason as `entendu "indice"`. It now reads `entendu « indice »`. The three reasons `_why_fr` translates are now tested one by one (two of them never ran in tests).
+- Tests: `test_every_controller_reason_reads_in_french` in `tests/test_trace_french.py`.
+- Needs: nothing.
