@@ -445,3 +445,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: the controller now hears "another problem" / "nouveau problème" as an exercise ask, "je me suis trompé ?" as a check, and "I'm lost", "I don't get it", "je comprends pas", "je suis perdu", "next step" as a hint ask. Before, these fell to the default, and with a finished line on the page "je suis perdu" was answered with a check.
 - Tests: 9 phrases added to `tests/test_auto_mode.py`.
 - Needs: nothing.
+
+## Dec 15, more date forms in the chat (orchestrator/talk.py)
+- Did: `parse_date` now reads short month names ("20 dec", "jan 5th", "le 3 févr.", "le 7 sept") and ordinals ("the 20th of december", "march the 3rd"). "mardi" is not read as March.
+- Tests: 9 cases added to `tests/test_talk_phrasing.py`.
+- Needs: nothing.
