@@ -674,3 +674,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Six best-effort steps used `except Exception: pass`, so a failure left no trace: saving a QCM mistake to the glasses memory and merging glasses mistakes into the concept map (`orchestrator/evidence.py`), saving the chat trace (`orchestrator/talk.py`), recording an upload or a QCM attempt in the shared memory (`app/api/modules.py`), and writing the glasses session summary (`server.py`). Each now logs a warning with the traceback; the request still succeeds as before.
 - Test: an upload still works when the shared memory fails, and the warning is logged.
 - README: coverage today is 96% (both suites together).
+
+### Dec 15 — web: no polling while the tab is hidden
+- New `frontend/src/lib/usePolling.ts`: loads now, then every N ms while the page is visible; a hidden tab makes no requests and loads at once when shown again. Replaces three hand-written intervals (Dashboard x2, Glasses overview). The live glasses feed loop also waits while the tab is hidden and catches up from its last position when shown.
+- 3 new vitest tests (86 in total). `frontend/dist` rebuilt.
