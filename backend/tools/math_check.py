@@ -40,10 +40,15 @@ _SUPERSCRIPT_RUN = re.compile("[\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207b]+")
 _LEAD = re.compile(r"^\s*(?:(?:donc|alors|ainsi|soit|so|then|hence|thus|therefore)\b|d['’]o[uù]|"
                    r"<=>|<->|=>|->|[⇔⟺⇒⟹→↔∴])\s*:?\s*", re.I)
 _TRAIL = re.compile(r"[\s.;,!]+$")
+# A numbered step: "1) 2x = 4", "2. x = 2", "(3) x = 2", "b) x = 2", "Étape 2 : x = 2", "Step 3: x = 2".
+_LABEL = re.compile(r"^\s*(?:(?:[ée]tape|step|ligne|line)\s*\d{1,2}\s*[:.)-]?|\(\d{1,2}\)|\d{1,2}[).](?!\d)|"
+                    r"[a-e]\))\s*", re.I)
 
 
 def _bare_equation(line: str) -> str:
-    """The equation on a line, without a leading "donc", "d'où", "⇔" or "=>" and a final full stop."""
+    """The equation on a line, without a step number ("1)", "Étape 2 :"), a leading "donc", "d'où",
+    "⇔" or "=>", and a final full stop."""
+    line = _LABEL.sub("", line, count=1)
     previous = None
     while previous != line:
         previous, line = line, _LEAD.sub("", line, count=1)

@@ -83,6 +83,20 @@ class CheckStepsTest(unittest.TestCase):
         self.assertEqual(check_steps(["⇔ 2x = 4"])["steps"][0]["line"], "⇔ 2x = 4")  # the line is kept as written
         self.assertFalse(check_steps(["donc"])["steps"][0]["parsed"])
 
+    def test_numbered_steps(self):
+        page = ["1) 2x + 3 = 7", "2) 2x = 4", "3) x = 2"]
+        self.assertTrue(all(step["parsed"] for step in check_steps(page)["steps"]))
+        self.assertIs(check_steps(page)["ok"], True)
+        self.assertEqual(check_steps(["1. 2x + 3 = 7", "2. 2x = 10", "3. x = 5"])["first_wrong"], 1)
+        self.assertIs(check_steps(["Étape 1 : 3x - 6 = 0", "Étape 2 : 3x = 6", "Step 3: donc x = 2"])["ok"], True)
+        self.assertIs(check_steps(["(1) x + 1 = 3", "(2) x = 2"])["ok"], True)
+        self.assertIs(check_steps(["a) 4x = 8", "b) x = 2"])["ok"], True)
+
+    def test_labels_do_not_eat_the_maths(self):
+        self.assertEqual(check_steps(["1.5x = 3", "x = 3"])["first_wrong"], 1)  # 1.5 is a number, not step 1
+        self.assertIs(check_steps(["2(x + 1) = 6", "x + 1 = 3", "x = 2"])["ok"], True)
+        self.assertIs(check_steps(["(x - 1)(x + 1) = 0", "x^2 - 1 = 0"])["ok"], True)
+
 
 if __name__ == "__main__":
     unittest.main()
