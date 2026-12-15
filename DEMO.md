@@ -27,14 +27,14 @@ python scripts/smoke_real.py
 ```
 
 Il essaie chaque outil une fois avec la vraie clé, sans afficher la clé. Puis ouvrez la page de test (étape 3)
-et posez une question : si le journal dit « Mode réel », le tuteur OpenAI répond. S'il dit « Erreur
+et posez une question : si le journal dit « Real mode », le tuteur OpenAI répond. S'il dit « Error
 (realtime_unavailable) » ou « (no_api_key) », regardez le terminal du serveur : la ligne `live:` donne la cause
 (clé refusée, nom de modèle faux, pas de réseau).
 
 ## 3. Ouvrir le live
 
-- **Page de test (portable) :** `http://localhost:8000/live/test`. Webcam + micro, bouton « Envoyer une photo
-  nette ». Le navigateur n'autorise la caméra que sur `localhost`, donc cette page sert sur le portable du serveur.
+- **Page de test (portable) :** `http://localhost:8000/live/test`. Webcam + micro, bouton « Send a sharp
+  photo ». Le navigateur n'autorise la caméra que sur `localhost`, donc cette page sert sur le portable du serveur.
 - **App Android (téléphone ou lunettes) :** l'écran Live est dans la PR #25, pas encore compilée. Une fois
   compilée dans Android Studio, mettez l'adresse du portable (`http://IP_DU_PORTABLE:8000`), même Wi-Fi.
 - **Tableau de bord :** `python -m http.server 8080` à la racine, puis
@@ -64,14 +64,14 @@ la caméra, et la voix est celle du navigateur ou du téléphone.
 ## 5. Si la caméra lit mal la feuille
 
 Le flux live est en basse qualité. Quand le tuteur ne lit pas la feuille, il le dit à voix haute et le bouton
-« Envoyer une photo nette » devient orange. L'élève l'appuie : une photo en pleine résolution part, le tuteur
+« Send a sharp photo » devient orange. L'élève l'appuie : une photo en pleine résolution part, le tuteur
 la lit pendant 45 secondes, répond à la question en attente, puis le live continue. On peut aussi l'appuyer
 avant, sans attendre qu'il demande.
 
 ## 6. Si quelque chose lâche
 
 - **Clé refusée, mauvais modèle ou réseau coupé :** le serveur bascule tout seul en mode démo dans la même
-  séance. L'écran affiche l'erreur, puis « mode démo », et le scénario continue avec la voix du navigateur.
+  séance. L'écran affiche l'erreur, puis « demo mode », et le scénario continue avec la voix du navigateur.
   Rien à relancer.
 - **Wi-Fi de la salle instable :** mettez `USE_MOCKS=1` dans `.env`, relancez le serveur, et faites la démo en
   mode démo depuis le partage de connexion d'un téléphone (ou en local sur le portable avec la page de test).

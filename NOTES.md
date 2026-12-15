@@ -610,3 +610,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15 · Clearer names, stricter lint (Adam5107, with Claude)
 - What: one-letter `l` loop names renamed to `line` or `step`; the step checker walks its equations with `itertools.pairwise`. CI's ruff now also checks E741 (ambiguous names) and B007 (unused loop variables).
 - Tests: 459 passed (USE_MOCKS=1), forge_tests 160 passed, `ruff check --select F,E741,B007 .` clean.
+
+## Dec 15 · English links, favicon served (Adam5107, with Claude)
+- What: the web app's links are `#/glasses` and `#/study`; the old French `#/lunettes` and `#/espace` still open the same pages. The backend now serves `/favicon.svg`, which the page links but got a 404 before. `DEMO.md` quotes the live test page's new English labels.
+- Tests: new `tests/test_web_shell.py`; 461 passed (USE_MOCKS=1), vitest 83 passed, ruff clean. `frontend/dist` rebuilt.
