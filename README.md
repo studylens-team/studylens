@@ -168,7 +168,7 @@ Two AI coding agents worked alongside the team the whole time, one per side, rev
 
 ## 👥 Team
 
-Built by **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi** and **Taha**, who presented the pitch.
+Built by **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi**, **Abdelhamid Hour** and **Taha Moussahil**, who presented the pitch.
 
 ## 📚 More
 
