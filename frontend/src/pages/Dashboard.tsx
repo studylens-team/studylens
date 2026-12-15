@@ -78,7 +78,7 @@ function weeklyBuckets(attempts: QuizAttemptRead[]): DayBucket[] {
     const day = new Date();
     day.setDate(day.getDate() - offset);
     buckets.push({
-      label: day.toLocaleDateString("fr-FR", { weekday: "short" }),
+      label: day.toLocaleDateString("en-US", { weekday: "short" }),
       count: counts.get(day.toDateString()) ?? 0,
       isToday: offset === 0,
     });
@@ -97,7 +97,7 @@ function UpcomingExamsCard({
 }) {
   return (
     <Card padding="compact">
-      <CardHeader icon={CalendarClock} title="Examens à venir" />
+      <CardHeader icon={CalendarClock} title="Upcoming exams" />
       <div className="mt-3">
         {loading ? (
           <div className="space-y-3" aria-hidden="true">
@@ -108,11 +108,11 @@ function UpcomingExamsCard({
           <EmptyState
             compact
             icon={CalendarClock}
-            title={unavailable ? "Dates d'examen indisponibles" : "Aucun examen prévu"}
+            title={unavailable ? "Exam dates unavailable" : "No exam planned"}
             description={
               unavailable
-                ? "Certaines dates n'ont pas pu être chargées."
-                : "Dis au tuteur « j'ai un examen le … » : il apparaîtra ici."
+                ? "Some dates couldn't be loaded."
+                : "Tell the tutor “I have an exam on …” and it shows up here."
             }
           />
         ) : (
@@ -137,7 +137,7 @@ function UpcomingExamsCard({
                 </li>
               ))}
             </ul>
-            {unavailable ? <p className="mt-3 text-xs text-warning-800">Certaines dates n'ont pas pu être chargées.</p> : null}
+            {unavailable ? <p className="mt-3 text-xs text-warning-800">Some dates couldn't be loaded.</p> : null}
           </>
         )}
       </div>
@@ -158,7 +158,7 @@ function WeeklyActivityCard({
   const total = buckets.reduce((sum, bucket) => sum + bucket.count, 0);
   return (
     <Card padding="compact">
-      <CardHeader icon={Activity} title="Activité de la semaine" description="QCM faits ces 7 derniers jours" />
+      <CardHeader icon={Activity} title="This week's activity" description="QCMs done in the last 7 days" />
       <div className="mt-4">
         {loading ? (
           <Skeleton className="h-24 w-full" />
@@ -194,9 +194,9 @@ function WeeklyActivityCard({
               ))}
             </div>
             {total === 0 ? (
-              <p className="mt-3 text-[13px] text-ink-muted">Aucun QCM cette semaine.</p>
+              <p className="mt-3 text-[13px] text-ink-muted">No QCM this week.</p>
             ) : null}
-            {unavailable ? <p className="mt-2 text-xs text-warning-800">Activité en partie indisponible.</p> : null}
+            {unavailable ? <p className="mt-2 text-xs text-warning-800">Some activity is unavailable.</p> : null}
           </>
         )}
       </div>
@@ -217,7 +217,7 @@ function TodayPlanCard({
 }) {
   return (
     <Card className="order-1 min-w-0">
-      <CardHeader icon={ListChecks} title="Planning du jour" description="Construit à partir de ton prochain examen, lacunes d'abord." />
+      <CardHeader icon={ListChecks} title="Today's plan" description="Built from your next exam, gaps first." />
       <div className="mt-3">
         {loading ? (
           <div className="space-y-3" aria-hidden="true">
@@ -228,13 +228,13 @@ function TodayPlanCard({
           <EmptyState
             compact
             icon={ListChecks}
-            title={unavailable ? "Planning indisponible" : "Aucune séance prévue aujourd'hui"}
+            title={unavailable ? "Plan unavailable" : "No session planned today"}
             description={
               unavailable
-                ? "Le planning n'a pas pu être chargé."
+                ? "The plan couldn't be loaded."
                 : hasUpcomingExam
-                  ? "Rien de prévu aujourd'hui. Ouvre l'onglet Planning d'un module pour le plan complet."
-                  : "Donne une date d'examen au tuteur pour avoir un planning quotidien."
+                  ? "Nothing planned today. Open a module's Planning tab for the full plan."
+                  : "Give the tutor an exam date to get a daily plan."
             }
           />
         ) : (
@@ -284,7 +284,7 @@ function RecentActivityCard({
 }) {
   return (
     <Card padding="compact">
-      <CardHeader icon={Activity} title="Activité récente" />
+      <CardHeader icon={Activity} title="Recent activity" />
       <div className="mt-3">
         {loading ? (
           <div className="space-y-3" aria-hidden="true">
@@ -296,9 +296,9 @@ function RecentActivityCard({
           <EmptyState
             compact
             icon={Activity}
-            title={unavailable ? "Activité indisponible" : "Pas encore d'activité"}
+            title={unavailable ? "Activity unavailable" : "No activity yet"}
             description={
-              unavailable ? "L'activité n'a pas pu être chargée." : "Tes QCM et DS Blancs terminés apparaissent ici."
+              unavailable ? "The activity couldn't be loaded." : "Your finished QCMs and DS Blancs show up here."
             }
           />
         ) : (
@@ -314,8 +314,8 @@ function RecentActivityCard({
                     <span className="font-normal text-ink-muted"> · {item.kind === "ds_blanc" ? "DS Blanc" : "QCM"}</span>
                   </a>
                   <p className="text-[13px] tabular-nums text-ink-muted">
-                    {item.percentage === null ? "En attente de correction" : `${item.score}/${item.possible} (${item.percentage}%)`} ·{" "}
-                    {new Date(item.submitted_at).toLocaleDateString("fr-FR")}
+                    {item.percentage === null ? "Waiting to be marked" : `${item.score}/${item.possible} (${item.percentage}%)`} ·{" "}
+                    {new Date(item.submitted_at).toLocaleDateString("en-US")}
                   </p>
                 </div>
                 <AttemptBadge kind={item.attempt_kind} showUnknown />
@@ -377,25 +377,25 @@ function GlassesErrors() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 id="glasses-errors" className="flex items-center gap-2 text-[18px] font-bold text-navy-950">
-            <Glasses aria-hidden="true" className="h-5 w-5 text-navy-600" /> Erreurs vues par les lunettes
+            <Glasses aria-hidden="true" className="h-5 w-5 text-navy-600" /> Mistakes the glasses saw
           </h2>
           <p className="text-[13px] text-ink-faint">
-            {total} erreur{total > 1 ? "s" : ""}, rangées toutes seules en inattention, habitude et méthode. Le parent et le prof voient la même chose.
+            {total} mistake{total === 1 ? "" : "s"}, sorted on their own into inattention, habit and method. Parents and teachers see the same view.
           </p>
         </div>
         <a href={href({ name: "glasses" })} className="inline-flex items-center gap-1.5 text-[13px] font-bold text-navy-800 hover:underline">
-          Séance en direct <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          Live session <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </a>
       </div>
       <ErrorGrid byType={data.by_type} />
       {last ? (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-line bg-subtle px-5 py-3 text-[13px]">
-          <span className="font-bold text-navy-950">Dernière séance</span>
+          <span className="font-bold text-navy-950">Last session</span>
           <span className="text-ink-muted">
-            Réussi seul : <b className="text-navy-900">{last.solved_alone.join(", ") || "rien"}</b>
+            Solved alone: <b className="text-navy-900">{last.solved_alone.join(", ") || "nothing"}</b>
           </span>
           <span className="text-ink-muted">
-            Lacunes : <b className="text-warning-800">{last.lacunae.join(", ") || "aucune"}</b>
+            Gaps: <b className="text-warning-800">{last.lacunae.join(", ") || "none"}</b>
           </span>
           <span className="font-semibold text-navy-800">→ {last.next_step}</span>
         </div>
@@ -483,12 +483,12 @@ export default function Dashboard() {
   if (error && modules.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader icon={GraduationCap} title="Espace académique" />
+        <PageHeader icon={GraduationCap} title="Study space" />
         <Alert
           tone="danger"
           action={
             <Button size="sm" variant="secondary" onClick={reload}>
-              Réessayer
+              Try again
             </Button>
           }
         >
@@ -500,7 +500,7 @@ export default function Dashboard() {
 
   const newModuleButton = (
     <Button icon={Plus} onClick={() => setDialogOpen(true)}>
-      Nouveau module
+      New module
     </Button>
   );
   const shownModules = modules.slice(0, DASHBOARD_MODULE_LIMIT);
@@ -509,11 +509,11 @@ export default function Dashboard() {
     <div className="space-y-6">
       <PageHeader
         icon={GraduationCap}
-        title="Espace académique"
+        title="Study space"
         description={
           <span className="inline-flex items-center gap-2">
             <CalendarDays aria-hidden="true" className="h-4 w-4 text-navy-600" />
-            {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            {new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           </span>
         }
         actions={newModuleButton}
@@ -528,21 +528,21 @@ export default function Dashboard() {
       <StatRow>
         <Stat label="Modules" icon={Box} decor="wave" value={modules.length} />
         <Stat
-          label="Maîtrise moyenne"
+          label="Average mastery"
           icon={Target}
           decor="bars"
           value={averageMastery === null ? "—" : `${averageMastery}%`}
         />
         <Stat
-          label="XP & niveau"
+          label="XP & level"
           icon={GraduationCap}
           decor="star"
           loading={initialStatsLoading}
           value={xpUnavailable ? "—" : totalXp}
-          hint={xpUnavailable ? "XP en partie indisponible" : `Niveau ${level}`}
+          hint={xpUnavailable ? "Some XP is unavailable" : `Level ${level}`}
         />
         <Stat
-          label="Série de jours"
+          label="Day streak"
           icon={Flame}
           iconClassName="text-warning-600"
           decor="flame"
@@ -550,10 +550,10 @@ export default function Dashboard() {
           value={attemptsUnavailable ? "—" : studyStreak}
           hint={
             attemptsUnavailable
-              ? "Activité en partie indisponible"
-              : studyStreak >= 2 // French: 0 and 1 take the singular
-                ? "jours"
-                : "jour"
+              ? "Some activity is unavailable"
+              : studyStreak === 1
+                ? "day"
+                : "days"
           }
         />
       </StatRow>
@@ -567,13 +567,13 @@ export default function Dashboard() {
           <Mic aria-hidden="true" className="h-6 w-6" />
         </span>
         <span className="relative min-w-0 flex-1">
-          <span className="block text-[17px] font-bold">Tout se fait en parlant</span>
+          <span className="block text-[17px] font-bold">Everything happens by talking</span>
           <span className="block text-[13.5px] text-navy-200">
-            Examens, cours, QCM, révisions : dis-le au tuteur, ta progression se met à jour toute seule.
+            Exams, courses, QCMs, reviews: tell the tutor and your progress updates on its own.
           </span>
         </span>
         <span className="relative hidden items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[14px] font-bold text-navy-900 transition group-hover:translate-x-0.5 sm:inline-flex">
-          <Glasses aria-hidden="true" className="h-4 w-4" /> Parler au tuteur <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          <Glasses aria-hidden="true" className="h-4 w-4" /> Talk to the tutor <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </span>
       </a>
 
@@ -598,7 +598,7 @@ export default function Dashboard() {
               </h2>
               {modules.length > 0 ? (
                 <ButtonLink href={href({ name: "modules" })} variant="ghost" size="sm">
-                  Tout voir ({modules.length})
+                  See all ({modules.length})
                 </ButtonLink>
               ) : null}
             </div>
@@ -606,8 +606,8 @@ export default function Dashboard() {
               <Card>
                 <EmptyState
                   icon={BookOpen}
-                  title="Aucun module pour l'instant"
-                  description="Crée ton premier module, ou dis au tuteur « crée le module Algèbre », puis dépose ton cours."
+                  title="No modules yet"
+                  description="Create your first module, or tell the tutor “create a module called Algebra”, then upload your course."
                   action={newModuleButton}
                 />
               </Card>

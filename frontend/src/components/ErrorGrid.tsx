@@ -5,7 +5,7 @@ import type { ErrorItem } from "../lib/platform";
 export const ERROR_KINDS = {
   inattention: {
     label: "Inattention",
-    long: "Étourderie : un calcul, un signe oublié",
+    long: "Careless slip: a sum or a sign",
     icon: Zap,
     chip: "bg-warning-50 text-warning-800 ring-1 ring-warning-200",
     solid: "bg-warning-600",
@@ -13,8 +13,8 @@ export const ERROR_KINDS = {
     text: "text-warning-800",
   },
   habit: {
-    label: "Habitude",
-    long: "Le même piège qu'une séance d'avant",
+    label: "Habit",
+    long: "The same trap as in an earlier session",
     icon: Repeat,
     chip: "bg-danger-50 text-danger-700 ring-1 ring-danger-200",
     solid: "bg-danger-600",
@@ -22,8 +22,8 @@ export const ERROR_KINDS = {
     text: "text-danger-700",
   },
   method: {
-    label: "Méthode",
-    long: "La démarche elle-même est à revoir",
+    label: "Method",
+    long: "The method itself needs work",
     icon: Compass,
     chip: "bg-primary-100 text-navy-800 ring-1 ring-navy-200",
     solid: "bg-navy-600",
@@ -38,7 +38,7 @@ export const ERROR_ORDER: ErrorKind[] = ["inattention", "habit", "method"];
 function when(at: string): string {
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString("en-US", { weekday: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 /** The error grid for parents and teachers: every mistake the glasses saw, sorted by kind. */
@@ -61,7 +61,7 @@ export function ErrorGrid({ byType, limit = 4 }: { byType: Record<ErrorKind, Err
               <span className="text-3xl font-extrabold text-navy-950">{items.length}</span>
             </div>
             <ul className="mt-3 space-y-2">
-              {items.length === 0 ? <li className="text-[13px] text-ink-faint">Aucune pour l'instant.</li> : null}
+              {items.length === 0 ? <li className="text-[13px] text-ink-faint">None yet.</li> : null}
               {items.slice(0, limit).map((e, i) => (
                 <li key={i} className={"rounded-xl px-3 py-2 " + s.soft}>
                   <p className={"text-[13px] font-semibold leading-snug " + s.text}>{e.mistake}</p>

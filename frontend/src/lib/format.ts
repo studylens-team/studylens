@@ -21,13 +21,13 @@ export function daysUntil(iso: string, now: Date = new Date()): number {
 /** "Today", "Tomorrow", "in 12 days"; past dates read "N days ago". */
 export function countdownText(iso: string, now: Date = new Date()): string {
   const days = daysUntil(iso, now);
-  if (days === 0) return "Aujourd'hui";
-  if (days === 1) return "Demain";
-  if (days > 1) return `dans ${days} jours`;
-  if (days === -1) return "Hier";
-  return `il y a ${-days} jours`;
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  if (days > 1) return `in ${days} days`;
+  if (days === -1) return "Yesterday";
+  return `${-days} days ago`;
 }
 
 export function formatShortDate(iso: string): string {
-  return parseLocalDate(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+  return parseLocalDate(iso).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 }

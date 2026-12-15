@@ -97,17 +97,17 @@ function SidebarContent({ route, onNavigate }: { route: Route; onNavigate?: () =
         <ul className="space-y-1.5">
           <li>
             <NavLink to={href({ name: "tutor" })} icon={MessageCircle} active={false} onNavigate={onNavigate}>
-              Parler au tuteur
+              Talk to the tutor
             </NavLink>
           </li>
           <li>
             <NavLink to={href({ name: "glasses" })} icon={Glasses} active={false} onNavigate={onNavigate}>
-              Lunettes en direct
+              Live glasses
             </NavLink>
           </li>
           <li>
             <NavLink to={href({ name: "dashboard" })} icon={LayoutGrid} active={route.name === "dashboard"} onNavigate={onNavigate}>
-              Espace académique
+              Study space
             </NavLink>
           </li>
           <li>
@@ -124,7 +124,7 @@ function SidebarContent({ route, onNavigate }: { route: Route; onNavigate?: () =
 
         {quick.length > 0 ? (
           <div className="mt-6">
-            <p className="px-4 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-faint">Mes modules</p>
+            <p className="px-4 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-faint">My modules</p>
             <ul className="mt-2 space-y-0.5">
               {quick.map((module) => {
                 const percent = Math.round(module.mastery_score * 100);
@@ -164,7 +164,7 @@ function SidebarContent({ route, onNavigate }: { route: Route; onNavigate?: () =
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-bold text-navy-950">Mouad Soughou</p>
             <p className="truncate text-[13px] font-medium text-ink-muted">
-              Étudiant ENIAD{xpSummary ? ` · Niv. ${xpSummary.level} · ${xpSummary.totalXp} XP` : ""}
+              ENIAD student{xpSummary ? ` · Lvl ${xpSummary.level} · ${xpSummary.totalXp} XP` : ""}
             </p>
           </div>
           <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-navy-900" />

@@ -63,7 +63,7 @@ export type TalkReply = {
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
-    let detail = `Erreur ${res.status}`;
+    let detail = `Error ${res.status}`;
     try {
       const body = await res.json();
       if (typeof body.detail === "string") detail = body.detail;
