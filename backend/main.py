@@ -49,7 +49,8 @@ from pydantic import BaseModel  # noqa: E402
 
 from backend.harness import memory  # noqa: E402
 from backend import live  # noqa: E402
-from backend.harness.flow import _tools, course_method_upload, handle_ask, new_exercise  # noqa: E402
+from backend.harness import wording  # noqa: E402
+from backend.harness.flow import _fallback, _tools, course_method_upload, handle_ask, new_exercise  # noqa: E402
 
 MOCK_AUDIO = ROOT / "fixtures" / "demo" / "tts.mp3"
 
@@ -75,6 +76,9 @@ def health() -> dict:
     return {"ok": True, "mocks": use_mocks()}
 
 
+ASK_MAX_BYTES = 15 * 1024 * 1024  # per file: a phone photo or a short voice question is far below this
+
+
 @app.post("/ask")
 async def ask(
     photo: UploadFile = File(...),
@@ -83,12 +87,22 @@ async def ask(
     session_id: str = Form(...),
     mode: str = Form("hint"),
 ) -> dict:
+    # Read at most one byte over the cap, so a huge upload is never held in memory whole.
+    photo_data = await photo.read(ASK_MAX_BYTES + 1)
+    audio_data = await audio.read(ASK_MAX_BYTES + 1)
+    if len(photo_data) > ASK_MAX_BYTES or len(audio_data) > ASK_MAX_BYTES:
+        # The contract keeps /ask at 200: a spoken fallback in the student's language.
+        token = wording.LANG.set(wording.lang_of(memory.get_settings(student_id)))
+        try:
+            return _fallback("file_too_large")
+        finally:
+            wording.LANG.reset(token)
     # The tools block for up to ~48 s in real mode; run them in a worker thread so the server
     # keeps answering /health, /audio and the dashboard meanwhile.
     return await run_in_threadpool(
         handle_ask,
-        photo=await photo.read(),
-        audio=await audio.read(),
+        photo=photo_data,
+        audio=audio_data,
         student_id=student_id,
         session_id=session_id,
         mode=mode,

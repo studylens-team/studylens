@@ -74,5 +74,39 @@ class AskRouteTest(unittest.TestCase):
         self.assertEqual(TestClient(app).get("/health").json(), {"ok": True, "mocks": True})
 
 
+class AskUploadLimitTest(unittest.TestCase):
+    def test_oversized_upload_gets_the_spoken_fallback_without_calling_the_tools(self):
+        from unittest import mock
+
+        import backend.main as main
+
+        client = TestClient(app)
+        for field in ("photo", "audio"):
+            with self.subTest(field=field), mock.patch.object(main, "ASK_MAX_BYTES", 10), \
+                    mock.patch.object(main, "handle_ask") as handle:
+                files = {"photo": ("page.jpg", b"fake-jpeg", "image/jpeg"),
+                         "audio": ("q.m4a", b"fake-audio", "audio/m4a")}
+                name, _data, kind = files[field]
+                files[field] = (name, b"x" * 11, kind)
+                r = client.post("/ask", files=files, data={"student_id": "s1", "session_id": "abc", "mode": "hint"})
+                self.assertEqual(r.status_code, 200)
+                body = r.json()
+                self.assertEqual(body["error"], "file_too_large")
+                for key in REQUIRED:
+                    self.assertIn(key, body)
+                self.assertTrue(body["reply_text"])
+                handle.assert_not_called()
+
+    def test_files_at_the_limit_still_go_through(self):
+        from unittest import mock
+
+        import backend.main as main
+
+        with mock.patch.object(main, "ASK_MAX_BYTES", len(b"fake-audio")):
+            r = post("hint")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn("error", r.json())
+
+
 if __name__ == "__main__":
     unittest.main()
