@@ -82,3 +82,7 @@ if DIST.is_dir():
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
         return FileResponse(DIST / "index.html")
+
+    @app.get("/favicon.svg", include_in_schema=False)
+    def favicon() -> FileResponse:
+        return FileResponse(DIST / "favicon.svg", media_type="image/svg+xml")

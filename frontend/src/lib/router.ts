@@ -34,10 +34,11 @@ export function parseRoute(hash: string): Route {
   if (segments.length === 0) {
     return TUTOR;
   }
-  if (segments[0] === "lunettes") {
+  // "lunettes" and "espace" are the French paths from the hackathon; old links keep working.
+  if (segments[0] === "glasses" || segments[0] === "lunettes") {
     return { name: "glasses" };
   }
-  if (segments[0] === "espace") {
+  if (segments[0] === "study" || segments[0] === "espace") {
     return DASHBOARD;
   }
   if (segments[0] !== "modules") {
@@ -69,9 +70,9 @@ export function href(route: Route): string {
     case "tutor":
       return "#/";
     case "glasses":
-      return "#/lunettes";
+      return "#/glasses";
     case "dashboard":
-      return "#/espace";
+      return "#/study";
     case "modules":
       return "#/modules";
     case "module":

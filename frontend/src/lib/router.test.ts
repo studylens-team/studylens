@@ -40,6 +40,8 @@ describe("router", () => {
   });
 
   it("parses the glasses and study space routes", () => {
+    expect(parseRoute("#/glasses")).toEqual({ name: "glasses" });
+    expect(parseRoute("#/study")).toEqual({ name: "dashboard" });
     expect(parseRoute("#/lunettes")).toEqual({ name: "glasses" });
     expect(parseRoute("#/espace")).toEqual({ name: "dashboard" });
   });
@@ -59,8 +61,8 @@ describe("router", () => {
 
   it("builds readable hrefs", () => {
     expect(href({ name: "tutor" })).toBe("#/");
-    expect(href({ name: "glasses" })).toBe("#/lunettes");
-    expect(href({ name: "dashboard" })).toBe("#/espace");
+    expect(href({ name: "glasses" })).toBe("#/glasses");
+    expect(href({ name: "dashboard" })).toBe("#/study");
     expect(href({ name: "modules" })).toBe("#/modules");
     expect(href({ name: "module", moduleId: 17, tab: "overview" })).toBe("#/modules/17");
     expect(href({ name: "module", moduleId: 17, tab: "exams" })).toBe("#/modules/17/exams");
