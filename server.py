@@ -8,6 +8,7 @@
 - Web app: / (frontend/dist, built with `npm run build` in frontend/)
 """
 
+import logging
 import os
 from pathlib import Path
 
@@ -69,7 +70,7 @@ async def _run_with_summary(receive, send, student_id, session_id, use_mocks, co
         try:
             data = summary.end_session(student_id, session_id, "glasses")
         except Exception:
-            pass
+            logging.getLogger("studylens.server").warning("glasses session summary not written", exc_info=True)
         live_feed.end(student_id, data)
 
 
