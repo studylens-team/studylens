@@ -679,7 +679,11 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - New `frontend/src/lib/usePolling.ts`: loads now, then every N ms while the page is visible; a hidden tab makes no requests and loads at once when shown again. Replaces three hand-written intervals (Dashboard x2, Glasses overview). The live glasses feed loop also waits while the tab is hidden and catches up from its last position when shown.
 - 3 new vitest tests (86 in total). `frontend/dist` rebuilt.
 
-## Dec 15, web helper tests (Adam's side)
+### Dec 15 — web: helper tests (Adam's side)
 - Added unit tests for the exam draft store (`pages/exam/draft.ts`), the date helpers (`lib/format.ts`), the attempt notes (`lib/attempts.ts`) and the exam clock. Web tests: 86 -> 117.
 - Fix: `formatClock` now rounds fractional seconds down, so 65.7 s shows `01:05` instead of a long decimal.
 - Needs nothing from the other side.
+
+### Dec 15 — web: tutor page stops the mic and voice on exit
+- Leaving the tutor page now stops speech recognition and the tutor's voice, and a half-heard question is no longer sent after the page is gone. Muting the voice stops the current sentence at once. A file dropped while a reply is loading is ignored instead of starting a second request.
+- New `pages/Tutor.test.tsx` (2 tests, both fail on the old code). Web tests: 119. `frontend/dist` rebuilt.
