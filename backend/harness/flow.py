@@ -129,7 +129,8 @@ def trace_decision() -> str:
 def _why_fr(why: str) -> str:
     """The controller's reason (backend/harness/controller.py), in French for the trace."""
     if why.startswith("heard "):
-        return "entendu " + why[len("heard "):]
+        heard = why[len("heard "):]
+        return f"entendu « {heard[1:-1]} »" if heard[:1] == heard[-1:] == '"' else "entendu " + heard
     if why.startswith("no clear ask, and the page"):
         return "pas de demande claire, et la feuille finit sur un résultat"
     if why.startswith("no clear ask"):
