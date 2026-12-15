@@ -29,9 +29,24 @@ class _InvalidStep(ValueError):
     pass
 
 
+# The page is read by a vision model, which writes typographic signs: 3(x − 1), 2×x, x ÷ 2, x².
+_SIGNS = str.maketrans({"\u2212": "-", "\u2013": "-", "\u2014": "-", "\u00d7": "*", "\u00b7": "*",
+                        "\u22c5": "*", "\u2219": "*", "\u00f7": "/", "\u2215": "/"})
+_SUPERSCRIPTS = str.maketrans("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207b",
+                              "0123456789-")
+_SUPERSCRIPT_RUN = re.compile("[\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207b]+")
+
+
+def _normalize(text: str) -> str:
+    """Typographic signs to ASCII: − to -, × and · to *, ÷ to /, x² to x^2."""
+    text = text.translate(_SIGNS)
+    return _SUPERSCRIPT_RUN.sub(lambda m: "^" + m.group(0).translate(_SUPERSCRIPTS), text)
+
+
 def _tokenize(text: str) -> list[str]:
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_INPUT_LENGTH:
         raise _InvalidStep("ligne vide ou trop longue")
+    text = _normalize(text)
     tokens: list[str] = []
     pos = 0
     while pos < len(text):

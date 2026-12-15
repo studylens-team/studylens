@@ -390,3 +390,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## Dec 15 - tests: the live feed of the glasses session
 - New `tests/test_live_feed.py` for `orchestrator/live_feed.py`: which socket messages become timeline events (audio, empty lines and "ready" skipped), photos from the glasses (data URL prefix, oversized photo shown without the picture), `since()` paging and `end()`, `wrap()` copying both directions and never blocking the glasses when the feed fails, and the event cap. 351 tests pass.
+
+## Dec 15 - tools: the step checker reads typographic maths signs
+- `backend/tools/math_check.py` turns −, –, ×, ·, ÷ and superscripts (x², x⁻¹) into plain ASCII before parsing. Pages written with a true minus sign, as the vision model and the demo replay write them ("3(x − 1) + 2 = 3 + 5x"), were all skipped as unreadable, so the sympy check never ran on them.
+- New case in `tests/test_math_check.py` (demo page, a sign slip caught, ×, ÷, x², a lost root). 352 tests pass.
