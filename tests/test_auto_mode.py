@@ -32,6 +32,14 @@ class ChooseTest(TempDb):
             "je suis bloqué": "hint",
             "كيفاش نبدا؟": "hint",
             "give me a hint": "hint",
+            "another problem please": "exercise",
+            "donne-moi un nouveau problème": "exercise",
+            "je me suis trompé ?": "check",
+            "I'm lost": "hint",
+            "I don't get it": "hint",
+            "je comprends pas": "hint",
+            "what's the next step?": "hint",
+            "c'est quoi la prochaine étape ?": "hint",
         }
         for question, mode in cases.items():
             self.assertEqual(controller.choose(question)[0], mode, question)
@@ -40,6 +48,8 @@ class ChooseTest(TempDb):
         self.assertEqual(controller.choose("hmm", "Step 2: f'(x) = 2x * cos(x)")[0], "check")
         self.assertEqual(controller.choose("hmm", "f(x) = x^2 * sin(x)\nf'(x)")[0], "hint")
         self.assertEqual(controller.choose("", "")[0], "hint")
+        # being lost wins over a page that ends on a result
+        self.assertEqual(controller.choose("je suis perdu", "2x = 4")[0], "hint")
 
     def test_nudge_only_when_it_keeps_coming_back(self):
         self.assertEqual(controller.practice_nudge(2), "")
