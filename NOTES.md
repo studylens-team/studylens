@@ -465,3 +465,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: "parle-moi en anglais", "le tuteur parle en anglais" or "speak english" got "I didn't understand"; only sentences with "langue" or "réglage" reached the settings. They now change the language, "french" is read too, and the reply confirms it ("Le tuteur parle anglais."). Other settings replies are unchanged.
 - Tests: `test_settings_reply_confirms_the_language` (4 phrasings) and `test_settings_reply_without_a_language_change_says_nothing_about_it` in `tests/test_talk_replies.py`.
 - Needs: nothing.
+
+## Dec 15, "the solution is two" is a leak (backend/harness/guard.py)
+- Did: the guard caught "the answer is" and "la réponse est" but let "The solution is two." and "La solution est 4." through, in hints and in what the glasses tutor says. `_SOLUTION_VALUE` now catches "the solution is" / "la solution est" when a value follows. "La solution est de factoriser" (a method) and questions still pass, and confirming the value the student said is still allowed.
+- Tests: `test_the_solution_is_a_value` in `tests/test_output_guard.py`.
+- Needs: nothing.
