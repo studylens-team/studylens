@@ -12,6 +12,7 @@ by the output guard, and the turn is written to the trace. The system proposes; 
 launches a QCM or an exercise without a yes.
 """
 
+import logging
 import os
 import re
 from datetime import date, timedelta
@@ -23,6 +24,8 @@ from orchestrator.evidence import norm
 from backend.harness import memory
 from backend.harness import trace as tracing
 from backend.harness.guard import speech_leaks
+
+log = logging.getLogger(__name__)
 
 MONTHS = {"janvier": 1, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6, "juillet": 7,
           "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "decembre": 12,
@@ -266,7 +269,7 @@ def handle(student_id: str, text_raw: str) -> dict:
         try:
             memory.save_trace(trace, out["reply"])
         except Exception:
-            pass
+            log.warning("chat trace not saved", exc_info=True)
     out.setdefault("suggestions", (SUGGESTIONS_EN if lang == "en" else SUGGESTIONS)[:3])
     out["decision"] = trace.decision
     out["overview"] = overview(student_id)

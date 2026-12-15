@@ -88,3 +88,19 @@ def test_only_pdfs_are_accepted(client, headers, upload_root):
 
 def test_the_module_folder_is_always_inside_the_upload_root(upload_root):
     assert document_service._module_directory(12) == (upload_root / "12").resolve()
+
+
+def test_an_upload_still_works_when_the_shared_memory_fails_and_the_failure_is_logged(
+    client, headers, monkeypatch, caplog
+):
+    from orchestrator import evidence
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("memory offline")
+
+    monkeypatch.setattr(evidence, "from_document", broken)
+    module = create_module(client, headers, title="Memory down")
+    with caplog.at_level("WARNING", logger="app.api.modules"):
+        response = upload_pdf(client, headers, module["id"])
+    assert response.status_code == 200, response.text
+    assert "course upload not recorded in the shared memory" in caplog.text

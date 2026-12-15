@@ -17,11 +17,14 @@ A concept's status = its latest decisive row (mastery or gap); with none, "seen"
 """
 
 import json
+import logging
 import os
 import re
 import sqlite3
 import unicodedata
 from datetime import datetime, timedelta, timezone
+
+log = logging.getLogger(__name__)
 
 KINDS = ("mastery", "gap", "progress", "practice", "coverage")
 SOLO_XP = 10  # official XP for an exercise solved alone in the glasses
@@ -196,7 +199,7 @@ def from_quiz_attempt(student_id: str, module_id: int, module_title: str, questi
                     from backend.harness import memory
                     memory.record_mistake(student_id, concept, f"QCM : {question}")
                 except Exception:
-                    pass
+                    log.warning("QCM mistake not saved to the glasses memory", exc_info=True)
         else:
             add(student_id, concept, "practice", source, "retry: " + question, module_id=module_id)
 
@@ -254,7 +257,7 @@ def concept_map(student_id: str) -> list:
                                  "last_at": rec["last_seen"], "proofs": 0, "gaps": rec["count"], "practice": 0,
                                  "coverage": 0, "progress": 0, "streak": 0, "sources": ["glasses"]}
     except Exception:
-        pass
+        log.warning("glasses mistakes left out of the concept map", exc_info=True)
     order = {"gap": 0, "progress": 1, "seen": 2, "mastered": 3}
     return sorted(concepts.values(), key=lambda c: (order[c["status"]], c["last_at"]), reverse=False)
 

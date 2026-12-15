@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
@@ -73,6 +74,7 @@ from app.services.quiz_service import (
 from app.models import Chunk, Document
 
 router = APIRouter(prefix="/api/modules", tags=["modules"])
+log = logging.getLogger(__name__)
 
 
 def _get_usable_module_chunks(
@@ -167,7 +169,7 @@ def _platform_coverage(db, module_id, user_id, document) -> None:
         module = get_module(db, module_id, user_id)
         evidence.from_document(user_id, module_id, module.title, document.filename)
     except Exception:
-        pass
+        log.warning("course upload not recorded in the shared memory", exc_info=True)
 
 
 def _platform_quiz(quiz, user_id, result, attempt) -> None:
@@ -180,7 +182,7 @@ def _platform_quiz(quiz, user_id, result, attempt) -> None:
         evidence.from_quiz_attempt(user_id, quiz.module_id, module.title if module else "", quiz.questions_json or [],
                                    [r.model_dump() for r in result.results], attempt.attempt_kind, quiz.mode)
     except Exception:
-        pass
+        log.warning("QCM attempt not recorded in the shared memory", exc_info=True)
 
 
 @router.get("/{module_id}/documents/", response_model=list[DocumentRead])

@@ -669,3 +669,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ### Dec 15 — harness: tests for course passages
 - `tests/test_course_retrieval.py`: a very long paragraph is cut at sentence ends with nothing lost; a paragraph with no full stop is cut at the passage size; with no matching passage the question and concept go to the tools unchanged; the course text added to a question is capped. No code change.
+
+### Dec 15 — log the side effects that fail quietly
+- Six best-effort steps used `except Exception: pass`, so a failure left no trace: saving a QCM mistake to the glasses memory and merging glasses mistakes into the concept map (`orchestrator/evidence.py`), saving the chat trace (`orchestrator/talk.py`), recording an upload or a QCM attempt in the shared memory (`app/api/modules.py`), and writing the glasses session summary (`server.py`). Each now logs a warning with the traceback; the request still succeeds as before.
+- Test: an upload still works when the shared memory fails, and the warning is logged.
+- README: coverage today is 96% (both suites together).
