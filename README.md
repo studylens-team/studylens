@@ -14,6 +14,7 @@
 
 <p align="center">
   <a href="#-a-session-in-four-steps"><b>Demo</b></a> ·
+  <a href="#-the-harness-what-we-built"><b>Harness</b></a> ·
   <a href="#-features"><b>Features</b></a> ·
   <a href="#-how-it-works"><b>How it works</b></a> ·
   <a href="#-quick-start"><b>Quick start</b></a> ·
@@ -27,7 +28,7 @@
 > StudyLens looks at your sheet through Ray-Ban Meta glasses, asks you the question that gets you unstuck,
 > and remembers the slip so tomorrow's practice is aimed straight at it.
 
-Built in one weekend at the **Codex Hackathon in Berkane, Morocco** (December 12–13, 2026), by humans and AI agents working side by side.
+Built in one weekend at the **Codex Hackathon in Berkane, Morocco** (December 12–13, 2026), whose theme was **build your own harness**, by humans and AI agents working side by side. [See our harness ↓](#-the-harness-what-we-built)
 
 ## 🎬 A session in four steps
 
@@ -36,6 +37,48 @@ Built in one weekend at the **Codex Hackathon in Berkane, Morocco** (December 12
 </p>
 
 Every line above comes from the demo data in [`fixtures/demo/`](fixtures/demo): run it yourself in demo mode, no API key needed.
+
+## 🧩 The harness: what we built
+
+The hackathon's theme was **build your own harness**, and every part of StudyLens serves it. The models (OpenAI vision, speech, Realtime and Codex) are the engines. The **harness** is our code around them: on every turn it decides what happens, calls the tools, enforces the tutor's rules and remembers the student, whatever the model would have said on its own.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0A2472','primaryTextColor':'#FFFFFF','primaryBorderColor':'#A6E1FA','lineColor':'#0E6BA8','secondaryColor':'#DCF1FD','tertiaryColor':'#EFF8FE','edgeLabelBackground':'#0E6BA8','clusterBkg':'#EFF8FE','clusterBorder':'#0E6BA8','fontFamily':'Inter, Segoe UI, sans-serif'}}}%%
+flowchart LR
+    Q["🎙️ Question<br/>+ page"] --> R["1 · Read<br/>speech, page,<br/>teacher's course"]
+    R --> D["2 · Decide<br/>hint, check<br/>or exercise"]
+    D --> T["3 · Tools<br/>vision, Codex,<br/>SymPy"]
+    T --> G["4 · Guard<br/>no answer<br/>given away"]
+    G --> M["5 · Remember<br/>mistake kind,<br/>mastery"]
+    M --> A["🔊 Reply"]
+    D -.-> L["6 · Trace<br/>every call<br/>and decision"]
+```
+
+1. **Read**: hear the question, read the sheet, and pull the passages of the teacher's course that fit, so hints use the teacher's method.
+2. **Decide**: hint, check or new exercise. Code chooses, from the student's words in English, French or Darija, not the model.
+3. **Call the tools**: `check_work`, `write_hint`, `new_exercise` (Codex), plus SymPy to verify each algebra step.
+4. **Guard**: up to three hints before the solution, and every hint and every spoken sentence is checked. One that states the answer is replaced.
+5. **Remember**: each mistake gets a kind (inattention, method or habit) and is kept per student. A skill is mastered only after three right answers alone.
+6. **Show its work**: every tool call, its timing and the decision go into a trace that the dashboard and the chat display.
+
+**Where it lives.** The harness is [`backend/harness/`](backend/harness):
+
+| File | Role in the harness |
+|---|---|
+| [`flow.py`](backend/harness/flow.py) | One turn from question to reply: modes, the hint ladder, the error grid, the fallback when a tool fails |
+| [`controller.py`](backend/harness/controller.py) | Chooses hint, check or exercise from what the student says |
+| [`guard.py`](backend/harness/guard.py) | Blocks a hint or a spoken sentence that gives the answer away |
+| [`memory.py`](backend/harness/memory.py) | Per-student memory in SQLite: mistakes, hints per exercise, mastery, parents' settings, traces |
+| [`course.py`](backend/harness/course.py), [`course_method.py`](backend/harness/course_method.py) | The teacher's course and method, added to each hint |
+| [`similar.py`](backend/harness/similar.py) | Recognises the same mistake in other words, for "same trap as yesterday" |
+| [`trace.py`](backend/harness/trace.py) | Records each tool call and decision |
+| [`wording.py`](backend/harness/wording.py) | The tutor's sentences in English or French |
+
+The tools it calls are in [`backend/tools/`](backend/tools) (vision, speech, Codex, the SymPy step checker, and mocks for demo mode). All three ways in go through the same harness:
+
+- **Glasses, one question** (`POST /ask`, [`backend/main.py`](backend/main.py)) calls `flow.handle_ask`.
+- **Glasses, live conversation** ([`backend/live.py`](backend/live.py)): the Realtime model can only act through the harness's tools (`check_work`, `give_hint`, `new_exercise`, which call `flow.live_turn`), and the guard checks its speech as it streams.
+- **Web chat** ([`orchestrator/talk.py`](orchestrator/talk.py)): code routes each sentence, maths goes to `flow.live_turn` with the typed page, and every reply passes the guard.
 
 ## ✨ Features
 

@@ -8,7 +8,37 @@ Le tuteur qui regarde ta feuille à travers des lunettes Ray-Ban Meta, te pose l
 au lieu de te donner la réponse, et retient ton erreur pour que l'exercice de demain la vise.
 
 Construit en un week-end au **Codex Hackathon de Berkane, Maroc** (12–13 décembre 2026).
-Un seul serveur (FastAPI), une seule base (SQLite), le **Harness** au centre.
+Thème du hackathon : **build your own harness**. Un seul serveur (FastAPI), une seule base (SQLite), le **Harness** au centre ([voir plus bas](#-le-harness--ce-quon-a-construit)).
+
+## 🧩 Le Harness : ce qu'on a construit
+
+Le thème du hackathon était **build your own harness** (construis ton propre harness), et toutes les parties de StudyLens servent ce but. Les modèles (vision, voix, Realtime et Codex d'OpenAI) sont les moteurs. Le **Harness**, c'est notre code autour d'eux : à chaque tour, il décide de ce qui se passe, appelle les outils, fait respecter les règles du tuteur et se souvient de l'élève, quoi que le modèle aurait dit seul.
+
+1. **Lire** : entendre la question, lire la feuille, et prendre les passages du cours du prof qui correspondent, pour que les indices suivent sa méthode.
+2. **Décider** : indice, vérification ou nouvel exercice. C'est le code qui choisit, à partir des mots de l'élève (anglais, français ou darija), pas le modèle.
+3. **Appeler les outils** : `check_work`, `write_hint`, `new_exercise` (Codex), et SymPy pour vérifier chaque étape de calcul.
+4. **Garde-fou** : trois indices au plus avant la solution, et chaque indice et chaque phrase dite à voix haute est vérifiée. Une phrase qui donne la réponse est remplacée.
+5. **Retenir** : chaque erreur reçoit un type (inattention, méthode ou habitude) et est gardée par élève. Une notion n'est maîtrisée qu'après trois réussites seul.
+6. **Montrer son travail** : chaque appel d'outil, sa durée et la décision vont dans une trace, affichée sur le tableau de bord et dans le chat.
+
+**Où il se trouve.** Le Harness, c'est [`backend/harness/`](../backend/harness) :
+
+| Fichier | Rôle dans le Harness |
+|---|---|
+| [`flow.py`](../backend/harness/flow.py) | Un tour, de la question à la réponse : modes, échelle d'indices, grille des erreurs, réponse de secours si un outil tombe |
+| [`controller.py`](../backend/harness/controller.py) | Choisit indice, vérification ou exercice d'après ce que dit l'élève |
+| [`guard.py`](../backend/harness/guard.py) | Bloque un indice ou une phrase qui donne la réponse |
+| [`memory.py`](../backend/harness/memory.py) | La mémoire de chaque élève (SQLite) : erreurs, indices par exercice, maîtrise, réglages des parents, traces |
+| [`course.py`](../backend/harness/course.py), [`course_method.py`](../backend/harness/course_method.py) | Le cours et la méthode du prof, ajoutés à chaque indice |
+| [`similar.py`](../backend/harness/similar.py) | Reconnaît la même erreur dite autrement, pour « même piège qu'hier » |
+| [`trace.py`](../backend/harness/trace.py) | Note chaque appel d'outil et chaque décision |
+| [`wording.py`](../backend/harness/wording.py) | Les phrases du tuteur en anglais ou en français |
+
+Les outils qu'il appelle sont dans [`backend/tools/`](../backend/tools) (vision, voix, Codex, le vérificateur d'étapes SymPy, et des simulations pour le mode démo). Les trois entrées passent par le même Harness :
+
+- **Lunettes, une question** (`POST /ask`, [`backend/main.py`](../backend/main.py)) appelle `flow.handle_ask`.
+- **Lunettes, conversation en direct** ([`backend/live.py`](../backend/live.py)) : le modèle Realtime ne peut agir qu'à travers les outils du Harness (`check_work`, `give_hint`, `new_exercise`, qui appellent `flow.live_turn`), et le garde-fou vérifie sa voix pendant qu'il parle.
+- **Chat web** ([`orchestrator/talk.py`](../orchestrator/talk.py)) : le code oriente chaque phrase, les maths vont à `flow.live_turn` avec la page tapée, et chaque réponse passe le garde-fou.
 
 ## Lancer (Windows)
 
