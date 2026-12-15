@@ -48,9 +48,13 @@ def _has(text: str, *words) -> bool:
     return any(re.search(r"\b" + w, text) for w in words)
 
 
+def _count(n: int, word: str) -> str:
+    """French counts: 0 and 1 take the singular ("1 lacune", "0 lacune"), 2 and more the plural."""
+    return f"{n} {word}" + ("s" if n >= 2 else "")
+
+
 def _days(n: int) -> str:
-    """French counts: 0 and 1 take the singular ("1 jour", "0 jour"), 2 and more the plural."""
-    return f"{n} jour" + ("s" if n >= 2 else "")
+    return _count(n, "jour")
 
 
 def _when(days: int) -> str:
@@ -365,10 +369,11 @@ def _progress(student_id: str) -> dict:
         reply = "Rien de mesuré pour l'instant. Envoie ton cours ou fais une séance avec les lunettes : je suivrai tout seul."
     else:
         prog = [c for c in cmap if c["status"] == "progress"]
-        on_way = (f" « {prog[0]['concept']} » est en progrès : {prog[0].get('streak', 0)} réussite{'s' if prog[0].get('streak', 0) >= 2 else ''} seul sur 3."
+        on_way = (f" « {prog[0]['concept']} » est en progrès : {_count(prog[0].get('streak', 0), 'réussite')} seul sur 3."
                   if prog else "")
-        reply = (f"Tu maîtrises {st['mastered']} notion(s), {st['gaps']} lacune(s) à travailler, "
-                 f"{st['seen']} seulement vue(s).{on_way} Je compte comme maîtrisé seulement ce que tu réussis seul "
+        seen = _count(st["seen"], "notion") + " seulement vue" + ("s" if st["seen"] >= 2 else "")
+        reply = (f"Tu maîtrises {_count(st['mastered'], 'notion')}, {_count(st['gaps'], 'lacune')} à travailler, "
+                 f"{seen}.{on_way} Je compte comme maîtrisé seulement ce que tu réussis seul "
                  f"(3 fois d'affilée) ou au premier essai officiel. Niveau {st['level']}, {st['xp']} XP, "
                  f"série de {_days(st['streak_days'])}.")
     return {"reply": reply, "card": {"type": "progress", "data": overview(student_id)}}
@@ -384,7 +389,7 @@ def _plan(student_id: str, text: str) -> dict:
             from app.services.exam_service import plan_for_module
             with _db() as db:
                 from app.models import Module
-                m = db.query(Module).get(mod.id)
+                m = db.get(Module, mod.id)
                 p = plan_for_module(db, m, student_id, date.fromisoformat(exams[0]["date"]), 8.0,
                                     ", ".join(g["concept"] for g in gaps[:5]), date.today())
                 plan = p.model_dump(mode="json")
@@ -478,7 +483,7 @@ def _settings(student_id: str, text: str) -> dict:
     except ValueError as exc:
         return {"reply": f"Je ne peux pas régler ça : {exc}", "card": None}
     tracing.decide("change the tutor's rules (parent settings)", "changer les règles du tuteur (réglages parents)")
-    reply = (f"Réglé : {s['max_hints']} indice(s) avant la solution, solution "
+    reply = (f"Réglé : {_count(s['max_hints'], 'indice')} avant la solution, solution "
              f"{'autorisée' if s['allow_solution'] else 'désactivée'}. Le Harness l'applique dans les lunettes aussi.")
     return {"reply": reply, "card": {"type": "settings", "data": s}}
 

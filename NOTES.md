@@ -397,3 +397,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## Dec 15 - tools: French decimal comma in the step checker
 - `math_check` reads "x = 2,5" as 2.5 (a comma between two digits only; "1, 2" stays unreadable). Test added. 353 tests pass.
+
+## Dec 15, progress wording (orchestrator/talk.py)
+- Did: "où j'en suis ?" and the settings reply no longer say "notion(s)", "lacune(s)", "indice(s)": a `_count` helper uses the singular for 0 and 1 and the plural from 2. `Query.get` replaced by `Session.get` (SQLAlchemy 2 warning).
+- Tests: new `tests/test_talk_replies.py` (greeting, progress, revision plan with and without an exam, settings).
+- Needs: nothing.
