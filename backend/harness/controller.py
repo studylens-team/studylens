@@ -1,7 +1,7 @@
 """The pedagogical controller for mode "auto": the student just talks, and the Harness decides
 whether this turn is a hint, a check of the work, or a new exercise.
 
-It reads the question (any of English, French, Darija/Arabic), then the student's memory:
+It reads the question (any of English, French, Darija in Arabic or Latin letters), then the student's memory:
 - asks for practice ("give me an exercise", "exercice", "عطيني تمرين") -> exercise;
 - asks whether the work is right ("is this right?", "c'est juste ?", "واش صحيح؟") -> check;
 - asks for help ("I'm stuck", "je suis bloqué", "عاوني") -> hint;
@@ -20,16 +20,19 @@ from backend.harness.wording import t
 EXERCISE_WORDS = ("another exercise", "new exercise", "an exercise", "give me another", "another one",
                   "practice", "practise", "quiz me", "train me", "another problem", "new problem",
                   "un autre exercice", "un exercice", "nouvel exercice", "autre exercice", "entrainer",
-                  "autre probleme", "nouveau probleme",
+                  "autre probleme", "nouveau probleme", "m'entrainer", "entraine moi",
+                  "tamrin", "tmrin",
                   "عطيني تمرين", "عطيني شي تمرين", "تمرين آخر", "تمرين اخر", "تمرين جديد",
                   "شي تمرين", "تمرين خور", "عطيني واحد")
 CHECK_WORDS = ("check", "right", "correct", "wrong", "mistake", "good", "is it ok", "did i",
                "verifie", "corrige", "juste", "faux", "erreur", "bon", "c'est ca", "trompe",
+               "s7i7", "s7i7a", "sa7", "mzyan", "ghalet", "ghalta",
                "صحيح", "صح", "مزيان", "غالط", "خطأ", "غلط", "صحح", "راجع", "شوف")
 HINT_WORDS = ("hint", "help", "stuck", "how", "where do i start", "don't know", "dont know",
               "explain", "aide", "aidez", "bloque", "indice", "comment", "explique", "je sais pas",
               "lost", "don't get", "dont get", "do not get", "next step",
               "perdu", "comprends pas", "comprend pas", "prochaine etape",
+              "3awni", "3awnini", "kifach", "ma fhemtch", "mafhemtch",
               "عاوني", "مساعدة", "كيفاش", "ماعرفتش", "معرفتش", "فسر", "شرح")
 NUDGE_AFTER = 3  # the same mistake this many times: offer a targeted exercise
 

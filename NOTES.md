@@ -499,3 +499,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ## Dec 15, tests for bad course uploads (tests/test_course_upload_errors.py)
 - Did: tested that `POST /courses/upload` answers a bad course with a clear 4xx and no 500: an unreadable photo (422, asks for a clearer one), a .docx (415), an empty course or file (400), a PDF when pypdf isn't installed (415, says so). All already behaved this way; these paths had no test.
 - Needs: nothing.
+
+## Dec 15, auto mode hears Darija in Latin letters (backend/harness/controller.py)
+- Did: Moroccan students often type or say Darija in Latin letters. "wach hadi s7i7a?", "3awni", "kifach nbda?", "ma fhemtch" and "3tini tamrin" all fell to the default hint; "je veux m'entraîner" and "entraîne-moi" too. They now pick check, hint and exercise. "je me suis entraîné hier, c'est juste ?" stays a check.
+- Tests: 9 cases added to `tests/test_auto_mode.py`.
+- Needs: nothing.

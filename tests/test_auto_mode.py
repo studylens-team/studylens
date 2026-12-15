@@ -40,6 +40,15 @@ class ChooseTest(TempDb):
             "je comprends pas": "hint",
             "what's the next step?": "hint",
             "c'est quoi la prochaine étape ?": "hint",
+            "je veux m'entraîner": "exercise",
+            "entraîne-moi sur les dérivées": "exercise",
+            "3tini tamrin akhor": "exercise",
+            "wach hadi s7i7a?": "check",
+            "wach mzyan?": "check",
+            "3awni afak": "hint",
+            "kifach nbda?": "hint",
+            "ma fhemtch": "hint",
+            "je me suis entraîné hier, c'est juste ?": "check",
         }
         for question, mode in cases.items():
             self.assertEqual(controller.choose(question)[0], mode, question)
