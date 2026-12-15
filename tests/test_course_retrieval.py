@@ -131,3 +131,30 @@ class AskUsesTheCourseTest(TempDb):
         with mock.patch.object(mocks, "check_work", wraps=mocks.check_work) as check:
             flow.live_turn("check", b"photo", "is my derivative right?", "s1", "live-1", True)
         self.assertIn("Dérivées", check.call_args.args[1])
+
+
+def test_a_very_long_paragraph_is_cut_at_sentence_ends_and_loses_nothing():
+    sentence = "La derivee de x puissance n vaut n fois x puissance n moins un. "
+    long_para = sentence * 40  # one paragraph, about 2600 characters
+    blocks = course.passages(long_para)
+    assert len(blocks) > 1
+    assert all(len(b) <= course.PASSAGE_CHARS * 1.5 for b in blocks)
+    assert all(b.endswith(".") for b in blocks[:-1])
+    assert " ".join(blocks).split() == long_para.split()
+
+
+def test_a_paragraph_with_no_sentence_end_is_cut_at_the_passage_size():
+    blocks = course.passages("x" * 2500)
+    assert [len(b) for b in blocks] == [700, 700, 700, 400]
+
+
+def test_without_passages_the_question_and_concept_go_through_unchanged():
+    assert course.find("cours", "!!!") == []
+    assert course.with_course("aide-moi", []) == "aide-moi"
+    assert course.for_exercise("derivee", []) == "derivee"
+
+
+def test_the_course_added_to_a_question_is_capped():
+    text = course.with_course("q", ["a" * 5000], title="Maths")
+    assert text.count("a") <= course.MAX_CONTEXT + 20
+    assert "Never give the answer" in text

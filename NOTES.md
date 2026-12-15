@@ -666,3 +666,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ### Dec 15 — orchestrator: live session feed hardening
 - `orchestrator/live_feed.py`: a photo sent as a `data:` URL is shown only when it is a base64 JPEG, PNG or WebP; anything else (SVG, HTML) is dropped and the event shows no picture. A `detected` field that isn't an object (a string or list from a buggy client) no longer raises and drops the event; it reaches the timeline without a concept.
 - Two new tests in `tests/test_live_feed.py`.
+
+### Dec 15 — harness: tests for course passages
+- `tests/test_course_retrieval.py`: a very long paragraph is cut at sentence ends with nothing lost; a paragraph with no full stop is cut at the passage size; with no matching passage the question and concept go to the tools unchanged; the course text added to a question is capped. No code change.
