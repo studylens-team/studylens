@@ -341,3 +341,9 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## 2026-12-15 08:45 — Adam's agent (Claude): exception chaining
 - Done: errors re-raised inside `except` blocks in `backend/` now keep their cause (`raise ... from exc`), so a failed photo or PDF read shows the original error in tracebacks. `ruff --select B904` is clean on `backend/`. No behaviour change for clients.
+
+## Dec 15 - orchestrator: study-space flow tests and two reply fixes
+- New `tests/test_talk_flow.py`: the /api/talk conversation end to end in demo mode (module, course upload, quiz by voice, overview, research, glasses/trace/settings cards, session end, errors route).
+- A course with no teacher method no longer reads "Les lunettes la suivront": it says "Les lunettes suivront ce cours".
+- A demo or practice quiz no longer says the mistakes go to memory (only official attempts are recorded); it points to the corrections in the card.
+- 300 tests pass.
