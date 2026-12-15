@@ -210,14 +210,6 @@ def session_mistakes(student_id: str, session_id: str) -> list:
     return [(r["concept"], r["mistake_type"]) for r in rows]
 
 
-def seen_in_session(student_id: str, concept: str, mistake_type: str, session_id: str) -> bool:
-    with _db() as con:
-        row = con.execute(
-            """SELECT 1 FROM mistake_log WHERE student_id = ? AND concept = ? AND mistake_type = ?
-               AND session_id = ? LIMIT 1""", (student_id, concept, mistake_type, session_id)).fetchone()
-    return row is not None
-
-
 def error_counts(student_id: str) -> dict:
     """{concept: {"inattention": n, "method": n, "habit": n}} from the log."""
     counts = {}
@@ -349,10 +341,14 @@ def get_settings(student_id: str) -> dict:
         stored = json.loads(row["data"])
     except ValueError:
         stored = {}
-    try:
-        settings = clean_settings(stored)
-    except ValueError:
-        settings = dict(DEFAULT_SETTINGS)
+    if not isinstance(stored, dict):
+        stored = {}
+    settings = dict(DEFAULT_SETTINGS)
+    for key, value in stored.items():  # one bad value falls back alone; the others are kept
+        try:
+            settings = clean_settings({key: value}, settings)
+        except ValueError:
+            pass
     settings["updated_at"] = row["updated_at"]
     return settings
 

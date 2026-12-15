@@ -73,6 +73,22 @@ class StoreTest(TempDb):
         self.assertEqual(self.client.post("/settings/s1", json={"subjects": 3}).status_code, 422)
         self.assertEqual(memory.get_settings("s1")["max_hints"], 3)
 
+    def _store_raw(self, data):
+        memory.save_settings("s1", {})  # makes the row
+        with memory._db() as con:
+            con.execute("UPDATE settings SET data = ? WHERE student_id = ?", (data, "s1"))
+
+    def test_one_bad_stored_value_keeps_the_others(self):
+        self._store_raw(json.dumps({"max_hints": 99, "allow_solution": False, "language": "French"}))
+        s = memory.get_settings("s1")
+        self.assertEqual((s["max_hints"], s["allow_solution"], s["language"]), (3, False, "French"))
+
+    def test_unreadable_stored_settings_fall_back_to_the_defaults(self):
+        for raw in ("not json", "[1, 2]", "null"):
+            self._store_raw(raw)
+            s = memory.get_settings("s1")
+            self.assertEqual((s["max_hints"], s["allow_solution"]), (3, True), raw)
+
     def test_pin_when_set(self):
         with mock.patch.dict(os.environ, {"SETTINGS_PIN": "4321"}):
             self.assertTrue(self.client.get("/settings/s1").json()["pin_required"])

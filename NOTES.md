@@ -480,3 +480,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: in French, the Harness trace showed the controller's reason as `entendu "indice"`. It now reads `entendu « indice »`. The three reasons `_why_fr` translates are now tested one by one (two of them never ran in tests).
 - Tests: `test_every_controller_reason_reads_in_french` in `tests/test_trace_french.py`.
 - Needs: nothing.
+
+## Dec 15, stored settings keep their good values (backend/harness/memory.py)
+- Did: if one stored setting was out of range (say max_hints 99), `get_settings` dropped all of them and went back to the defaults, so a parent's "no solution" and language were lost too. Now only the bad value falls back. Unreadable JSON or a non-object still gives the defaults. Also removed `seen_in_session`, which nothing calls.
+- Tests: `test_one_bad_stored_value_keeps_the_others` and `test_unreadable_stored_settings_fall_back_to_the_defaults` in `tests/test_family_settings.py`.
+- Needs: nothing.
