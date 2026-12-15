@@ -25,7 +25,13 @@ python scripts/seed_demo.py --recall
 python -m uvicorn server:app --host 0.0.0.0 --port 8000
 ```
 
-Puis ouvre **http://localhost:8000**.
+Puis ouvre **http://localhost:8000**. À essayer ensuite :
+
+| Page | Ce qu'on y voit |
+|---|---|
+| http://localhost:8000/live/test | Une séance lunettes sans lunettes : la webcam et le micro les remplacent. |
+| http://localhost:8000/dashboard/ | Les lacunes de chaque élève. |
+| http://localhost:8000/settings | Les règles des parents et des profs : indices avant la solution, solution oui ou non, langue. |
 
 Utilise Chrome ou Edge : le micro du navigateur sert à parler au tuteur.
 

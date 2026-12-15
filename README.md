@@ -115,7 +115,13 @@ python scripts/seed_demo.py --recall
 python -m uvicorn server:app --host 0.0.0.0 --port 8000
 ```
 
-Open http://localhost:8000 in Chrome or Edge and talk to the tutor with your microphone.
+Open http://localhost:8000 in Chrome or Edge and talk to the tutor with your microphone. Then try:
+
+| Page | What you see |
+|---|---|
+| http://localhost:8000/live/test | A glasses session without glasses: your webcam and microphone stand in for them. |
+| http://localhost:8000/dashboard/ | The weak-spots page: what each student keeps getting wrong. |
+| http://localhost:8000/settings | The parent and teacher rules: hints before the solution, solution on or off, language. |
 
 <details>
 <summary><b>Use the real models</b></summary>
