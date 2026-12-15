@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 
 MAX_EVENTS = 400
 MAX_PHOTO_B64 = 1_500_000  # a photo bigger than this is shown as "photo reçue" without the picture
+# A photo shown on the platform is a plain JPEG, PNG or WebP picture; any other data: URL is dropped.
+_PICTURE_PREFIXES = ("data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")
 SKIP = {"audio", "speech_started", "speech_stopped", "reply_done", "ready"}
 
 _lock = threading.Lock()
@@ -106,7 +108,10 @@ def on_received(student_id: str, msg: dict) -> None:
     data = msg.get("data") or ""
     picture = ""
     if isinstance(data, str) and 0 < len(data) <= MAX_PHOTO_B64:
-        picture = data if data.startswith("data:") else "data:image/jpeg;base64," + data
+        if data.startswith("data:"):
+            picture = data if data.startswith(_PICTURE_PREFIXES) else ""
+        else:
+            picture = "data:image/jpeg;base64," + data
     publish(student_id, "photo", picture=picture)
 
 
@@ -114,8 +119,10 @@ def detected_fields(student_id: str, msg: dict) -> dict:
     out = {k: msg[k] for k in ("tool", "caption", "error_type", "hints_given", "max_hints", "give_solution",
                                 "blocked", "proactive", "detected", "memory_updated", "reminder", "course_method")
            if k in msg}
-    det = msg.get("detected") or {}
-    concept = (det.get("concept") or "").strip()
+    det = msg.get("detected")
+    det = det if isinstance(det, dict) else {}
+    concept = det.get("concept")
+    concept = concept.strip() if isinstance(concept, str) else ""
     if msg.get("tool") == "check_work" and concept and not det.get("mistake") and not msg.get("proactive"):
         try:
             from orchestrator import evidence
