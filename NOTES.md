@@ -598,3 +598,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Why: adam asked for the whole web app in English.
 - Tests: 459 passed (USE_MOCKS=1), forge_tests 160 passed, ruff clean. Three tests now look for the English labels.
 - Left: the scripted mock demo (`fixtures/demo/scenario.json`) still gives its hints in French.
+
+## Dec 15 · README rows mention the English web app (Adam5107, with Claude)
+- What: the Dec 15 row in `README.md` and `docs/README.fr.md` now says the chat answers in English or French and the web app is in English.
+- Tests: docs only.
