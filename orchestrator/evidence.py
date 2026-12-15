@@ -9,7 +9,7 @@ Every piece of evidence about a concept is one row, with its kind:
 - practice : useful work that is not proof (solved after the solution, a retry). Counts for the
              daily streak only, never for mastery or XP.
 - progress : an exercise solved ALONE in the glasses, but the streak is not at 3 yet
-             ("1 sur 3 pour maîtriser"). Earns official XP, the concept is "en progrès".
+             ("1 of 3 to master"). Earns official XP, the concept is "en progrès".
 - coverage : a course uploaded, a summary read. "Seen", shown apart from mastery.
 
 Demo content (StudyForge demo mode) is never recorded.
@@ -147,7 +147,7 @@ def glasses_streak(student_id: str, concept: str) -> dict:
 
 def from_glasses_correct(student_id: str, concept: str, session_id: str) -> str:
     """The glasses confirmed a right answer. After the solution = practice. Solved alone = progress
-    (+XP, "1 sur 3"), and mastery once the glasses count 3 in a row: seen is not mastered."""
+    (+XP, "1 of 3"), and mastery once the glasses count 3 in a row: seen is not mastered."""
     if solution_given_in_session(student_id, session_id):
         add(student_id, concept, "practice", "glasses", "solved after the solution was shown",
             session_id=session_id)
@@ -156,11 +156,11 @@ def from_glasses_correct(student_id: str, concept: str, session_id: str) -> str:
     st = glasses_streak(student_id, concept)
     if not st["mastered"]:
         add(student_id, concept, "progress", source,
-            f"réussi seul, sans solution · {st['streak']} sur {st['needed']} pour maîtriser",
+            f"solved alone, no solution · {st['streak']} of {st['needed']} to master",
             session_id=session_id, xp=SOLO_XP)
         return "progress"
     add(student_id, concept, "mastery", source,
-        f"{st['streak']} réussites seul d'affilée : maîtrisé", session_id=session_id, xp=SOLO_XP)
+        f"{st['streak']} solved alone in a row: mastered", session_id=session_id, xp=SOLO_XP)
     # The exercise was solved alone: the lacunae worked on in it this session are overcome too.
     with db() as con:
         worked = {r["concept"] for r in con.execute(
@@ -236,7 +236,7 @@ def concept_map(student_id: str) -> list:
             c["status"], c["gaps"], c["last_detail"] = "gap", c["gaps"] + 1, r["detail"]
         elif r["kind"] == "progress":
             c["status"], c["progress"], c["last_detail"] = "progress", c["progress"] + 1, r["detail"]
-            m = re.search(r"(\d+) sur (\d+)", r["detail"])
+            m = re.search(r"(\d+) (?:sur|of) (\d+)", r["detail"])
             if m:
                 c["streak"] = int(m.group(1))
         else:

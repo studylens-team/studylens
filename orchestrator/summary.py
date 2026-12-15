@@ -8,6 +8,15 @@ import re
 
 from orchestrator import evidence
 
+# "1 of 3" in new progress details, "1 sur 3" in those written before Dec 15.
+PROGRESS = re.compile(r"(\d+) (?:sur|of) (\d+)")
+
+
+def _english(student_id: str) -> bool:
+    """The summary is written in the tutor's language, like the chat."""
+    from backend.harness import memory, wording
+    return wording.lang_of(memory.get_settings(student_id)) == "en"
+
 
 def end_session(student_id: str, session_id: str, source: str = "glasses") -> dict:
     if not session_id:
@@ -32,19 +41,29 @@ def end_session(student_id: str, session_id: str, source: str = "glasses") -> di
     lacunae = sorted({e["concept"] for e in ev if e["kind"] == "gap"} - mastered) or \
         sorted({e["concept"] for e in errors} - mastered)
     progress = [e for e in ev if e["kind"] == "progress"]
+    english = _english(student_id)
     if progress:
         last = progress[-1]
-        m = re.search(r"(\d+) sur (\d+)", last["detail"] or "")
+        m = PROGRESS.search(last["detail"] or "")
         left = max(1, int(m.group(2)) - int(m.group(1))) if m else 2
-        wins = "1 réussite" if left == 1 else f"{left} réussites"
-        next_step = (f"Encore {wins} seul sur « {last['concept']} » pour la maîtriser : "
-                     "l'exercice ciblé maintenant, puis un QCM dans 2 jours (répétition espacée).")
+        if english:
+            wins = "1 more win" if left == 1 else f"{left} more wins"
+            next_step = (f"{wins} alone on “{last['concept']}” to master it: "
+                         "the targeted exercise now, then a QCM in 2 days (spaced repetition).")
+        else:
+            wins = "1 réussite" if left == 1 else f"{left} réussites"
+            next_step = (f"Encore {wins} seul sur « {last['concept']} » pour la maîtriser : "
+                         "l'exercice ciblé maintenant, puis un QCM dans 2 jours (répétition espacée).")
     elif lacunae:
-        next_step = f"Refaire un exercice sur « {lacunae[0]} », puis un QCM ciblé."
+        next_step = (f"Redo an exercise on “{lacunae[0]}”, then a targeted QCM." if english else
+                     f"Refaire un exercice sur « {lacunae[0]} », puis un QCM ciblé.")
     elif alone:
-        next_step = "Passer à la notion suivante du module, et un QCM de révision dans 2 jours (répétition espacée)."
+        next_step = ("Move on to the module's next topic, with a review QCM in 2 days (spaced repetition)."
+                     if english else
+                     "Passer à la notion suivante du module, et un QCM de révision dans 2 jours (répétition espacée).")
     else:
-        next_step = "Reprendre l'exercice là où il s'est arrêté."
+        next_step = ("Pick the exercise up where it stopped." if english else
+                     "Reprendre l'exercice là où il s'est arrêté.")
     data = {"source": source, "module_id": evidence.current_module(student_id),
             "concepts_worked": worked,
             "errors": [{"concept": e["concept"], "mistake": e["mistake_type"], "type": e["error_type"]} for e in errors],
