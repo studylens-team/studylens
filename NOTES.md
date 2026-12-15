@@ -647,3 +647,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - `forge_tests/test_study_plan.py`: a wrong answer on an official QCM puts that question's concept in the plan ("Missed in your QCM"); right answers, practice attempts, out-of-range or malformed answers don't. A repeated topic keeps its first spelling but takes the strongest signal. The session split never goes over the total even with one session per topic.
 - `tests/test_tools_timeout.py`: one shared OpenAI client with the configured timeout and no retries; blank model names fall back to the defaults.
 - No code change.
+
+### Dec 15 — mathcheck: tests for the lines the step checker refuses
+- New `tests/test_math_check_limits.py` (16 tests): over-long lines, odd characters, broken syntax, huge or symbolic powers, floor division and more than four "or" branches are refused and skipped, never evaluated; number-only lines follow the equation they come from; x/0 is flagged, not a crash. `math_check.py` coverage 90% → 94%. No code change.
+- READMEs' Dec 15 row: "Over 800 automated tests, at over 90% coverage" (488 + 271 Python, 83 web).
+- Noted, not changed: a verification line such as "2*2 = 4" after "x = 2" reads as a wrong step (all reals vs {2}). Telling a check from a step needs a rule the team should agree on first.
