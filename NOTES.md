@@ -533,3 +533,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Did: the answer guard let through "Tu devrais trouver 4.", "You should get 4.", "Ta réponse finale devrait être 2.", "Your answer should be minus three." and "La valeur de x est 2.". These now count as stating the answer, in hints and in the live tutor's speech. A number that isn't a value ("tu devrais trouver 2 solutions", "tu devrais avoir 2x d'un côté") and questions still pass, and the live tutor may still confirm a value the student said first.
 - Tests: `tests/test_output_guard.py`.
 - Needs: nothing.
+
+## Dec 15, CI lints the Python code (.github/workflows/ci.yml)
+- Did: CI now runs `ruff check --select F .` (pyflakes: unused imports, undefined names, unused variables) before the tests. The whole repo already passes. `ruff` added to `requirements-dev.txt`, and the README's test section lists the command.
+- Needs: nothing.

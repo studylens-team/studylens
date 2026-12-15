@@ -57,7 +57,8 @@ _SOLUTION_VALUE = re.compile(
 # A value must follow: "tu devrais trouver 2 solutions" and "une valeur négative" are teaching.
 _SHOULD_GET = re.compile(
     r"\b(?:(?:tu devrais|tu dois|tu vas|you should|you will|you'll) (?:trouver|obtenir|avoir|tomber sur|get|find|end up with)|"
-    r"(?:ta|your) (?:r[ée]ponse|answer|r[ée]sultat|result) (?:finale? |final )?(?:devrait [êe]tre|doit [êe]tre|should be|must be|is)|"
+    r"(?:ta|your) (?:r[ée]ponse|answer|r[ée]sultat|result) (?:finale? |final )?"
+    r"(?:devrait [êe]tre|doit [êe]tre|should be|must be|is)|"
     r"la valeur de [a-z] (?:est|vaut|c['’]est))\s*:?\s*(?:[a-z]\s*=\s*)?(?:moins |minus |[-−+]\s*)?"
     r"(?:\d+(?:[.,/]\d+)?(?!\s*[a-zà-ÿ])|(?:" + _NUMBER_WORDS + r")\s*[.!,;]?\s*$)", re.I)
 _SAYS_VALUE = re.compile(
