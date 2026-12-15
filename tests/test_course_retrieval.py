@@ -28,6 +28,19 @@ class FindTest(TempDb):
     def test_headings_cut_the_course(self):
         self.assertEqual(len(course.passages(COURSE)), 3)
 
+    def test_a_heading_stays_with_a_long_paragraph(self):
+        long_text = "# Dérivée d'un produit\n\n" + "On dérive u puis v et on additionne. " * 25
+        blocks = course.passages(long_text)
+        self.assertTrue(all(not course._heading_only(block) for block in blocks))
+        self.assertTrue(blocks[0].startswith("# Dérivée d'un produit\n\nOn dérive"))
+
+    def test_short_paragraphs_still_group_and_split(self):
+        text = "# A\n\n" + "\n\n".join(f"Paragraphe {i} sur la dérivée." + " mot" * 40 for i in range(8))
+        blocks = course.passages(text)
+        self.assertGreater(len(blocks), 1)
+        self.assertTrue(all(len(block) <= course.PASSAGE_CHARS * 1.5 for block in blocks))
+        self.assertEqual("".join(blocks).count("Paragraphe"), 8)  # nothing lost
+
     def test_the_question_picks_the_passage_in_any_language(self):
         found = course.find(COURSE, "how do I differentiate this product?", "")
         self.assertIn("(uv)'", "\n".join(found))
