@@ -4,6 +4,7 @@ or when a QCM is finished, and read back by both sides: the glasses recall it at
 the platform shows it and plans with it."""
 
 import json
+import re
 
 from orchestrator import evidence
 
@@ -33,10 +34,10 @@ def end_session(student_id: str, session_id: str, source: str = "glasses") -> di
     progress = [e for e in ev if e["kind"] == "progress"]
     if progress:
         last = progress[-1]
-        import re
         m = re.search(r"(\d+) sur (\d+)", last["detail"] or "")
-        left = (int(m.group(2)) - int(m.group(1))) if m else 2
-        next_step = (f"Encore {left} réussite(s) seul sur « {last['concept']} » pour la maîtriser : "
+        left = max(1, int(m.group(2)) - int(m.group(1))) if m else 2
+        wins = "1 réussite" if left == 1 else f"{left} réussites"
+        next_step = (f"Encore {wins} seul sur « {last['concept']} » pour la maîtriser : "
                      "l'exercice ciblé maintenant, puis un QCM dans 2 jours (répétition espacée).")
     elif lacunae:
         next_step = f"Refaire un exercice sur « {lacunae[0]} », puis un QCM ciblé."

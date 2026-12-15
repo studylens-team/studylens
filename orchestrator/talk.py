@@ -365,7 +365,7 @@ def _progress(student_id: str) -> dict:
         reply = "Rien de mesuré pour l'instant. Envoie ton cours ou fais une séance avec les lunettes : je suivrai tout seul."
     else:
         prog = [c for c in cmap if c["status"] == "progress"]
-        on_way = (f" « {prog[0]['concept']} » est en progrès : {prog[0].get('streak', 0)} réussite(s) seul sur 3."
+        on_way = (f" « {prog[0]['concept']} » est en progrès : {prog[0].get('streak', 0)} réussite{'s' if prog[0].get('streak', 0) >= 2 else ''} seul sur 3."
                   if prog else "")
         reply = (f"Tu maîtrises {st['mastered']} notion(s), {st['gaps']} lacune(s) à travailler, "
                  f"{st['seen']} seulement vue(s).{on_way} Je compte comme maîtrisé seulement ce que tu réussis seul "

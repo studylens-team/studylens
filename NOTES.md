@@ -383,3 +383,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 
 ## Dec 15 - orchestrator: refuse an empty course before creating anything
 - `/api/talk/upload` now reads the course first; an empty text or a textless PDF is refused before a "Mathématiques" module is created for the student. Test added in `tests/test_talk_upload.py` (fails on the old code). 341 tests pass.
+
+## Dec 15 - orchestrator: session summary wording and tests
+- Summary next step reads "Encore 1 réussite seul" / "Encore 2 réussites seul" instead of "réussite(s)"; the progress line in the chat does the same.
+- New `tests/test_summary.py`: no summary without a session or evidence, wins left, open gap, mastery moving on, ending a session twice keeps one summary. 346 tests pass.
