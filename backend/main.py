@@ -208,7 +208,7 @@ PDF_ERRORS = {
 
 def _pdf_text(data: bytes, lang: str = "en") -> str:
     """The text of a PDF course (pypdf). A scanned PDF has no text: ask for a photo instead.
-    Errors are in English for the glasses routes, in French (lang="fr") for the study space."""
+    Errors are in English by default; the study space passes the tutor's language ("fr" or "en")."""
     errors = PDF_ERRORS.get(lang, PDF_ERRORS["en"])
     try:
         from pypdf import PdfReader

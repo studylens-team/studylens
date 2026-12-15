@@ -1,4 +1,4 @@
-"""Course uploads in the study space (/api/talk/upload): text, PDF, and the French refusals."""
+"""Course uploads in the study space (/api/talk/upload): text, PDF, and refusals in the tutor's language."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -55,10 +55,36 @@ def test_a_pdf_course_is_read(client):
     ("casse.pdf", b"%PDF-1.4 pas un vrai PDF", "application/pdf", "Je n'arrive pas à lire ce PDF."),
     ("scan.pdf", tiny_pdf(""), "application/pdf", "Ce PDF n'a pas de texte"),
 ])
-def test_unusable_courses_are_refused_in_french(client, name, data, kind, detail):
+def test_unusable_courses_are_refused_in_french(client, name, data, kind, detail, monkeypatch):
+    from backend.harness import memory
+
+    monkeypatch.setitem(memory.DEFAULT_SETTINGS, "language", "French")
     r = upload(client, name, data, kind)
     assert r.status_code == 422
     assert r.json()["detail"].startswith(detail)
+
+
+@pytest.mark.parametrize("name,data,kind,detail", [
+    ("empty.txt", b"   ", "text/plain", "This course is empty."),
+    ("broken.pdf", b"%PDF-1.4 not a real PDF", "application/pdf", "Couldn't read that PDF."),
+    ("scan.pdf", tiny_pdf(""), "application/pdf", "This PDF has no text"),
+])
+def test_unusable_courses_are_refused_in_english(client, name, data, kind, detail):
+    r = upload(client, name, data, kind, student="english")
+    assert r.status_code == 422
+    assert r.json()["detail"].startswith(detail)
+
+
+def test_the_upload_reply_follows_the_tutor_language(client, monkeypatch):
+    from backend.harness import memory
+
+    english = upload(client, "notes.txt", b"Fractions: simplify by the GCD.", "text/plain", student="lang-en").json()
+    assert english["reply"].startswith("I read “notes.txt”")
+    assert english["suggestions"][0] == "Yes, give me a QCM"
+    monkeypatch.setitem(memory.DEFAULT_SETTINGS, "language", "French")
+    french = upload(client, "notes.txt", b"Les fractions.", "text/plain", student="lang-fr").json()
+    assert french["reply"].startswith("J'ai lu « notes.txt »")
+    assert french["suggestions"][0] == "Oui, fais-moi un QCM"
 
 
 def test_the_glasses_route_keeps_english_errors(client):

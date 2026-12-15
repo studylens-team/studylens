@@ -91,9 +91,9 @@ def test_upload_without_a_method_reads_cleanly(client):
                     files={"file": ("notes.txt", "Quelques notes sur les fractions.".encode(), "text/plain")})
     assert r.status_code == 200, r.text
     reply = r.json()["reply"]
-    if "Méthode du prof retenue" not in reply:
-        assert "la suivront" not in reply
-        assert "suivront ce cours" in reply
+    if "The teacher's method I kept" not in reply:
+        assert "will follow it" not in reply
+        assert "will follow this course" in reply
 
 
 def test_a_demo_quiz_does_not_claim_errors_were_saved(client):
