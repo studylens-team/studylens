@@ -678,3 +678,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ### Dec 15 — web: no polling while the tab is hidden
 - New `frontend/src/lib/usePolling.ts`: loads now, then every N ms while the page is visible; a hidden tab makes no requests and loads at once when shown again. Replaces three hand-written intervals (Dashboard x2, Glasses overview). The live glasses feed loop also waits while the tab is hidden and catches up from its last position when shown.
 - 3 new vitest tests (86 in total). `frontend/dist` rebuilt.
+
+## Dec 15, web helper tests (Adam's side)
+- Added unit tests for the exam draft store (`pages/exam/draft.ts`), the date helpers (`lib/format.ts`), the attempt notes (`lib/attempts.ts`) and the exam clock. Web tests: 86 -> 117.
+- Fix: `formatClock` now rounds fractional seconds down, so 65.7 s shows `01:05` instead of a long decimal.
+- Needs nothing from the other side.
