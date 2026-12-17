@@ -57,7 +57,7 @@ def _t(fr: str, en: str) -> str:
 
 def _q(text: str) -> str:
     """A quoted name: « … » in French, “…” in English."""
-    return f"“{text}”" if _en() else f"« {text} »"
+    return f"“{evidence.label(text, 'en')}”" if _en() else f"« {text} »"
 
 
 def use_mocks() -> bool:
@@ -247,7 +247,7 @@ def handle(student_id: str, text_raw: str) -> dict:
     text = norm(text_raw)
     from backend.harness import wording
     lang = wording.lang_of(memory.get_settings(student_id))
-    trace = tracing.Trace(student_id, _session(student_id), "plateforme (voix)", "talk", lang)
+    trace = tracing.Trace(student_id, _session(student_id), "platform (voice)", "talk", lang)
     token = tracing.CURRENT.set(trace)
     lang_token = wording.LANG.set(lang)  # the Harness' own sentences in the tutor's language
     try:

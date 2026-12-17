@@ -382,4 +382,8 @@ def get_traces(student_id: str, limit: int = 10) -> list:
         rows = con.execute("""SELECT session_id, at, route, mode, decision, reply, total_ms, steps
                               FROM traces WHERE student_id = ? ORDER BY rowid DESC LIMIT ?""",
                            (student_id, max(1, min(int(limit), 50)))).fetchall()
-    return [dict(r, steps=json.loads(r["steps"])) for r in rows]
+    # Chat turns saved before Dec 17 name their route in French; show them as new ones are named.
+    return [dict(r, route=_OLD_ROUTES.get(r["route"], r["route"]), steps=json.loads(r["steps"])) for r in rows]
+
+
+_OLD_ROUTES = {"plateforme (voix)": "platform (voice)"}
