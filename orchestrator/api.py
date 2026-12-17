@@ -169,8 +169,11 @@ def errors_route(student_id: str, limit: int = 60) -> dict:
             """SELECT concept, mistake_type, error_type, session_id, at FROM mistake_log
                WHERE student_id = ? ORDER BY at DESC LIMIT ?""", (student_id, limit)).fetchall()]
     by_type = {"inattention": [], "habit": [], "method": []}
+    lang = _lang(student_id)
     for r in rows:
+        concept = evidence.canonical(r["concept"])
+        # The key stays as stored; `label` is the name in the tutor's language, as in the overview.
         by_type.setdefault(r["error_type"], []).append(
-            {"concept": evidence.canonical(r["concept"]), "mistake": r["mistake_type"],
+            {"concept": concept, "label": evidence.label(concept, lang), "mistake": r["mistake_type"],
              "session_id": r["session_id"], "at": r["at"]})
     return {"by_type": by_type, "counts": {k: len(v) for k, v in by_type.items()}}

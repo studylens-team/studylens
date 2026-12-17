@@ -51,3 +51,32 @@ def test_the_route_starts_once_at_a_time(client):
         time.sleep(0.05)
     assert not replay.running()
     assert client.get("/api/live/replay-r/feed").json()["events"][-1]["kind"] == "session_end"
+
+
+def test_an_english_replay_saves_its_mistakes_in_english(client):
+    """The dashboards show what the replay saved: an English tutor must not log French mistakes."""
+    from backend.harness import memory
+    from orchestrator import replay
+
+    memory.save_settings("replay-en", {"language": "English"})
+    replay._play("replay-en", "replay-en-session", 1000.0)
+    errors = client.get("/api/errors/replay-en").json()
+    saved = [e for kind in errors["by_type"].values() for e in kind]
+    assert saved, errors
+    for e in saved:
+        assert e["label"] == "linear equations"
+        assert e["concept"] == replay.CONCEPT  # the stored key is unchanged
+        assert not any(word in e["mistake"] for word in ("développement", "signe", "côté")), e["mistake"]
+    assert errors["counts"]["inattention"] == 1
+
+
+def test_a_french_replay_keeps_the_french_script(client):
+    from backend.harness import memory
+    from orchestrator import replay
+
+    memory.save_settings("replay-fr", {"language": "French"})
+    replay._play("replay-fr", "replay-fr-session", 1000.0)
+    errors = client.get("/api/errors/replay-fr").json()
+    first = errors["by_type"]["inattention"][0]
+    assert first["label"] == replay.CONCEPT
+    assert first["mistake"].startswith("développement faux")

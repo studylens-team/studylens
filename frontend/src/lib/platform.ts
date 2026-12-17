@@ -150,7 +150,8 @@ export function startReplay(speed = 1): Promise<{ started: boolean; session_id?:
   return fetch(`/api/live/${studentId}/replay?speed=${speed}`, { method: "POST" }).then((r) => json(r));
 }
 
-export type ErrorItem = { concept: string; mistake: string; session_id: string; at: string };
+/** `concept` is the stored key; `label` names it in the tutor's language. */
+export type ErrorItem = { concept: string; label?: string; mistake: string; session_id: string; at: string };
 export type ErrorsByType = {
   by_type: { inattention: ErrorItem[]; habit: ErrorItem[]; method: ErrorItem[] };
   counts: { inattention: number; habit: number; method: number };
