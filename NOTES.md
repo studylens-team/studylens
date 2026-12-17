@@ -707,7 +707,7 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - The tutor chat's revision plan now names weak topics in the tutor's language ("linear equations", not "équations du premier degré").
 - Not done: on a phone, the glasses page's session panel title row is crowded and half covers the glasses icon.
 
-### Dec 17 — work in progress: no errors left (branch `fix/dec17-polish`, stacked on PR #156) — PAUSED
+### Dec 17 — no errors left (branch `fix/dec17-polish`, stacked on PR #156)
 Done (all checks pass on this branch: Python 541 + 276 with `-W error::ResourceWarning`, ruff clean, web 120 tests, tsc clean, build without warnings, `npm audit` 0, Android lint 0 errors):
 - Glasses page on phones: the session panel title row wraps and no longer covers the glasses icon; desktop layout unchanged.
 - Web: `rich-text` styles were silently dropped (`theme("colors.line")` is invalid in Tailwind); fixed in `src/index.css`. katex 0.19.1 and vite 8 / vitest 5 / plugin-react 6 (0 audit issues). `frontend/dist` rebuilt.
@@ -716,8 +716,9 @@ Done (all checks pass on this branch: Python 541 + 276 with `-W error::ResourceW
 - Chat: "give me the answer", "what is x?", "x = ?" now go to the guarded Maths tutor instead of "not understood". "give me the solution to 3x+1=7" no longer changes the parent settings (it used to set 3 hints and allow the solution).
 - Android: `data_extraction_rules.xml` (no cloud backup or device transfer of app data). Remaining lint warnings (23, release) are version bumps (AGP, deps, targetSdk), the portrait lock and one DiscouragedApi: left, as they need a real device to test.
 - `forge_tests/test_migrations.py` closes its engine (ResourceWarning).
-Left:
-- Rerun the end-to-end showcase (Playwright) on this final code; it was clean (0 console/HTTP errors) before the chat routing fix.
-- Marketing video (intro, problem, features, outro) into `~/Videos` and the README.
-- Retake screenshots on `screenshots/dec17`.
-- Merge in order with rebase once CI passes: PR #156, then this branch, then screenshots. Nothing is merged yet.
+End-to-end check (Playwright, demo mode, fresh database): every feature run in the browser, desktop and iPhone 13: tutor chat (exam date, "how am I doing?", QCM request, answer requests, revision plan), glasses replay, study space, module creation, PDF upload, summary, QCM with results, DS Blanc in the exam room through submission and correction, planning (exam date and study plan), progress, live test page with the sharp photo, weak-spots dashboard, settings, API docs, unknown route. 0 HTTP errors, 0 console errors, no page scrolls sideways. One browser warning is left: the live test page's microphone capture uses `ScriptProcessorNode` (deprecated, still supported); moving it to an AudioWorklet needs a real microphone to test. It found and fixed:
+- Tutor home on a phone: the suggestion chips covered the headline (the dock was sticky before the first message). It now follows the welcome text and sticks once the chat starts. Test in `pages/Tutor.test.tsx`.
+- English tutor: the study space's "Mistakes the glasses saw" showed "équations du premier degré" and the replay's French mistakes ("développement faux ..."). `/api/errors` adds a `label` in the tutor's language (key unchanged) and the glasses replay saves its mistakes in English for an English tutor; the Darija stage lines are unchanged. Tests in `tests/test_replay.py`.
+- Tests: Python 543 + 276, web 121, coverage 96%. `frontend/dist` rebuilt.
+
+Marketing video: `docs/assets/studylens-tour.mp4` (1:45, 1080p, music, no voice-over) with its poster, in both READMEs. Intro, the problem, seven features recorded in the real app in demo mode (glasses session, hints not answers, mistake memory, planning by talking, course to quiz, mock exam, parents' rules), outro. Full-quality copy: `~/Videos/studylens-marketing-2026-12-17.mp4` on Adam's laptop.
