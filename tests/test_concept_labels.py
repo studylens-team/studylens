@@ -62,3 +62,24 @@ def test_old_french_route_name_reads_in_english(client):
         con.execute("""INSERT INTO traces (student_id, session_id, at, route, mode, decision, reply, total_ms, steps)
                        VALUES ('lab-old', 's', '2026-12-14T10:00:00', 'plateforme (voix)', 'talk', '', '', 1, '[]')""")
     assert memory.get_traces("lab-old")[0]["route"] == "platform (voice)"
+
+
+def test_english_revision_plan_names_weak_topics_in_english(client, monkeypatch):
+    from backend.harness import memory
+    from orchestrator import evidence, talk
+    import app.services.exam_service as exam_service
+    seen = {}
+
+    def fake_plan(db, module, student_id, exam_date, hours, weak_topics, today):
+        seen["weak_topics"] = weak_topics
+        raise RuntimeError("stop here")  # the reply is still built without a plan
+
+    monkeypatch.setattr(exam_service, "plan_for_module", fake_plan)
+    headers = {"X-User-Id": "lab-plan"}
+    module = client.post("/api/modules/", json={"title": "Algebra"}, headers=headers).json()
+    client.post(f"/api/modules/{module['id']}/exams/", json={"title": "Exam", "exam_date": "2099-01-10"}, headers=headers)
+    evidence.add("lab-plan", "linear equation", "gap", "glasses", "sign")
+    memory.save_settings("lab-plan", {"language": "English"})
+    talk._plan("lab-plan", "what should I work on first?")
+    assert seen["weak_topics"] == "linear equations"
+
