@@ -27,8 +27,8 @@ def test_no_session_or_nothing_done_gives_no_summary(ev):
 
 
 @pytest.mark.parametrize("detail,expected", [
-    ("solved alone, no solution · 1 of 3 to master", "2 more wins alone on “dérivées”"),
-    ("solved alone, no solution · 2 of 3 to master", "1 more win alone on “dérivées”"),
+    ("solved alone, no solution · 1 of 3 to master", "2 more wins alone on “derivatives”"),
+    ("solved alone, no solution · 2 of 3 to master", "1 more win alone on “derivatives”"),
     ("réussi seul, sans solution · 1 sur 3 pour maîtriser", "2 more wins alone"),  # written before Dec 15
 ])
 def test_progress_counts_the_wins_left(ev, detail, expected):
@@ -36,7 +36,7 @@ def test_progress_counts_the_wins_left(ev, detail, expected):
     evidence.add("s", "dérivées", "progress", "glasses", detail, session_id="sess")
     data = summary.end_session("s", "sess")
     assert data["next_step"].startswith(expected)
-    assert data["solved_alone"] == ["dérivées"]
+    assert data["solved_alone"] == ["derivatives"]  # stored as "dérivées", shown in English
 
 
 @pytest.mark.parametrize("detail,expected", [

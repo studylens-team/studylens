@@ -1,7 +1,7 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db, resolve_client_today
@@ -379,17 +379,20 @@ def get_module_ds_blanc(
 @router.get(
     "/{module_id}/ds-blancs/{exam_id}/attempts/latest/",
     response_model=DSBlancAttemptResponse,
+    responses={204: {"description": "The DS Blanc exists but has no submitted attempt yet"}},
 )
 def get_latest_module_ds_blanc_attempt(
     module_id: int,
     exam_id: int,
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user),
-) -> DSBlancAttemptResponse:
+) -> DSBlancAttemptResponse | Response:
     get_module(db, module_id, user_id)
-    return DSBlancAttemptResponse(
-        **latest_ds_blanc_attempt(db, module_id, exam_id, user_id)
-    )
+    latest = latest_ds_blanc_attempt(db, module_id, exam_id, user_id)
+    if latest is None:
+        # Not an error: the page asks this for every DS Blanc to show "Not started".
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return DSBlancAttemptResponse(**latest)
 
 
 @router.post(

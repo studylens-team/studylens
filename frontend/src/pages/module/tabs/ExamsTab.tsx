@@ -35,7 +35,7 @@ function useExamStatuses(moduleId: number, exams: DSBlancExamPublic[]) {
           api.getLatestDSBlancAttempt(moduleId, exam.exam_id),
         ]);
         const session = sessionResult.status === "fulfilled" ? sessionResult.value.session : null;
-        // A 404 simply means "never submitted"; any other failure also degrades to "no attempt".
+        // null means "never submitted"; a failed request also degrades to "no attempt".
         const attempt = attemptResult.status === "fulfilled" ? attemptResult.value : null;
         return [exam.exam_id, { session: session && !session.submitted ? session : null, attempt, fetchedAt: Date.now() }];
       }),

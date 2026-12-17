@@ -88,7 +88,7 @@ const ATTEMPT: DSBlancAttemptResponse = {
 const SECRETS = ["SECRET-EXPECTED", "SECRET-EXPLANATION", "SECRET-RUBRIC"];
 
 function noAttempt() {
-  mocked.getLatestDSBlancAttempt.mockRejectedValue(new ApiError(404, "No submitted attempt for this DS Blanc"));
+  mocked.getLatestDSBlancAttempt.mockResolvedValue(null);
 }
 
 function renderRoom() {

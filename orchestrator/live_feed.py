@@ -132,7 +132,9 @@ def detected_fields(student_id: str, msg: dict) -> dict:
     if concept:
         try:
             from orchestrator import evidence
-            out["concept"] = evidence.canonical(concept)
+            from backend.harness import memory, wording
+            lang = wording.lang_of(memory.get_settings(student_id))
+            out["concept"] = evidence.label(evidence.canonical(concept), lang)  # shown, not a key
         except Exception:
             out["concept"] = concept
     if msg.get("tool") != "memory_recall":

@@ -23,7 +23,7 @@ from orchestrator.evidence import norm
 
 from backend.harness import memory
 from backend.harness import trace as tracing
-from backend.harness.guard import speech_leaks
+from backend.harness.guard import asks_for_answer, speech_leaks
 
 log = logging.getLogger(__name__)
 
@@ -351,7 +351,8 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
                                                     "turn off", "turn on", "disable", "enable", "allow", "english", "french")
     # "parle-moi en anglais", "le tuteur parle français", "speak english"
     speak = _has(text, r"(?:parle|parler|speak)(?:[- ]?moi| to me)?(?: en| in)? (?:anglais|francais|english|french)")
-    if (settings_word and settings_value) or speak:
+    # "give me the solution to 3x+1=7" asks for an answer: it must never read as a setting (it would unlock the solution).
+    if ((settings_word and settings_value) or speak) and not asks_for_answer(text):
         return _settings(student_id, text)
     if _has(text, "lunette", "live", "camera", "ray-ban", "rayban"):
         decide("explain how to start a glasses session", "expliquer comment lancer une séance lunettes")
@@ -405,7 +406,9 @@ def _route(student_id: str, text: str, raw: str, trace) -> dict:
 
 
 def _maths_like(text: str) -> bool:
-    return bool(re.search(r"[0-9x)]\s*[=+\-*/^]\s*-?\s*[0-9x(]", text)) or _has(
+    # Asking for the answer ("give me the answer", "what is x?", "7elha liya") goes to the Maths
+    # sub-agent too, whose guard keeps the answer back: the same phrases the guard knows.
+    return bool(re.search(r"[0-9x)]\s*[=+\-*/^]\s*-?\s*[0-9x(]", text)) or asks_for_answer(text) or _has(
         text, "verifie", "equation", "derivee", "deriver", "resoudre", "aide-moi", "aide moi", "je bloque", "bloque sur", "suis bloque",
         "donne-moi la reponse", "dis-moi juste", "c'est quoi x", "indice", "hint", "check my", "help me with", "solve", "i'm stuck", "im stuck")
 

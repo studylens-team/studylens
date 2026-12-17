@@ -269,8 +269,11 @@ export default function ExamRoom({ moduleId, examId, registerExitGuard }: ExamRo
         }
         // Already submitted (another tab, or a timed-out request that did reach the server): show what was recorded.
         try {
-          showLatestResults(await api.getLatestDSBlancAttempt(moduleId, examId));
-          return;
+          const latest = await api.getLatestDSBlancAttempt(moduleId, examId);
+          if (latest) {
+            showLatestResults(latest);
+            return;
+          }
         } catch {
           // fall through to the generic failure below
         }
@@ -349,6 +352,7 @@ export default function ExamRoom({ moduleId, examId, registerExitGuard }: ExamRo
       // This sitting is no longer running: it was submitted from another tab or device.
       try {
         const latest = await api.getLatestDSBlancAttempt(moduleId, examId);
+        if (!latest) throw new Error("no submitted attempt found");
         if (!stale()) showLatestResults(latest);
       } catch {
         if (!stale()) {

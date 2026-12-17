@@ -68,7 +68,7 @@
   .rich-text li + li { margin-top: 0.25rem; }
   .rich-text a { color: theme("colors.primary.600"); text-decoration: underline; }
   .rich-text blockquote { border-left: 3px solid theme("colors.line.strong"); padding-left: 1rem; color: theme("colors.ink.muted"); }
-  .rich-text code { background: theme("colors.subtle"); border: 1px solid theme("colors.line"); border-radius: 0.25rem; padding: 0.05rem 0.3rem; font-size: 0.875em; }
+  .rich-text code { background: theme("colors.subtle"); border: 1px solid theme("colors.line.DEFAULT"); border-radius: 0.25rem; padding: 0.05rem 0.3rem; font-size: 0.875em; }
   .rich-text pre { background: theme("colors.ink.DEFAULT"); color: theme("colors.subtle"); border-radius: 0.5rem; padding: 0.75rem; overflow-x: auto; line-height: 1.5; }
   .rich-text pre code { background: transparent; border: 0; padding: 0; }
   .rich-text table { border-collapse: collapse; display: block; overflow-x: auto; }

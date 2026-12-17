@@ -139,7 +139,9 @@ def test_migration_handles_database_without_ds_blanc_tables(tmp_path) -> None:
     con.execute("INSERT INTO quiz_attempts VALUES (1,1,1,'u',1,1,100.0,2,'[]',?)", (T,))
     con.commit()
     con.close()
-    applied = run_migrations(create_engine(f"sqlite:///{path}"))
+    engine = create_engine(f"sqlite:///{path}")
+    applied = run_migrations(engine)
+    engine.dispose()
     assert BACKFILL_MIGRATION_ID in applied
     assert _rows(path, "SELECT attempt_kind FROM quiz_attempts") == [("demo",)]
     assert _rows(path, "SELECT mastery_score FROM modules") == [(0.0,)]

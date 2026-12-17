@@ -32,7 +32,7 @@ def test_the_script_plays_the_whole_session(client):
     assert kinds.count("harness") == 3  # two slips seen on their own, then the right answer checked
     assert feed["page"][-1]["text"] == "x = −2"
     summary = feed["events"][-1]["summary"]
-    assert summary["concepts_worked"] == [replay.CONCEPT]
+    assert summary["concepts_worked"] == ["linear equations"]  # replay.CONCEPT, shown in English
     assert len(summary["errors"]) == 2
     assert feed["replaying"] is False
 

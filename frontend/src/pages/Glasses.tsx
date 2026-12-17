@@ -348,7 +348,7 @@ export default function GlassesLive() {
   const live = active;
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-white text-ink">
+    <div className="flex min-h-screen flex-col bg-white text-ink lg:h-screen lg:overflow-hidden">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(55%_100%_at_25%_0%,rgba(166,225,250,0.45),transparent_70%)]" />
 
       {/* header */}
@@ -401,7 +401,7 @@ export default function GlassesLive() {
         </div>
       </header>
 
-      <main className="relative z-10 grid min-h-0 flex-1 gap-5 px-6 pb-5 lg:grid-cols-[360px_minmax(0,1fr)_360px]">
+      <main className="relative z-10 grid flex-1 gap-5 px-4 pb-5 sm:px-6 lg:min-h-0 lg:grid-cols-[360px_minmax(0,1fr)_360px]">
         {/* the sheet */}
         <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto">
           <section>
@@ -424,8 +424,8 @@ export default function GlassesLive() {
         </aside>
 
         {/* timeline */}
-        <section className="flex min-h-0 flex-col rounded-3xl border border-line bg-subtle/60">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3">
+        <section className="flex min-h-[460px] flex-col rounded-3xl border border-line bg-subtle/60 lg:min-h-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-3">
             <p className="flex items-center gap-2 text-[13px] font-bold text-navy-900">
               <Brain className="h-4 w-4 text-navy-600" /> The session, as the Harness lives it
             </p>
@@ -433,7 +433,7 @@ export default function GlassesLive() {
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5">
             {shown.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center text-center">
+              <div className="flex min-h-full flex-col items-center justify-center py-6 text-center">
                 <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white shadow-card">
                   <GlassesIcon className="h-9 w-9 text-navy-600" />
                 </span>

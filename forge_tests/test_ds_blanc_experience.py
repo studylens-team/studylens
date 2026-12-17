@@ -94,10 +94,15 @@ def test_ds_blanc_hides_correction_until_submission_then_persists_scores_and_pro
     )
     assert fetched.status_code == 200
     assert "expected_answer" not in fetched.text
-    assert client.get(
+    never_submitted = client.get(
         f"/api/modules/{module['id']}/ds-blancs/{exam_id}/attempts/latest/",
         headers=headers,
-    ).status_code == 404
+    )
+    assert never_submitted.status_code == 204 and never_submitted.content == b""
+    assert client.get(
+        f"/api/modules/{module['id']}/ds-blancs/{exam_id + 999}/attempts/latest/",
+        headers=headers,
+    ).status_code == 404  # an exam that does not exist is still an error
 
     monkeypatch.setattr(
         "app.services.ai_service.AIService.grade_ds_open_answers",
