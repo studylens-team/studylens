@@ -703,5 +703,6 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Study space: a whitespace-only `X-User-Id` is refused (400) instead of creating a module; the staged pending test in `forge_tests/test_auth_ownership.py` now runs.
 - English pages: concept names stay stored in French (the keys in `orchestrator/evidence.py`), but `concept_map` adds a `label` in the tutor's language, used by the tutor page and English chat replies ("linear equations", "derivatives"). "Niv." is "Level", the chat's trace route is "platform (voice)" (old rows read the same way), the glasses header shows the tutor's real language, and `/settings` has the English tagline. Tests: `tests/test_concept_labels.py`.
 - Android: the view model holds the activity and preview weakly (lint StaticFieldLeak); plain HTTP is allowed in debug builds only (`src/debug/res/xml/network_security_config.xml`), release builds are HTTPS only; new adaptive launcher icon. Lint: 0 errors.
-- Tests: Python 531 + 276, web 120, coverage over 90%. `frontend/dist` rebuilt.
+- Tests: Python 532 + 276, web 120, coverage 96%. `frontend/dist` rebuilt.
+- The tutor chat's revision plan now names weak topics in the tutor's language ("linear equations", not "équations du premier degré").
 - Not done: on a phone, the glasses page's session panel title row is crowded and half covers the glasses icon.

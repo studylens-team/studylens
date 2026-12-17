@@ -480,7 +480,7 @@ def _plan(student_id: str, text: str) -> dict:
                 from app.models import Module
                 m = db.get(Module, mod.id)
                 p = plan_for_module(db, m, student_id, date.fromisoformat(exams[0]["date"]), 8.0,
-                                    ", ".join(g["concept"] for g in gaps[:5]), date.today())
+                                    ", ".join(g.get("label", g["concept"]) for g in gaps[:5]), date.today())
                 plan = p.model_dump(mode="json")
         except Exception:
             plan = None
