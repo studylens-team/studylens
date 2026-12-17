@@ -1,4 +1,4 @@
-"""/ask and POST /exercises speak French by default (Adam, Dec 12 18:18), in backend/harness/wording.py.
+"""/ask and POST /exercises speak French when French is set (the default until Dec 17), in backend/harness/wording.py.
 
 Run: USE_MOCKS=1 python -m pytest -q tests/test_ask_french.py
 """
@@ -20,7 +20,7 @@ REAL = {"concept": "équations", "mistake": "le 3 ne multiplie que le x : 3x - 4
 class FrenchByDefaultTest(TempDb):
     def setUp(self):
         super().setUp()
-        french = mock.patch.dict(memory.DEFAULT_SETTINGS, {"language": "French"})  # the shipped default
+        french = mock.patch.dict(memory.DEFAULT_SETTINGS, {"language": "French"})  # as a parent sets it on /settings
         french.start()
         self.addCleanup(french.stop)
 

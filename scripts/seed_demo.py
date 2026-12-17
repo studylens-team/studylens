@@ -2,7 +2,7 @@
 
 Run from the repo root (uses DATABASE_PATH, default studylens.db):
     python scripts/seed_demo.py            # the habit part of the demo (fixtures/demo/memory_seed.json)
-    python scripts/seed_demo.py --recall   # also one past mistake in French for the "Rappel : ..."
+    python scripts/seed_demo.py --recall   # also one past mistake for the "Reminder: ..."
                                            # at the start of a live session (fixtures/demo/recall_seed.json,
                                            # DEMO ONLY: never for a real student)
 
