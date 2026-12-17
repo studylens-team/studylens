@@ -10,6 +10,14 @@ au lieu de te donner la réponse, et retient ton erreur pour que l'exercice de d
 Construit en un week-end au **Codex Hackathon de Berkane, Maroc** (12–13 décembre 2026).
 Thème du hackathon : **build your own harness**. Un seul serveur (FastAPI), une seule base (SQLite), le **Harness** au centre ([voir plus bas](#-le-harness--ce-quon-a-construit)).
 
+## 🎥 La visite en 1:45
+
+<p align="center">
+  <a href="assets/studylens-tour.mp4"><img src="assets/studylens-tour.jpg" alt="Regarder la visite de StudyLens : le problème, puis chaque fonction en action, filmée dans la vraie app" width="80%"></a>
+</p>
+
+Le problème, puis chaque fonction en action, filmée dans la vraie app en mode démo (vidéo en anglais). [Télécharger la vidéo (MP4, 7 Mo)](assets/studylens-tour.mp4).
+
 ## 🧩 Le Harness : ce qu'on a construit
 
 Le thème du hackathon était **build your own harness** (construis ton propre harness), et toutes les parties de StudyLens servent ce but. Les modèles (vision, voix, Realtime et Codex d'OpenAI) sont les moteurs. Le **Harness**, c'est notre code autour d'eux : à chaque tour, il décide de ce qui se passe, appelle les outils, fait respecter les règles du tuteur et se souvient de l'élève, quoi que le modèle aurait dit seul.
