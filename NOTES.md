@@ -696,3 +696,12 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Adam, Dec 17: the tutor now speaks English by default (`default_language()` in `backend/harness/memory.py`, `contracts/settings.json`). French is still one setting away on `/settings`, or `TUTOR_LANGUAGE=French` in `.env`. The French replies and their tests are unchanged.
 - The demo's scripted hint (`fixtures/demo/scenario.json`) and the seeded past mistake (`fixtures/demo/recall_seed.json`) are now in English, so an English session no longer mixes in French lines ("Reminder: sign not changed when moving a term to the other side").
 - Tests updated to match. Python tests: 526 + 275, coverage over 90%.
+
+### Dec 17 — fixes from the demo-mode check (Adam's side)
+- Web: the tutor page showed the next exam one day early west of UTC ("2026-12-20" read as UTC midnight). It now uses `parseLocalDate` from `lib/format.ts`, as the module pages already did. Test in `pages/Tutor.test.tsx` (New York time).
+- Web: at 390 px the tutor page scrolled sideways and the glasses page cut off "Study space" and "Replay the demo"; both headers now wrap.
+- Study space: a whitespace-only `X-User-Id` is refused (400) instead of creating a module; the staged pending test in `forge_tests/test_auth_ownership.py` now runs.
+- English pages: concept names stay stored in French (the keys in `orchestrator/evidence.py`), but `concept_map` adds a `label` in the tutor's language, used by the tutor page and English chat replies ("linear equations", "derivatives"). "Niv." is "Level", the chat's trace route is "platform (voice)" (old rows read the same way), the glasses header shows the tutor's real language, and `/settings` has the English tagline. Tests: `tests/test_concept_labels.py`.
+- Android: the view model holds the activity and preview weakly (lint StaticFieldLeak); plain HTTP is allowed in debug builds only (`src/debug/res/xml/network_security_config.xml`), release builds are HTTPS only; new adaptive launcher icon. Lint: 0 errors.
+- Tests: Python 531 + 276, web 120, coverage over 90%. `frontend/dist` rebuilt.
+- Not done: on a phone, the glasses page's session panel title row is crowded and half covers the glasses icon.
