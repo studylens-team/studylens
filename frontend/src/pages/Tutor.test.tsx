@@ -88,3 +88,17 @@ describe("next exam date", () => {
     }
   });
 });
+
+describe("dock on a short screen", () => {
+  it("follows the welcome text until the chat starts, then sticks to the bottom", async () => {
+    vi.mocked(talk).mockResolvedValueOnce({ reply: "Hi! What are we working on?" } as never);
+    render(<Tutor />);
+    const dock = await screen.findByTestId("tutor-dock");
+    // Sticky over the welcome text, the suggestions covered the headline on a phone.
+    expect(dock.className).not.toContain("sticky");
+
+    await userEvent.click(screen.getByRole("button", { name: "Hello!" }));
+    await screen.findByText("Hi! What are we working on?");
+    expect(screen.getByTestId("tutor-dock").className).toContain("sticky");
+  });
+});
