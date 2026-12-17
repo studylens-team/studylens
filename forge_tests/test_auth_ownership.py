@@ -117,7 +117,6 @@ def test_upload_into_another_users_module_is_rejected(
     assert files_under(upload_root) == []
 
 
-@pytest.mark.pending
 def test_create_module_rejects_whitespace_only_user_header(
     client,
     db_session,
