@@ -722,3 +722,5 @@ End-to-end check (Playwright, demo mode, fresh database): every feature run in t
 - Tests: Python 543 + 276, web 121, coverage 96%. `frontend/dist` rebuilt.
 
 Marketing video: `docs/assets/studylens-tour.mp4` (1:45, 1080p, music, no voice-over) with its poster, in both READMEs. Intro, the problem, seven features recorded in the real app in demo mode (glasses session, hints not answers, mistake memory, planning by talking, course to quiz, mock exam, parents' rules), outro. Full-quality copy: `~/Videos/studylens-marketing-2026-12-17.mp4` on Adam's laptop.
+
+Screenshots: `docs/screenshots/dec17/` retaken on the final code (1440x900 at 2x, phones at 390 px), after a glasses session, a chat and a full module (course, summary, QCM, mock exam, plan).
