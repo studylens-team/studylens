@@ -1,4 +1,4 @@
-import{n as e,r as t,t as n}from"./rolldown-runtime-BLXQ4ufn.js";import{t as r}from"./index-NevtRWNI.js";var i=/(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`+[^`\n]*?`+)/g;function a(e){return e.split(i).map((e,t)=>t%2==1?e:e.replace(/\\\[([\s\S]+?)\\\]/g,(e,t)=>`
+import{n as e,r as t,t as n}from"./rolldown-runtime-BLXQ4ufn.js";import{t as r}from"./index-BFH_2oPj.js";var i=/(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`+[^`\n]*?`+)/g;function a(e){return e.split(i).map((e,t)=>t%2==1?e:e.replace(/\\\[([\s\S]+?)\\\]/g,(e,t)=>`
 $$
 ${t.trim()}
 $$
