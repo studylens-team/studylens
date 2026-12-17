@@ -80,6 +80,15 @@ CANONICAL = (
 )
 
 
+# The canonical names above stay the stored keys; this is only how they read in English.
+ENGLISH = {"équations du premier degré": "linear equations", "dérivées": "derivatives"}
+
+
+def label(concept: str, lang: str) -> str:
+    """The concept as the student reads it in the tutor's language ("fr" or "en")."""
+    return ENGLISH.get(concept, concept) if lang == "en" else concept
+
+
 def canonical(concept: str) -> str:
     n = norm(concept)
     for keys, name in CANONICAL:
@@ -258,6 +267,14 @@ def concept_map(student_id: str) -> list:
                                  "coverage": 0, "progress": 0, "streak": 0, "sources": ["glasses"]}
     except Exception:
         log.warning("glasses mistakes left out of the concept map", exc_info=True)
+    lang = "fr"
+    try:
+        from backend.harness import memory, wording
+        lang = wording.lang_of(memory.get_settings(student_id))
+    except Exception:
+        log.warning("tutor language unknown: concept names left as stored", exc_info=True)
+    for c in concepts.values():
+        c["label"] = label(c["concept"], lang)  # what the page shows; "concept" stays the key
     order = {"gap": 0, "progress": 1, "seen": 2, "mastered": 3}
     return sorted(concepts.values(), key=lambda c: (order[c["status"]], c["last_at"]), reverse=False)
 
