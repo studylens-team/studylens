@@ -774,8 +774,16 @@ export default function Tutor() {
             </div>
           )}
 
-          {/* dock */}
-          <div className="sticky bottom-0 bg-gradient-to-t from-white via-white to-white/0 pb-2 pt-4">
+          {/* dock: sticky once the chat scrolls; before that it follows the welcome text, so on a short
+              phone screen it never sits on top of it */}
+          <div
+            data-testid="tutor-dock"
+            className={
+              empty
+                ? "bg-white pb-2 pt-4"
+                : "sticky bottom-0 bg-gradient-to-t from-white via-white to-white/0 pb-2 pt-4"
+            }
+          >
             {error ? <p className="mb-2 text-center text-[13px] font-semibold text-danger-700">{error}</p> : null}
             <div className="mb-3 flex flex-wrap justify-center gap-2">
               {suggestions.map((s) => (
