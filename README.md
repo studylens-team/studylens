@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="#-the-tour-in-145"><b>Video</b></a> ·
   <a href="#-a-session-in-four-steps"><b>Demo</b></a> ·
   <a href="#-the-harness-what-we-built"><b>Harness</b></a> ·
   <a href="#-features"><b>Features</b></a> ·
@@ -29,6 +30,14 @@
 > and remembers the slip so tomorrow's practice is aimed straight at it.
 
 Built in one weekend at the **Codex Hackathon in Berkane, Morocco** (December 12–13, 2026), whose theme was **build your own harness**, by humans and AI agents working side by side. [See our harness ↓](#-the-harness-what-we-built)
+
+## 🎥 The tour in 1:45
+
+<p align="center">
+  <a href="docs/assets/studylens-tour.mp4"><img src="docs/assets/studylens-tour.jpg" alt="Watch the StudyLens tour: the problem, then each feature in action, recorded in the real app" width="80%"></a>
+</p>
+
+The problem, then each feature in action: the glasses session, hints instead of answers, the mistake memory, planning by talking, a course turned into a quiz, a timed mock exam and the parents' rules. Every scene is the real app, recorded in demo mode. [Download the video (MP4, 7 MB)](docs/assets/studylens-tour.mp4).
 
 ## 🎬 A session in four steps
 
