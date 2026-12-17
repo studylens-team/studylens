@@ -1,8 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { DSBlancAttemptResponse, DSBlancExamPublic } from "../../types";
 import ExamResults from "./ExamResults";
+
+// RichText shows a plain fallback until its lazy markdown chunk loads, then swaps in the real element.
+// An element found by findByText can be the fallback and be gone a moment later, so query fresh each try.
+const expectRichText = (text: string) => waitFor(() => expect(screen.getByText(text)).toBeInTheDocument());
 
 const exam: DSBlancExamPublic = {
   exam_id: 1,
@@ -50,10 +54,10 @@ const attempt: DSBlancAttemptResponse = {
 describe("ExamResults", () => {
   it("shows score, badge, counting note and corrections", async () => {
     render(<ExamResults exam={exam} attempt={attempt} />);
-    expect(await screen.findByText("SECRET-EXPECTED")).toBeInTheDocument();
-    expect(await screen.findByText("SECRET-EXPLANATION")).toBeInTheDocument();
-    expect(await screen.findByText("SECRET-RUBRIC")).toBeInTheDocument();
-    expect(await screen.findByText("CORRECT-ELEM")).toBeInTheDocument();
+    await expectRichText("SECRET-EXPECTED");
+    await expectRichText("SECRET-EXPLANATION");
+    await expectRichText("SECRET-RUBRIC");
+    await expectRichText("CORRECT-ELEM");
     expect(screen.getByText("Official")).toBeInTheDocument();
     expect(screen.getByText(/Final score: 3 \/ 4 points \(75%\)/)).toBeInTheDocument();
     expect(screen.getByText(/official attempt and counts toward mastery/i)).toBeInTheDocument();
