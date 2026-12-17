@@ -226,7 +226,10 @@ def _stored_attempt(attempt: DSBlancAttempt, session: DSBlancSession | None = No
 
 def latest_ds_blanc_attempt(
     db: Session, module_id: int, exam_id: int, user_id: str
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
+    """The latest submitted attempt, or None when the DS Blanc exists but was never submitted.
+
+    A DS Blanc that does not exist (or is not this user's) still raises 404."""
     exam = get_ds_blanc(db, module_id, exam_id, user_id)
     attempt = (
         db.query(DSBlancAttempt)
@@ -239,7 +242,7 @@ def latest_ds_blanc_attempt(
         .first()
     )
     if attempt is None:
-        raise HTTPException(status_code=404, detail="No submitted attempt for this DS Blanc")
+        return None
     session = db.get(DSBlancSession, attempt.session_id) if attempt.session_id else None
     return _stored_attempt(attempt, session)
 

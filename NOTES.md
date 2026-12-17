@@ -706,3 +706,18 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 - Tests: Python 532 + 276, web 120, coverage 96%. `frontend/dist` rebuilt.
 - The tutor chat's revision plan now names weak topics in the tutor's language ("linear equations", not "équations du premier degré").
 - Not done: on a phone, the glasses page's session panel title row is crowded and half covers the glasses icon.
+
+### Dec 17 — work in progress: no errors left (branch `fix/dec17-polish`, stacked on PR #156) — PAUSED
+Done (all checks pass on this branch: Python 541 + 276 with `-W error::ResourceWarning`, ruff clean, web 120 tests, tsc clean, build without warnings, `npm audit` 0, Android lint 0 errors):
+- Glasses page on phones: the session panel title row wraps and no longer covers the glasses icon; desktop layout unchanged.
+- Web: `rich-text` styles were silently dropped (`theme("colors.line")` is invalid in Tailwind); fixed in `src/index.css`. katex 0.19.1 and vite 8 / vitest 5 / plugin-react 6 (0 audit issues). `frontend/dist` rebuilt.
+- Study space: `GET .../attempts/latest` returns 204 when nothing was submitted yet (was a 404 in the console on every exam page); a missing exam is still 404. Frontend reads it as `null`.
+- English tutor: session summaries, the glasses replay and the live feed now name concepts in English (stored keys stay French).
+- Chat: "give me the answer", "what is x?", "x = ?" now go to the guarded Maths tutor instead of "not understood". "give me the solution to 3x+1=7" no longer changes the parent settings (it used to set 3 hints and allow the solution).
+- Android: `data_extraction_rules.xml` (no cloud backup or device transfer of app data). Remaining lint warnings (23, release) are version bumps (AGP, deps, targetSdk), the portrait lock and one DiscouragedApi: left, as they need a real device to test.
+- `forge_tests/test_migrations.py` closes its engine (ResourceWarning).
+Left:
+- Rerun the end-to-end showcase (Playwright) on this final code; it was clean (0 console/HTTP errors) before the chat routing fix.
+- Marketing video (intro, problem, features, outro) into `~/Videos` and the README.
+- Retake screenshots on `screenshots/dec17`.
+- Merge in order with rebase once CI passes: PR #156, then this branch, then screenshots. Nothing is merged yet.

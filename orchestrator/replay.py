@@ -44,7 +44,8 @@ EXERCISE = {"exercise": "Résous 2(x + 3) − 7 = 5x + 2", "expected_answer": "-
 class ReplayTools:
     """The glasses' six tools for the replay: the page is the sheet of the script, the checks follow it."""
 
-    def __init__(self):
+    def __init__(self, lang: str = "fr"):
+        self.lang = lang  # the concept is named in the tutor's language, as the model would name it
         self.page = []
         self.next_check = CHECKS["inattention"]
         self.next_hint = HINTS[0]
@@ -53,7 +54,10 @@ class ReplayTools:
         return "\n".join(line["text"] for line in self.page if not line.get("struck"))
 
     def check_work(self, page_text, question, attempt=0):
-        return dict(self.next_check)
+        from orchestrator import evidence
+        check = dict(self.next_check)
+        check["concept"] = evidence.label(check["concept"], self.lang)
+        return check
 
     def write_hint(self, page_text, question, detected):
         return self.next_hint
@@ -95,7 +99,7 @@ def _script(sid: str, session: str, speed: float) -> None:
     from backend import live
     from backend.harness import flow, memory, wording
 
-    tools = ReplayTools()
+    tools = ReplayTools(wording.lang_of(memory.get_settings(sid)))
     t0 = time.monotonic()
 
     def at(sec: float):

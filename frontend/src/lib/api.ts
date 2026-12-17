@@ -248,8 +248,9 @@ export const api = {
     request<DSBlancExamPublic[]>(`/modules/${moduleId}/ds-blancs/`),
   getDSBlanc: (moduleId: number, examId: number) =>
     request<DSBlancExamPublic>(`/modules/${moduleId}/ds-blancs/${examId}`),
-  getLatestDSBlancAttempt: (moduleId: number, examId: number) =>
-    request<DSBlancAttemptResponse>(`/modules/${moduleId}/ds-blancs/${examId}/attempts/latest/`),
+  /** The latest submitted attempt, or null when this DS Blanc was never submitted (204). */
+  getLatestDSBlancAttempt: async (moduleId: number, examId: number): Promise<DSBlancAttemptResponse | null> =>
+    (await request<DSBlancAttemptResponse | undefined>(`/modules/${moduleId}/ds-blancs/${examId}/attempts/latest/`)) ?? null,
   startDSBlancSession: (moduleId: number, examId: number) =>
     request<DSBlancSession>(`/modules/${moduleId}/ds-blancs/${examId}/sessions/`, {
       method: "POST",

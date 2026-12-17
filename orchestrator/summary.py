@@ -68,6 +68,8 @@ def end_session(student_id: str, session_id: str, source: str = "glasses") -> di
             "concepts_worked": worked,
             "errors": [{"concept": e["concept"], "mistake": e["mistake_type"], "type": e["error_type"]} for e in errors],
             "solved_alone": alone, "lacunae": lacunae, "open_questions": [], "next_step": next_step}
+    if english:  # the summary is only ever shown, and shown in the tutor's language
+        data = _in_english(data)
     with evidence.db() as con:
         con.execute("""INSERT INTO session_summaries VALUES (?, ?, ?, ?, ?, ?)
                        ON CONFLICT(student_id, session_id) DO UPDATE SET data=excluded.data, at=excluded.at""",
@@ -80,5 +82,23 @@ def latest(student_id: str, limit: int = 5) -> list:
     with evidence.db() as con:
         rows = con.execute("SELECT session_id, source, at, data FROM session_summaries WHERE student_id=? "
                            "ORDER BY at DESC LIMIT ?", (student_id, limit)).fetchall()
-    return [{"session_id": r["session_id"], "source": r["source"], "at": r["at"], **json.loads(r["data"])}
-            for r in rows]
+    english = bool(rows) and _english(student_id)
+    out = []
+    for r in rows:
+        data = json.loads(r["data"])
+        out.append({"session_id": r["session_id"], "source": r["source"], "at": r["at"],
+                    **(_in_english(data) if english else data)})
+    return out
+
+
+def _in_english(data: dict) -> dict:
+    """A summary as an English page shows it: concept keys are stored in French (evidence.CANONICAL)."""
+    name = lambda c: evidence.label(c, "en")  # noqa: E731
+    for key in ("concepts_worked", "solved_alone", "lacunae"):
+        data[key] = [name(c) for c in data.get(key) or []]
+    data["errors"] = [dict(e, concept=name(e.get("concept", ""))) for e in data.get("errors") or []]
+    step = data.get("next_step") or ""
+    for french, english in evidence.ENGLISH.items():
+        step = step.replace(french, english)
+    data["next_step"] = step
+    return data

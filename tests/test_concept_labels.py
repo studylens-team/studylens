@@ -83,3 +83,54 @@ def test_english_revision_plan_names_weak_topics_in_english(client, monkeypatch)
     talk._plan("lab-plan", "what should I work on first?")
     assert seen["weak_topics"] == "linear equations"
 
+
+
+def test_session_summary_reads_in_english_for_an_english_tutor(client):
+    from backend.harness import memory
+    from orchestrator import evidence, summary
+    for sid, lang in (("lab-sum-en", "English"), ("lab-sum-fr", "French")):
+        memory.save_settings(sid, {"language": lang})
+        evidence.add(sid, "linear equation", "progress", "glasses", "solved alone · 1 of 3 to master", session_id="s1")
+        summary.end_session(sid, "s1")
+    en = summary.latest("lab-sum-en", 1)[0]
+    assert en["solved_alone"] == ["linear equations"]
+    assert "équations" not in en["next_step"] and "linear equations" in en["next_step"]
+    assert summary.latest("lab-sum-fr", 1)[0]["solved_alone"] == ["équations du premier degré"]
+
+
+def test_replay_names_the_concept_in_the_tutor_language():
+    from orchestrator.replay import ReplayTools
+    assert ReplayTools("en").check_work("", "")["concept"] == "linear equations"
+    assert ReplayTools("fr").check_work("", "")["concept"] == "équations du premier degré"
+
+
+def test_live_feed_shows_the_concept_in_the_tutor_language(client):
+    from backend.harness import memory
+    from orchestrator import live_feed
+    msg = {"tool": "check_work", "detected": {"concept": "Équation linéaire", "mistake": "sign"}}
+    memory.save_settings("lab-feed-en", {"language": "English"})
+    memory.save_settings("lab-feed-fr", {"language": "French"})
+    assert live_feed.detected_fields("lab-feed-en", msg)["concept"] == "linear equations"
+    assert live_feed.detected_fields("lab-feed-fr", msg)["concept"] == "équations du premier degré"
+
+
+@pytest.mark.parametrize("ask", ["give me the answer", "what is x?", "Just give me the answer, x = ?",
+                                 "donne-moi la réponse", "c'est quoi x ?"])
+def test_asking_for_the_answer_goes_to_the_guarded_maths_tutor(client, ask):
+    from backend.harness import memory
+    sid = "lab-ask-" + str(abs(hash(ask)))
+    memory.save_settings(sid, {"language": "English"})
+    client.post("/api/talk", json={"student_id": sid, "text": "Help me with 3(x - 1) + 2 = 3 + 5x"})
+    out = client.post("/api/talk", json={"student_id": sid, "text": ask}).json()
+    assert out.get("agent") == "maths"
+    assert "keep track of your courses" not in out["reply"]
+    assert "x = -2" not in out["reply"].replace(" ", " ")
+
+
+def test_asking_for_the_solution_with_numbers_never_changes_the_settings(client):
+    from backend.harness import memory
+    memory.save_settings("lab-sol", {"language": "English", "max_hints": 2, "allow_solution": False})
+    out = client.post("/api/talk", json={"student_id": "lab-sol", "text": "give me the solution to 3x+1=7"}).json()
+    settings = memory.get_settings("lab-sol")
+    assert settings["max_hints"] == 2 and not settings["allow_solution"]
+    assert out.get("agent") == "maths"
