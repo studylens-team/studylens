@@ -11,7 +11,7 @@ It:
    jury does (skip with --no-smoke);
 3. with --seed, loads "yesterday's" mistake (scripts/seed_demo.py) for the habit part of the demo;
    with --recall, also the demo's past mistake in French, recalled at the start of a live session
-   ("Rappel : ..."; DEMO ONLY);
+   ("Reminder: ..."; DEMO ONLY);
 4. starts the server on all interfaces and waits for /health;
 5. prints the address to type in the app (or to put in app/local.properties before Build);
 6. opens the live test page, the parents' settings and the dashboard in the browser

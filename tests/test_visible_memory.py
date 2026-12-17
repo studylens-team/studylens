@@ -59,15 +59,15 @@ class SessionRecallTest(TempDb):
         memory.seed(SEED)
         memory.seed(RECALL)
         r = flow.session_recall("s1", "live-1")
-        self.assertEqual(r["mistake"], "signe pas changé en passant un terme de l'autre côté")
-        self.assertEqual(r["concept"], "équations du premier degré")
+        self.assertEqual(r["mistake"], "sign not changed when moving a term to the other side")
+        self.assertEqual(r["concept"], "linear equations")
         self.assertEqual(r["count"], 2)
         self.assertIn(r["when"], ("yesterday", "earlier today"))
         self.assertEqual(r["caption"], f"Reminder: {r['mistake']} ({r['when']})")
         turn = memory.get_traces("s1", 1)[0]
         self.assertEqual(turn["mode"], "recall")
         self.assertEqual(turn["steps"][0]["tool"], "memory_recall")
-        self.assertIn("signe pas changé", turn["steps"][0]["summary"])
+        self.assertIn("sign not changed", turn["steps"][0]["summary"])
 
     def test_mastered_concepts_are_not_recalled(self):
         memory.seed({"student_id": "s2", "records": [
@@ -79,7 +79,7 @@ class SessionRecallTest(TempDb):
         memory.seed(RECALL)
         memory.save_settings("s1", {"language": "French"})
         r = flow.session_recall("s1", "live-1")
-        self.assertTrue(r["caption"].startswith("Rappel : signe pas changé"))
+        self.assertTrue(r["caption"].startswith("Rappel : sign not changed"))
         self.assertTrue(r["say"].startswith("Avant de commencer : "))
         self.assertIn("erreur passée chargée", memory.get_traces("s1", 1)[0]["steps"][0]["summary"])
 
@@ -87,7 +87,7 @@ class SessionRecallTest(TempDb):
         memory.seed(RECALL)
         r = flow.session_recall("s1", "live-1")
         text = live.instructions(None, None, r)
-        self.assertIn("signe pas changé", text)
+        self.assertIn("sign not changed", text)
         self.assertIn("Mention it once", text)
         self.assertNotIn("Memory from an earlier session", live.instructions(None, None, None))
 
@@ -101,7 +101,7 @@ class LiveRecallTest(TempDb):
             self.assertEqual(msg["type"], "detected")
             self.assertEqual(msg["tool"], "memory_recall")
             self.assertEqual(msg["reminder"]["count"], 2)
-            self.assertTrue(msg["caption"].startswith("Reminder: signe pas changé"))
+            self.assertTrue(msg["caption"].startswith("Reminder: sign not changed"))
             replies = []
             for _ in range(2):
                 ws.send_text(json.dumps({"type": "frame", "data": base64.b64encode(b"jpeg").decode()}))

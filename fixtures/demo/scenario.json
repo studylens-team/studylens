@@ -2,7 +2,7 @@
   "$comment": "Live demo scenario (demo mode, no key): solve 3(x - 1) + 2 = 3 + 5x, answer x = -2. Checks happen in this order within a session: an inattention slip, yesterday's habit (seeded in memory_seed.json), a method mistake, then correct work. Read by backend/tools/mocks_scenario.py.",
   "page": "Exercise: solve 3(x - 1) + 2 = 3 + 5x\nStep 1: 3x - 3 + 2 = 3 + 5x\nStep 2: 3x - 5 = 3 + 5x",
   "transcript": "Is this right so far?",
-  "hint": "Regarde la ligne où un terme passe de l'autre côté du signe égal : que devient son signe ?",
+  "hint": "Look at the line where a term moves to the other side of the equals sign: what happens to its sign?",
   "checks": [
     {
       "concept": "linear equations",

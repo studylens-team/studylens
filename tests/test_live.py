@@ -99,7 +99,7 @@ class LiveDemoModeTest(TempDb):
             detected = next(m for m in seen if m["type"] == "detected")
             self.assertEqual(detected["tool"], "give_hint")
             self.assertFalse(detected["memory_updated"])
-            self.assertIn("signe égal", reply["text"])
+            self.assertIn("equals sign", reply["text"])
             until(ws, "reply_done")
 
             speak_then_pause(ws)  # second question: checked, an inattention slip, said briefly

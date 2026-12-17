@@ -691,3 +691,8 @@ Owner: Adam's side. Mouad's side reviews; the harness doesn't change for this.
 ### Dec 15 — backend: size cap on /ask uploads
 - `POST /ask` now reads at most 15 MB per file (`ASK_MAX_BYTES` in `backend/main.py`). A bigger photo or audio file gets the usual 200 fallback reply in the student's language with `error: "file_too_large"`, and the tools are never called. The live WebSocket path already had its own 8 MB photo cap. No change to `contracts/`: the contract keeps `/ask` at 200 and `error` is a free string.
 - 2 tests in `tests/test_ask_route.py` (they fail on the old code). Python tests: 526.
+
+### Dec 17 — harness: English by default, demo data in English
+- Adam, Dec 17: the tutor now speaks English by default (`default_language()` in `backend/harness/memory.py`, `contracts/settings.json`). French is still one setting away on `/settings`, or `TUTOR_LANGUAGE=French` in `.env`. The French replies and their tests are unchanged.
+- The demo's scripted hint (`fixtures/demo/scenario.json`) and the seeded past mistake (`fixtures/demo/recall_seed.json`) are now in English, so an English session no longer mixes in French lines ("Reminder: sign not changed when moving a term to the other side").
+- Tests updated to match. Python tests: 526 + 275, coverage over 90%.

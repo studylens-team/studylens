@@ -4,7 +4,7 @@
     "max_hints": "integer 1 to 10, default 3: hints on one exercise before the full solution",
     "allow_solution": "boolean, default true: false means the tutor keeps giving hints and never the solution (give_solution stays false)",
     "subjects": "list of strings, default [] (all subjects): live mode only helps with these and says so kindly otherwise",
-    "language": "string, default \"French\" (Adam, Dec 12 18:18; was \"\"): live mode always speaks this one. Set it to \"\" on /settings to answer in the student's own language"
+    "language": "string, default \"English\" (Adam, Dec 17; \"French\" from Dec 12 18:18): live mode always speaks this one. Set it to \"\" on /settings to answer in the student's own language"
   },
   "endpoints": {
     "GET /settings": "HTML page for parents and teachers (open http://localhost:8000/settings on the laptop)",

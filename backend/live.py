@@ -17,7 +17,7 @@ The tutor also speaks first (Mouad, Dec 12 10:48): when nobody has spoken for a 
 the server checks the latest frame on its own, at most every 15 s and never while the student
 talks or the tutor answers. If the Harness finds a mistake not raised yet in this session, the
 tutor says it. A page that looks right changes nothing (no mastery points for silent checks).
-The tutor speaks French by default (or the language set on /settings), follows the error grid and the 3-hint rule from the
+The tutor speaks English by default (or the language set on /settings), follows the error grid and the 3-hint rule from the
 Harness (backend/harness/flow.py), and the teacher's course the student uploaded, if any.
 
 Demo mode (USE_MOCKS=1, no key) plays the equation scenario in fixtures/demo/scenario.json
