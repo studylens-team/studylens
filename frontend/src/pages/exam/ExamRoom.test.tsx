@@ -21,6 +21,10 @@ vi.mock("../../lib/api", async () => {
 import { ApiError, api } from "../../lib/api";
 import ExamRoom from "./ExamRoom";
 
+// RichText shows a plain fallback until its lazy markdown chunk loads, then swaps in the real element.
+// An element found by findByText can be the fallback and be gone a moment later, so query fresh each try.
+const expectRichText = (text: string) => waitFor(() => expect(screen.getByText(text)).toBeInTheDocument());
+
 const mocked = vi.mocked(api, true);
 
 const EXAM: DSBlancExamPublic = {
@@ -135,7 +139,7 @@ describe("correction gate", () => {
     for (const secret of SECRETS) expect(container.textContent).not.toContain(secret);
 
     fireEvent.click(screen.getByRole("button", { name: /submit complete exam/i }));
-    expect(await screen.findByText("SECRET-EXPECTED")).toBeInTheDocument();
+    await expectRichText("SECRET-EXPECTED");
     expect(screen.getByText("SECRET-EXPLANATION")).toBeInTheDocument();
     expect(screen.getByText("Official")).toBeInTheDocument();
     expect(screen.getByText(/official attempt and counts toward mastery/i)).toBeInTheDocument();
@@ -410,7 +414,7 @@ describe("submission failures", () => {
     expect(await screen.findByText(/Cannot reach the StudyForge backend/)).toBeInTheDocument();
     expect(window.localStorage.getItem("studyforge:ds-draft:7:55")).toBe(JSON.stringify({ 0: "keep me" }));
     fireEvent.click(screen.getByRole("button", { name: /retry submit/i }));
-    expect(await screen.findByText("SECRET-EXPECTED")).toBeInTheDocument();
+    await expectRichText("SECRET-EXPECTED");
     expect(window.localStorage.getItem("studyforge:ds-draft:7:55")).toBeNull();
   });
 
@@ -423,7 +427,7 @@ describe("submission failures", () => {
     fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "x" } });
     fireEvent.click(screen.getByRole("button", { name: /review & submit/i }));
     fireEvent.click(screen.getByRole("button", { name: /submit complete exam/i }));
-    expect(await screen.findByText("SECRET-EXPECTED")).toBeInTheDocument();
+    await expectRichText("SECRET-EXPECTED");
   });
 
   it("offers a restart when the exam was never started", async () => {
