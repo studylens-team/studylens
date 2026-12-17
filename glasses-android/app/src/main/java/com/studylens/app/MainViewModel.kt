@@ -14,6 +14,7 @@ import com.studylens.app.source.FrameSource
 import com.studylens.app.source.GlassesSource
 import com.studylens.app.source.PhoneCameraSource
 import com.studylens.app.source.SourceKind
+import java.lang.ref.WeakReference
 import java.util.UUID
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,16 +54,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val _state = MutableStateFlow(UiState(settings.baseUrl, settings.studentId))
   val state: StateFlow<UiState> = _state
 
-  private var owner: LifecycleOwner? = null
-  private var preview: PreviewView? = null
+  // The activity and its preview view die on rotation while this view model lives on:
+  // hold them weakly so a finished activity can be freed.
+  private var owner: WeakReference<LifecycleOwner>? = null
+  private var preview: WeakReference<PreviewView>? = null
 
   init {
     checkBackend()
   }
 
   fun bindCamera(owner: LifecycleOwner, preview: PreviewView) {
-    this.owner = owner
-    this.preview = preview
+    this.owner = WeakReference(owner)
+    this.preview = WeakReference(preview)
     currentSource().start(owner, preview)
   }
 
@@ -74,8 +77,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     currentSource().stop()
     _state.update { it.copy(source = kind) }
-    val o = owner
-    val p = preview
+    val o = owner?.get()
+    val p = preview?.get()
     if (o != null && p != null) next.start(o, p)
   }
 
@@ -152,5 +155,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     recorder.release()
     player.shutdown()
     currentSource().stop()
+    owner = null
+    preview = null
   }
 }

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The backend runs on the laptop over plain HTTP (http://LAPTOP_IP:8000) on the local Wi-Fi.
-  Android blocks cleartext by default, so it is allowed here. The laptop's IP changes from
-  network to network, which is why this isn't pinned to one address. HTTPS URLs still work.
+  Debug builds only (the build Android Studio's Run installs). The backend runs on the laptop
+  over plain HTTP (http://LAPTOP_IP:8000) on the local Wi-Fi, and the laptop's IP changes from
+  network to network, so cleartext can't be pinned to one address. Release builds use
+  src/main/res/xml/network_security_config.xml: HTTPS only.
 -->
-<network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration" />
 </network-security-config>
