@@ -66,7 +66,7 @@ export function ErrorGrid({ byType, limit = 4 }: { byType: Record<ErrorKind, Err
                 <li key={i} className={"rounded-xl px-3 py-2 " + s.soft}>
                   <p className={"text-[13px] font-semibold leading-snug " + s.text}>{e.mistake}</p>
                   <p className="mt-0.5 text-[11.5px] text-ink-faint">
-                    {e.concept} · {when(e.at)}
+                    {e.label || e.concept} · {when(e.at)}
                   </p>
                 </li>
               ))}

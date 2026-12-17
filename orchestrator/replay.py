@@ -31,6 +31,21 @@ CHECKS = {
     "correct": {"concept": CONCEPT, "mistake": None, "step": None, "correct": True,
                 "explanation": "x = −2 : 3(−2 − 1) + 2 = −7 et 3 + 5(−2) = −7."},
 }
+# The same checks for an English tutor: what is saved and shown (dashboard, summary) is in the
+# tutor's language. The habit is the seeded "yesterday" mistake in English (fixtures/demo/recall_seed.json).
+HABIT_EN = "sign not changed when moving a term to the other side"
+CHECKS_EN = {
+    "inattention": dict(CHECKS["inattention"], mistake="wrong expansion: 3 × (−1) gives −3, not +3",
+                        explanation="3(x − 1) = 3x − 3, so 3x − 3 + 2 = 3 + 5x."),
+    "habit": dict(CHECKS["habit"], mistake=HABIT_EN,
+                  explanation="Moving to the other side, −1 becomes +1: 3x − 5x = 3 + 1."),
+    "method": dict(CHECKS["method"], mistake="added 2 instead of dividing both sides by the coefficient of x",
+                   explanation="To get x alone in −2x = 4, divide both sides by −2."),
+    "correct": dict(CHECKS["correct"], explanation="x = −2: 3(−2 − 1) + 2 = −7 and 3 + 5(−2) = −7."),
+}
+EXERCISE_EN = {"exercise": "Solve 2(x + 3) − 7 = 5x + 2", "expected_answer": "-1",
+               "hint": "Expand, then move the x terms to one side (watch the sign)."}
+
 TUTOR = ["Wkha, bda tnchr l a9was awaln, mn b3d lmajahil f jiha ou l a3daad f jiha.",
          "Red l bal, rak ghlti f signe mnin nchrti.",
          "Ouah, b7ala haka kml. Had l'erreur dima kat3wdlha a Mouad : b9a trd l bal, mnin tbdl jiha l chi 7aja "
@@ -46,8 +61,9 @@ class ReplayTools:
 
     def __init__(self, lang: str = "fr"):
         self.lang = lang  # the concept is named in the tutor's language, as the model would name it
+        self.checks = CHECKS_EN if lang == "en" else CHECKS
         self.page = []
-        self.next_check = CHECKS["inattention"]
+        self.next_check = self.checks["inattention"]
         self.next_hint = HINTS[0]
 
     def read_photo(self, photo):
@@ -63,7 +79,7 @@ class ReplayTools:
         return self.next_hint
 
     def new_exercise(self, concept, mistake):
-        return dict(EXERCISE, concept=concept, target_mistake=mistake)
+        return dict(EXERCISE_EN if self.lang == "en" else EXERCISE, concept=concept, target_mistake=mistake)
 
     def transcribe(self, audio):
         return ""
@@ -121,7 +137,7 @@ def _script(sid: str, session: str, speed: float) -> None:
 
     def turn(tool, check=None, hint=None, proactive=False, question=""):
         if check:
-            tools.next_check = CHECKS[check]
+            tools.next_check = tools.checks[check]
         if hint is not None:
             tools.next_hint = HINTS[hint]
         token = wording.LANG.set(wording.lang_of(memory.get_settings(sid)))
