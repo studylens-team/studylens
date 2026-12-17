@@ -2,6 +2,8 @@ import { USER_ID } from "./api";
 
 export type Concept = {
   concept: string;
+  /** The concept in the tutor's language, for display; `concept` stays the stored key. */
+  label?: string;
   status: "mastered" | "progress" | "gap" | "seen";
   streak?: number;
   progress?: number;

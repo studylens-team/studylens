@@ -352,7 +352,7 @@ export default function GlassesLive() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(55%_100%_at_25%_0%,rgba(166,225,250,0.45),transparent_70%)]" />
 
       {/* header */}
-      <header className="relative z-10 flex items-center justify-between gap-4 px-6 py-4">
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-navy-600 to-navy-950 text-white shadow-glow">
             <GlassesIcon className="h-5 w-5" />
@@ -360,11 +360,11 @@ export default function GlassesLive() {
           <div>
             <div className="text-lg font-extrabold tracking-tight text-navy-950">StudyLens · Glasses session</div>
             <div className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-navy-600">
-              Student s1 · Mouad · French · from the glasses
+              Student s1 · Mouad · {overview?.language === "fr" ? "French" : "English"} · from the glasses
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span
             className={
               "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-bold ring-1 " +

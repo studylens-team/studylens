@@ -24,6 +24,7 @@ import {
   VolumeX,
 } from "lucide-react";
 
+import { parseLocalDate } from "../lib/format";
 import { href } from "../lib/router";
 import {
   getOverview,
@@ -182,7 +183,7 @@ function LevelRing({ xp, level, next }: { xp: number; level: number; next: numbe
         </defs>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-navy-200">Niv.</span>
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-navy-200">Level</span>
         <span className="text-xl font-extrabold leading-none text-white">{level}</span>
       </div>
     </div>
@@ -200,7 +201,7 @@ function ConceptChips({ concepts, limit = 12 }: { concepts: Concept[]; limit?: n
         return (
           <li key={c.concept} title={c.last_detail} className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold " + s.chip}>
             <s.icon className="h-3.5 w-3.5" aria-hidden="true" />
-            {c.concept}
+            {c.label ?? c.concept}
             {c.status === "progress" && c.streak ? <span className="opacity-70">· {c.streak}/3</span> : null}
           </li>
         );
@@ -290,7 +291,7 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
               <CalendarClock className="h-5 w-5 text-navy-200" />
               <div className="flex-1">
                 <div className="text-sm font-bold">{exams[0].title}</div>
-                <div className="text-[12px] text-navy-200">{new Date(exams[0].date).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</div>
+                <div className="text-[12px] text-navy-200">{parseLocalDate(exams[0].date).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</div>
               </div>
               <div className="text-right">
                 <div className="text-2xl font-extrabold leading-none">D-{exams[0].days}</div>
@@ -303,7 +304,7 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
               gaps.map((g, i) => (
                 <li key={g.concept} className="flex items-center gap-2 text-sm">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-warning-50 text-[12px] font-bold text-warning-800">{i + 1}</span>
-                  <span className="font-semibold text-ink">{g.concept}</span>
+                  <span className="font-semibold text-ink">{g.label ?? g.concept}</span>
                   <span className="truncate text-[12px] text-ink-faint">{g.last_detail}</span>
                 </li>
               ))
@@ -315,7 +316,7 @@ function CardView({ card, onSay, onFile }: { card: Card; onSay: (t: string) => v
             <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
               {sessions.slice(0, 6).map((s: any, i: number) => (
                 <div key={i} className="rounded-lg bg-subtle px-3 py-2 text-[12.5px]">
-                  <span className="font-semibold text-navy-800">{s.date ? new Date(s.date).toLocaleDateString("en-US", { day: "numeric", month: "short" }) : `Session ${i + 1}`}</span>
+                  <span className="font-semibold text-navy-800">{s.date ? parseLocalDate(s.date).toLocaleDateString("en-US", { day: "numeric", month: "short" }) : `Session ${i + 1}`}</span>
                   {" · "}
                   {s.topic} <span className="text-ink-faint">({s.hours} h)</span>
                 </div>
@@ -680,7 +681,7 @@ export default function Tutor() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_100%_at_30%_0%,rgba(166,225,250,0.45),transparent_70%)]" />
 
       {/* header */}
-      <header className="relative z-10 mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-5 py-4">
+      <header className="relative z-10 mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-navy-600 to-navy-950 text-white shadow-glow">
             <Glasses className="h-5 w-5" />
@@ -690,7 +691,7 @@ export default function Tutor() {
             <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-600">AI tutor · Maths</div>
           </div>
         </div>
-        <nav className="flex items-center gap-2">
+        <nav className="flex flex-wrap items-center gap-2">
           <span className="hidden items-center gap-1.5 rounded-full bg-subtle px-3 py-1.5 text-[12px] font-semibold text-navy-800 ring-1 ring-line sm:inline-flex">
             <ShieldCheck className="h-4 w-4 text-navy-600" /> Harness on
           </span>
@@ -868,7 +869,7 @@ export default function Tutor() {
           {exam ? (
             <Panel title="Next exam" icon={CalendarClock} right={<span className="text-xl font-extrabold text-navy-950">D-{exam.days}</span>}>
               <p className="text-sm font-semibold text-ink">{exam.title}</p>
-              <p className="text-[12.5px] text-ink-faint">{new Date(exam.date).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</p>
+              <p className="text-[12.5px] text-ink-faint">{parseLocalDate(exam.date).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</p>
             </Panel>
           ) : null}
 

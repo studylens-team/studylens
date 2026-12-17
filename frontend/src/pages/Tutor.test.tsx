@@ -68,3 +68,23 @@ describe("tutor voice", () => {
     expect(screen.getByRole("button", { name: "Turn on the tutor's voice" })).toBeTruthy();
   });
 });
+
+describe("next exam date", () => {
+  it("shows the exam's own calendar day west of UTC", async () => {
+    const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
+    const tz = env.TZ;
+    env.TZ = "America/New_York"; // west of UTC, where "2026-12-20" read as UTC midnight is the 19th
+    try {
+      const { getOverview } = await import("../lib/platform");
+      vi.mocked(getOverview).mockResolvedValueOnce({
+        language: "en",
+        exams: [{ title: "Calculus exam", date: "2026-12-20", days: 3 }],
+      } as never);
+      render(<Tutor />);
+      expect(await screen.findByText("Sunday, December 20")).toBeTruthy();
+      expect(screen.queryByText("Saturday, December 19")).toBeNull();
+    } finally {
+      env.TZ = tz;
+    }
+  });
+});
