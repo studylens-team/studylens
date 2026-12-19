@@ -12,19 +12,21 @@ Thème du hackathon : **build your own harness**. Un seul serveur (FastAPI), une
 
 ## 🎥 La visite en 1:45
 
-<p align="center">
-  <a href="assets/studylens-tour.mp4"><img src="assets/studylens-tour.jpg" alt="Regarder la visite de StudyLens : le problème, puis chaque fonction en action, filmée dans la vraie app" width="80%"></a>
-</p>
+https://github.com/user-attachments/assets/52e91d79-18ff-459e-9d03-8bc713d72b8f
 
-Le problème, puis chaque fonction en action, filmée dans la vraie app en mode démo (vidéo en anglais). [Télécharger la vidéo (MP4, 7 Mo)](assets/studylens-tour.mp4).
+Le problème, puis chaque fonction en action, filmée dans la vraie app en mode démo (vidéo en anglais). [Télécharger la vidéo (MP4, 7 Mo)](assets/studylens-tour.mp4?raw=true).
 
 ## 👓 Les lunettes en action
 
-<p align="center">
-  <a href="pitch/studylens-glasses-demo.mp4"><img src="pitch/studylens-glasses-demo.jpg" alt="Regarder la démo des lunettes : un élève résout une équation sur papier et le tuteur suit à travers les lunettes" width="80%"></a>
-</p>
+https://github.com/user-attachments/assets/da1e9e2c-d0a3-460a-b889-e155db69cbb2
 
-Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier et le tuteur, en darija, signale chaque erreur de signe. La séance filmée est montée avec la vraie app en mode démo, rejouée et calée sur les images (textes en anglais). [Télécharger la vidéo (MP4, 1:10, 12 Mo)](pitch/studylens-glasses-demo.mp4).
+Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier et le tuteur, en darija, signale chaque erreur de signe. La séance filmée est montée avec la vraie app en mode démo, rejouée et calée sur les images (textes en anglais). [Télécharger la vidéo (MP4, 1:09, 9 Mo)](pitch/studylens-glasses-demo.mp4?raw=true).
+
+### L'app du téléphone, connectée aux lunettes
+
+https://github.com/user-attachments/assets/57fca894-2f93-491d-9f80-89a660bff6e4
+
+Une **simulation** de l'app Android : on touche « Lunettes », les lunettes se connectent, et le téléphone montre ce qu'elles voient pendant que le tuteur parle. Elle reprend les écrans, les textes et les messages du tuteur de la version lunettes (branche [`app-glasses-live`](https://github.com/studylens-team/studylens/tree/app-glasses-live)) ; la vue des lunettes est la séance filmée. L'app sur `main` ne se connecte pas encore aux lunettes. [Télécharger la vidéo (MP4, 1:12, 9 Mo)](pitch/studylens-phone-app.mp4?raw=true).
 
 **Le pitch** est dans [`docs/pitch/studylens-pitch.html`](pitch/studylens-pitch.html) : 15 diapositives avec des lunettes 3D en temps réel (en anglais). Clone le dépôt (ou télécharge tout le dossier `docs/pitch/`, pour que les deux vidéos de démo se lancent) et ouvre le fichier dans un navigateur. Il marche hors ligne.
 

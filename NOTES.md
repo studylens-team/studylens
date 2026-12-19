@@ -731,3 +731,10 @@ Screenshots: `docs/screenshots/dec17/` retaken on the final code (1440x900 at 2x
 - `studylens-glasses-demo.mp4` (1:10, 1080p) with its poster, in both READMEs: the filmed session, 3D glasses, and the real app in demo mode. The app scenes are the glasses replay (`orchestrator/replay.py`) with its timing stretched to match the footage, not a live capture from the glasses; the video says so.
 - Known: on a phone in portrait, some slides are cramped and slides 3, 6 and 7 run off the top (already so in the original deck). It is made for a laptop or projector.
 - No code change.
+
+### Dec 19 — docs: README videos play on GitHub, phone app simulation
+- The README videos didn't play: they linked to GitHub's file page, which never plays an MP4, and GitHub strips `<video>` from a README. Both READMEs now use GitHub attachment links (`github.com/user-attachments/assets/...`, alone on their line), which GitHub shows as a player. The videos are attached to PR #160.
+- **If you change one of these videos, the README doesn't follow.** Attach the new file to a PR (`gh pr edit N --attach video.mp4`, kept under 10 MB here) and put its new link in both READMEs. The MP4 files in the repo are for the download links.
+- `docs/pitch/studylens-glasses-demo.mp4`: 12 MB -> 9 MB. Captions and app scenes now match who speaks: one caption put the tutor's words over the student's voice, and the app reacted a few seconds late. Its poster is removed (no longer used).
+- New `docs/pitch/studylens-phone-app.mp4` (1:12): a simulation of the Android app while connected to the glasses, from the code of branch `app-glasses-live` (screen, French texts, order of states) and the replay's messages. Not a screen recording. One change for readability: the caption sits a little higher, so "Lunettes : streaming" stays visible.
+- No code change.
