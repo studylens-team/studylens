@@ -18,6 +18,16 @@ Thème du hackathon : **build your own harness**. Un seul serveur (FastAPI), une
 
 Le problème, puis chaque fonction en action, filmée dans la vraie app en mode démo (vidéo en anglais). [Télécharger la vidéo (MP4, 7 Mo)](assets/studylens-tour.mp4).
 
+## 👓 Les lunettes en action
+
+<p align="center">
+  <a href="pitch/studylens-glasses-demo.mp4"><img src="pitch/studylens-glasses-demo.jpg" alt="Regarder la démo des lunettes : un élève résout une équation sur papier et le tuteur suit à travers les lunettes" width="80%"></a>
+</p>
+
+Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier et le tuteur, en darija, signale chaque erreur de signe. La séance filmée est montée avec la vraie app en mode démo, rejouée et calée sur les images (textes en anglais). [Télécharger la vidéo (MP4, 1:10, 12 Mo)](pitch/studylens-glasses-demo.mp4).
+
+**Le pitch** est dans [`docs/pitch/studylens-pitch.html`](pitch/studylens-pitch.html) : 15 diapositives avec des lunettes 3D en temps réel (en anglais). Clone le dépôt (ou télécharge tout le dossier `docs/pitch/`, pour que les deux vidéos de démo se lancent) et ouvre le fichier dans un navigateur. Il marche hors ligne.
+
 ## 🧩 Le Harness : ce qu'on a construit
 
 Le thème du hackathon était **build your own harness** (construis ton propre harness), et toutes les parties de StudyLens servent ce but. Les modèles (vision, voix, Realtime et Codex d'OpenAI) sont les moteurs. Le **Harness**, c'est notre code autour d'eux : à chaque tour, il décide de ce qui se passe, appelle les outils, fait respecter les règles du tuteur et se souvient de l'élève, quoi que le modèle aurait dit seul.
