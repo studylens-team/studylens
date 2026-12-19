@@ -745,3 +745,7 @@ Screenshots: `docs/screenshots/dec17/` retaken on the final code (1440x900 at 2x
 - The picture is unchanged in all three. New uploads are attached to PR #161 and both READMEs link to them.
 - `docs/pitch/demo-glasses.mp4` (pitch slide 11) is the original footage and still has the music.
 - No code change.
+
+### Dec 19 — docs: no music in the pitch's glasses clip
+- `docs/pitch/demo-glasses.mp4` (pitch slide 11): music removed, voices kept, with the same separated voice track as the glasses demo of PR #161. Picture and timing unchanged. No video in the repo has music anymore.
+- No code change.
