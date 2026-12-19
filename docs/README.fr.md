@@ -12,19 +12,19 @@ Thème du hackathon : **build your own harness**. Un seul serveur (FastAPI), une
 
 ## 🎥 La visite en 1:45
 
-https://github.com/user-attachments/assets/52e91d79-18ff-459e-9d03-8bc713d72b8f
+https://github.com/user-attachments/assets/075280f1-8ae3-4905-9d1f-d409ed62cd3e
 
-Le problème, puis chaque fonction en action, filmée dans la vraie app en mode démo (vidéo en anglais). [Télécharger la vidéo (MP4, 7 Mo)](assets/studylens-tour.mp4?raw=true).
+Le problème, puis chaque fonction en action, filmée dans la vraie app en mode démo (vidéo en anglais, sans son). [Télécharger la vidéo (MP4, 6 Mo)](assets/studylens-tour.mp4?raw=true).
 
 ## 👓 Les lunettes en action
 
-https://github.com/user-attachments/assets/da1e9e2c-d0a3-460a-b889-e155db69cbb2
+https://github.com/user-attachments/assets/d6972d97-0d88-463a-85ed-76433a0ba191
 
 Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier et le tuteur, en darija, signale chaque erreur de signe. La séance filmée est montée avec la vraie app en mode démo, rejouée et calée sur les images (textes en anglais). [Télécharger la vidéo (MP4, 1:09, 9 Mo)](pitch/studylens-glasses-demo.mp4?raw=true).
 
 ### L'app du téléphone, connectée aux lunettes
 
-https://github.com/user-attachments/assets/57fca894-2f93-491d-9f80-89a660bff6e4
+https://github.com/user-attachments/assets/f1554ae6-8b91-4a3f-90b4-e85ec708f4e7
 
 Une **simulation** de l'app Android : on touche « Lunettes », les lunettes se connectent, et le téléphone montre ce qu'elles voient pendant que le tuteur parle. Elle reprend les écrans, les textes et les messages du tuteur de la version lunettes (branche [`app-glasses-live`](https://github.com/studylens-team/studylens/tree/app-glasses-live)) ; la vue des lunettes est la séance filmée. L'app sur `main` ne se connecte pas encore aux lunettes. [Télécharger la vidéo (MP4, 1:12, 9 Mo)](pitch/studylens-phone-app.mp4?raw=true).
 

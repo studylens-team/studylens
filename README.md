@@ -33,19 +33,19 @@ Built in one weekend at the **Codex Hackathon in Berkane, Morocco** (December 12
 
 ## 🎥 The tour in 1:45
 
-https://github.com/user-attachments/assets/52e91d79-18ff-459e-9d03-8bc713d72b8f
+https://github.com/user-attachments/assets/075280f1-8ae3-4905-9d1f-d409ed62cd3e
 
-The problem, then each feature in action: the glasses session, hints instead of answers, the mistake memory, planning by talking, a course turned into a quiz, a timed mock exam and the parents' rules. Every scene is the real app, recorded in demo mode. [Download the video (MP4, 7 MB)](docs/assets/studylens-tour.mp4?raw=true).
+The problem, then each feature in action: the glasses session, hints instead of answers, the mistake memory, planning by talking, a course turned into a quiz, a timed mock exam and the parents' rules. Every scene is the real app, recorded in demo mode. The video has no sound. [Download the video (MP4, 6 MB)](docs/assets/studylens-tour.mp4?raw=true).
 
 ## 👓 The glasses at work
 
-https://github.com/user-attachments/assets/da1e9e2c-d0a3-460a-b889-e155db69cbb2
+https://github.com/user-attachments/assets/d6972d97-0d88-463a-85ed-76433a0ba191
 
 A student solves 3(x − 1) + 2 = 3 + 5x on paper and the tutor, speaking Darija, points out each sign slip. The filmed session is cut together with the real app in demo mode, replayed and timed to the footage. [Download the video (MP4, 1:09, 9 MB)](docs/pitch/studylens-glasses-demo.mp4?raw=true).
 
 ### The phone app, connected to the glasses
 
-https://github.com/user-attachments/assets/57fca894-2f93-491d-9f80-89a660bff6e4
+https://github.com/user-attachments/assets/f1554ae6-8b91-4a3f-90b4-e85ec708f4e7
 
 A **simulation** of the Android app: tap "Lunettes" (Glasses), the glasses connect, and the phone shows what they see while the tutor speaks. It follows the screens, French texts and tutor messages of the glasses build (branch [`app-glasses-live`](https://github.com/studylens-team/studylens/tree/app-glasses-live)); the view from the glasses is the filmed session. The app on `main` does not connect to the glasses yet. [Download the video (MP4, 1:12, 9 MB)](docs/pitch/studylens-phone-app.mp4?raw=true).
 
