@@ -724,3 +724,10 @@ End-to-end check (Playwright, demo mode, fresh database): every feature run in t
 Marketing video: `docs/assets/studylens-tour.mp4` (1:45, 1080p, music, no voice-over) with its poster, in both READMEs. Intro, the problem, seven features recorded in the real app in demo mode (glasses session, hints not answers, mistake memory, planning by talking, course to quiz, mock exam, parents' rules), outro. Full-quality copy: `~/Videos/studylens-marketing-2026-12-17.mp4` on Adam's laptop.
 
 Screenshots: `docs/screenshots/dec17/` retaken on the final code (1440x900 at 2x, phones at 390 px), after a glasses session, a chat and a full module (course, summary, QCM, mock exam, plan).
+
+### Dec 19 — docs: the pitch with offline 3D glasses, and a glasses demo video
+- `docs/pitch/studylens-pitch.html`: the pitch deck. three.js r128 and its GLTFLoader are now built into the page (MIT licence kept in the file). They used to load from a CDN, and without network the whole deck stopped: no glasses, no text, no navigation. If WebGL is missing, the slides still work without the glasses. The glasses are now on slide 1 too.
+- `demo-platform.mp4` (French screen demo) and `demo-glasses.mp4` (the filmed session) play on slides 10 and 11. They must stay next to the HTML file.
+- `studylens-glasses-demo.mp4` (1:10, 1080p) with its poster, in both READMEs: the filmed session, 3D glasses, and the real app in demo mode. The app scenes are the glasses replay (`orchestrator/replay.py`) with its timing stretched to match the footage, not a live capture from the glasses; the video says so.
+- Known: on a phone in portrait, some slides are cramped and slides 3, 6 and 7 run off the top (already so in the original deck). It is made for a laptop or projector.
+- No code change.

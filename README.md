@@ -39,6 +39,16 @@ Built in one weekend at the **Codex Hackathon in Berkane, Morocco** (December 12
 
 The problem, then each feature in action: the glasses session, hints instead of answers, the mistake memory, planning by talking, a course turned into a quiz, a timed mock exam and the parents' rules. Every scene is the real app, recorded in demo mode. [Download the video (MP4, 7 MB)](docs/assets/studylens-tour.mp4).
 
+## 👓 The glasses at work
+
+<p align="center">
+  <a href="docs/pitch/studylens-glasses-demo.mp4"><img src="docs/pitch/studylens-glasses-demo.jpg" alt="Watch the glasses demo: a student solves an equation on paper while the tutor follows through the glasses" width="80%"></a>
+</p>
+
+A student solves 3(x − 1) + 2 = 3 + 5x on paper and the tutor, speaking Darija, points out each sign slip. The filmed session is cut together with the real app in demo mode, replayed and timed to the footage. [Download the video (MP4, 1:10, 12 MB)](docs/pitch/studylens-glasses-demo.mp4).
+
+**The pitch** is [`docs/pitch/studylens-pitch.html`](docs/pitch/studylens-pitch.html): 15 slides with real-time 3D glasses. Clone the repo (or download the whole `docs/pitch/` folder, so the two demo videos play) and open the file in a browser. It works offline.
+
 ## 🎬 A session in four steps
 
 <p align="center">
