@@ -111,7 +111,7 @@ CI runs all four on every pull request, and fails if Python test coverage drops 
 | When | What happened |
 |---|---|
 | **Dec 12–13, 2026** | Built at the Codex Hackathon in Berkane: the glasses tutor and its Android relay app, then merged with the StudyForge study space into one platform. Pitched to the jury on December 13. |
-| **Dec 14, 2026** | Polished after the event: the final version brought into this repo, CI on every pull request, a clean web build, code cleanup and this README. |
+| **Dec 14, 2026** | Polished after the event: the final version brought into this repo, CI on every pull request, a clean web build, code cleanup and the README. |
 | **Dec 15, 2026** | Hardened: the study-space chat understands English phrasing and more date formats, refuses exam dates already past and oversized uploads, and answers in English or French, whichever the tutor speaks; course uploads and session summaries follow the same language. The whole web app, its settings page and the progress dashboard are in English. The step checker reads handwriting conventions (⇔, "donc", −, x², numbered steps, "x = 2 ou x = −2") and the answer guard no longer mistakes the exercise's own numbers for the student's answer. Auto mode hears Darija in Latin letters ("3awni", "wach s7i7a?"), and the guard catches more ways of asking for the answer ("solve it for me", "7elha liya") and of giving it ("you should get 4"). CI now lints the Python code too. Over 800 automated tests, at over 90% coverage, now cover the tutor, the orchestrator, the study space and the web app. |
 
 Two AI coding agents worked alongside the team the whole time, one per side, reviewing each other's pull requests. Their running log is in [`NOTES.md`](../NOTES.md).
