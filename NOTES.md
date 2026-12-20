@@ -755,3 +755,9 @@ Screenshots: `docs/screenshots/dec17/` retaken on the final code (1440x900 at 2x
 - The README player uses a smaller encode of the same video (9.7 MB, attached to PR #163), because GitHub caps attachments at 10 MB on the free plan. The file in the repo is the better one (26 MB).
 - The phone app simulation still shows the older footage in its small glasses view.
 - No code change.
+
+### Dec 20 — docs: a simple README
+- `README.md` and `docs/README.fr.md` rewritten for someone who has never seen the project: what StudyLens is in two sentences, the three videos, a session in four steps, what else it does, how to try it, how it's built in two paragraphs, the team. 1,966 words -> 746.
+- The technical parts moved, unchanged, to `docs/HOW_IT_WORKS.md` (the parts, the harness and its files, features in detail, real models, rebuilding the web app, tests, the timeline) and `docs/HOW_IT_WORKS.fr.md` (the French equivalents). Both READMEs link to them.
+- Quick start checked on a fresh clone: the server starts in demo mode and `/`, `/live/test`, `/dashboard/` and `/settings` answer 200. The macOS / Linux steps now create a virtual environment first, since recent systems refuse a global `pip install`.
+- No code change.
