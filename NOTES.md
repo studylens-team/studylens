@@ -761,3 +761,10 @@ Screenshots: `docs/screenshots/dec17/` retaken on the final code (1440x900 at 2x
 - The deeper technical parts moved, unchanged, to `docs/HOW_IT_WORKS.md` (the parts, the harness and its files, features in detail, real models, rebuilding the web app, tests, the timeline) and `docs/HOW_IT_WORKS.fr.md` (the French equivalents). Both READMEs link to them.
 - Quick start checked on a fresh clone: the server starts in demo mode and `/`, `/live/test`, `/dashboard/` and `/settings` answer 200. The macOS / Linux steps now create a virtual environment first, since recent systems refuse a global `pip install`.
 - No code change.
+
+### Dec 20 — final review before handover
+- Checked: both READMEs and `docs/` (every relative link resolves), the five videos (all play; README players tested on GitHub), CI on `main` (green: 543 + 276 Python tests at 96% coverage, 121 web tests).
+- Removed `docs/assets/studylens-tour.jpg`, the tour's old poster, unused since the README videos moved to GitHub's player. `docs/HOW_IT_WORKS.md` no longer says "this README" in the timeline.
+- Deleted the branches whose work is fully merged into `main`. Kept the ones with work that is not on `main`: `app-glasses-live` (the Android app connected to the glasses), `app-live-draft` and `add-org-logo`.
+- Left as is: `CLAUDE.md` still names derivatives as the demo subject (the filmed demo uses a linear equation), and `docs/GLASSES_README.md` is the original glasses README, kept as history.
+- No code change.
