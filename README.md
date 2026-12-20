@@ -78,13 +78,42 @@ Then open http://localhost:8000 in Chrome or Edge, and talk to the tutor with yo
 
 To use the real AI models, put an OpenAI key in `.env` and set `USE_MOCKS=0`.
 
+## 🧩 The harness: the heart of StudyLens
+
+StudyLens was built for a hackathon whose theme was **"Build your own harness"**.
+
+**What is a harness?** An AI model on its own just answers what it is asked: ask it for the answer and it gives it. The **harness** is the code we wrote *around* the AI models. On every turn, our code decides what happens, calls the right tools, checks every reply and remembers the student. The models do the reading, listening and talking; the harness makes sure the tutor's rules are always kept.
+
+**How it works, step by step.** Each time the student speaks:
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0A2472','primaryTextColor':'#FFFFFF','primaryBorderColor':'#A6E1FA','lineColor':'#0E6BA8','secondaryColor':'#DCF1FD','tertiaryColor':'#EFF8FE','edgeLabelBackground':'#0E6BA8','clusterBkg':'#EFF8FE','clusterBorder':'#0E6BA8','fontFamily':'Inter, Segoe UI, sans-serif'}}}%%
+flowchart LR
+    Q["🎙️ Question<br/>+ page"] --> R["1 · Read<br/>speech, page,<br/>teacher's course"]
+    R --> D["2 · Decide<br/>hint, check<br/>or exercise"]
+    D --> T["3 · Tools<br/>vision, Codex,<br/>SymPy"]
+    T --> G["4 · Guard<br/>no answer<br/>given away"]
+    G --> M["5 · Remember<br/>mistake kind,<br/>mastery"]
+    M --> A["🔊 Reply"]
+    D -.-> L["6 · Trace<br/>every call<br/>and decision"]
+```
+
+1. **Read.** Turn the student's voice into text, read the page through the glasses, and find the part of the teacher's course that fits.
+2. **Decide.** Choose what to do: give a hint, check the work, or write a new exercise. Our code makes this choice from the student's words (English, French or Darija), not the AI model.
+3. **Use tools.** Call the right tool: vision to read the work, **SymPy** to check each maths step, **Codex** to write a new exercise.
+4. **Guard.** Check every reply before the student hears it. If it gives the answer away, it is written again or replaced by a safe hint. The solution comes only after three hints (parents can change that number, or turn the solution off).
+5. **Remember.** Save the mistake and its kind (a careless slip, a method problem, or a habit that keeps coming back). A skill counts as mastered only after three right answers in a row on your own.
+6. **Show its work.** Log every decision and tool call, so parents, teachers and the team can see why the tutor did what it did.
+
+**An example.** The student says "just tell me the answer". The harness sees that they want the answer, not help, and asks for a hint instead. If the AI model still writes "x = −2", the guard catches it before it is spoken and replaces it with a hint.
+
+**Where it lives.** In [`backend/harness/`](backend/harness): [`flow.py`](backend/harness/flow.py) runs one turn, [`controller.py`](backend/harness/controller.py) decides, [`guard.py`](backend/harness/guard.py) blocks answers, [`memory.py`](backend/harness/memory.py) remembers the student. The glasses, the live conversation and the web chat all go through this same harness.
+
 ## 🛠️ How it's built
 
-A Python server (FastAPI) holds everything: the tutor, the study space and the student's memory. A React web app and an Android app talk to it. OpenAI models read the page, hear and speak; **Codex** writes the new exercises; **SymPy** checks the maths.
+A Python server (FastAPI) holds everything: the harness, the study space and the student's memory (SQLite). A React web app and an Android app for the glasses talk to it. OpenAI models read the page, listen and speak.
 
-The rules (hints before answers, remembering mistakes) are enforced by our own code around the AI models, not left to the models. That code is the **harness**, the theme of the hackathon where StudyLens was built.
-
-Developers: the parts, the harness, the tests and the project's history are in **[How it works](docs/HOW_IT_WORKS.md)**.
+Developers: all the parts, the harness file by file, the tests and the project's history are in **[How it works](docs/HOW_IT_WORKS.md)**.
 
 ## 👥 Team
 
