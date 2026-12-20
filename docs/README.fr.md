@@ -70,13 +70,42 @@ Puis ouvre http://localhost:8000 dans Chrome ou Edge, et parle au tuteur avec to
 
 Pour les vrais modèles d'IA, mets une clé OpenAI dans `.env` et `USE_MOCKS=0`.
 
+## 🧩 Le Harness : le cœur de StudyLens
+
+StudyLens a été construit pour un hackathon dont le thème était **« Build your own harness »** (construis ton propre harness).
+
+**C'est quoi, un harness ?** Un modèle d'IA seul répond à ce qu'on lui demande : demande-lui la réponse, il la donne. Le **Harness**, c'est le code qu'on a écrit *autour* des modèles d'IA. À chaque tour, notre code décide de ce qui se passe, appelle les bons outils, vérifie chaque réponse et se souvient de l'élève. Les modèles lisent, écoutent et parlent ; le Harness fait respecter les règles du tuteur, toujours.
+
+**Comment il marche, étape par étape.** Chaque fois que l'élève parle :
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0A2472','primaryTextColor':'#FFFFFF','primaryBorderColor':'#A6E1FA','lineColor':'#0E6BA8','secondaryColor':'#DCF1FD','tertiaryColor':'#EFF8FE','edgeLabelBackground':'#0E6BA8','clusterBkg':'#EFF8FE','clusterBorder':'#0E6BA8','fontFamily':'Inter, Segoe UI, sans-serif'}}}%%
+flowchart LR
+    Q["🎙️ Question<br/>+ feuille"] --> R["1 · Lire<br/>voix, feuille,<br/>cours du prof"]
+    R --> D["2 · Décider<br/>indice, vérif<br/>ou exercice"]
+    D --> T["3 · Outils<br/>vision, Codex,<br/>SymPy"]
+    T --> G["4 · Garde-fou<br/>pas de réponse<br/>donnée"]
+    G --> M["5 · Retenir<br/>type d'erreur,<br/>maîtrise"]
+    M --> A["🔊 Réponse"]
+    D -.-> L["6 · Trace<br/>chaque appel<br/>et décision"]
+```
+
+1. **Lire.** Transformer la voix de l'élève en texte, lire la feuille à travers les lunettes, et trouver le passage du cours du prof qui correspond.
+2. **Décider.** Choisir quoi faire : donner un indice, vérifier le travail ou écrire un nouvel exercice. C'est notre code qui choisit, à partir des mots de l'élève (anglais, français ou darija), pas le modèle d'IA.
+3. **Utiliser les outils.** Appeler le bon outil : la vision pour lire le travail, **SymPy** pour vérifier chaque étape de calcul, **Codex** pour écrire un nouvel exercice.
+4. **Garde-fou.** Vérifier chaque réponse avant que l'élève l'entende. Si elle donne la réponse, elle est réécrite ou remplacée par un indice sans risque. La solution ne vient qu'après trois indices (les parents peuvent changer ce nombre, ou couper la solution).
+5. **Retenir.** Garder l'erreur et son type (étourderie, problème de méthode, ou habitude qui revient). Une notion n'est maîtrisée qu'après trois réussites de suite, seul.
+6. **Montrer son travail.** Noter chaque décision et chaque appel d'outil, pour que les parents, les profs et l'équipe voient pourquoi le tuteur a fait ce qu'il a fait.
+
+**Un exemple.** L'élève dit « donne-moi juste la réponse ». Le Harness voit qu'il veut la réponse, pas de l'aide, et demande un indice à la place. Si le modèle d'IA écrit quand même « x = −2 », le garde-fou l'attrape avant qu'il soit dit et le remplace par un indice.
+
+**Où il se trouve.** Dans [`backend/harness/`](../backend/harness) : [`flow.py`](../backend/harness/flow.py) fait un tour, [`controller.py`](../backend/harness/controller.py) décide, [`guard.py`](../backend/harness/guard.py) bloque les réponses, [`memory.py`](../backend/harness/memory.py) se souvient de l'élève. Les lunettes, la conversation en direct et le chat web passent tous par ce même Harness.
+
 ## 🛠️ Comment c'est construit
 
-Un serveur Python (FastAPI) contient tout : le tuteur, l'espace d'étude et la mémoire de l'élève. Une app web (React) et une app Android lui parlent. Les modèles d'OpenAI lisent la feuille, écoutent et parlent ; **Codex** écrit les nouveaux exercices ; **SymPy** vérifie les calculs.
+Un serveur Python (FastAPI) contient tout : le Harness, l'espace d'étude et la mémoire de l'élève (SQLite). Une app web (React) et une app Android pour les lunettes lui parlent. Les modèles d'OpenAI lisent la feuille, écoutent et parlent.
 
-Les règles (indices avant la réponse, mémoire des erreurs) sont imposées par notre propre code autour des modèles d'IA, pas laissées aux modèles. Ce code, c'est le **Harness**, le thème du hackathon où StudyLens est né.
-
-Développeurs : les parties, le Harness et l'histoire du projet sont dans **[Comment marche StudyLens](HOW_IT_WORKS.fr.md)**.
+Développeurs : toutes les parties, le Harness fichier par fichier et l'histoire du projet sont dans **[Comment marche StudyLens](HOW_IT_WORKS.fr.md)**.
 
 ## 👥 Équipe
 
