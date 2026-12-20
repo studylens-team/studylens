@@ -749,3 +749,9 @@ Screenshots: `docs/screenshots/dec17/` retaken on the final code (1440x900 at 2x
 ### Dec 19 — docs: no music in the pitch's glasses clip
 - `docs/pitch/demo-glasses.mp4` (pitch slide 11): music removed, voices kept, with the same separated voice track as the glasses demo of PR #161. Picture and timing unchanged. No video in the repo has music anymore.
 - No code change.
+
+### Dec 20 — docs: sharper glasses demo and pitch clip (PR #163)
+- `docs/pitch/studylens-glasses-demo.mp4` and `docs/pitch/demo-glasses.mp4` (pitch slide 11) rebuilt from a better copy of the footage: 1920x1080 at 5.6 Mb/s instead of a WhatsApp copy at 1024x576. Same edit, captions and timing. Voices separated again from the new file's sound; no music.
+- The README player uses a smaller encode of the same video (9.7 MB, attached to PR #163), because GitHub caps attachments at 10 MB on the free plan. The file in the repo is the better one (26 MB).
+- The phone app simulation still shows the older footage in its small glasses view.
+- No code change.

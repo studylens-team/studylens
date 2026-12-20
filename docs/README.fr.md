@@ -18,9 +18,9 @@ Le problème, puis chaque fonction en action, filmée dans la vraie app en mode 
 
 ## 👓 Les lunettes en action
 
-https://github.com/user-attachments/assets/d6972d97-0d88-463a-85ed-76433a0ba191
+https://github.com/user-attachments/assets/37ba77cb-8abd-4774-830c-b7f83a7de250
 
-Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier et le tuteur, en darija, signale chaque erreur de signe. La séance filmée est montée avec la vraie app en mode démo, rejouée et calée sur les images (textes en anglais). [Télécharger la vidéo (MP4, 1:09, 9 Mo)](pitch/studylens-glasses-demo.mp4?raw=true).
+Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier et le tuteur, en darija, signale chaque erreur de signe. La séance filmée est montée avec la vraie app en mode démo, rejouée et calée sur les images (textes en anglais). [Télécharger la vidéo (MP4, 1:09, 26 Mo, meilleure qualité)](pitch/studylens-glasses-demo.mp4?raw=true).
 
 ### L'app du téléphone, connectée aux lunettes
 

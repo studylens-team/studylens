@@ -39,9 +39,9 @@ The problem, then each feature in action: the glasses session, hints instead of 
 
 ## 👓 The glasses at work
 
-https://github.com/user-attachments/assets/d6972d97-0d88-463a-85ed-76433a0ba191
+https://github.com/user-attachments/assets/37ba77cb-8abd-4774-830c-b7f83a7de250
 
-A student solves 3(x − 1) + 2 = 3 + 5x on paper and the tutor, speaking Darija, points out each sign slip. The filmed session is cut together with the real app in demo mode, replayed and timed to the footage. [Download the video (MP4, 1:09, 9 MB)](docs/pitch/studylens-glasses-demo.mp4?raw=true).
+A student solves 3(x − 1) + 2 = 3 + 5x on paper and the tutor, speaking Darija, points out each sign slip. The filmed session is cut together with the real app in demo mode, replayed and timed to the footage. [Download the video (MP4, 1:09, 26 MB, better quality)](docs/pitch/studylens-glasses-demo.mp4?raw=true).
 
 ### The phone app, connected to the glasses
 
