@@ -18,7 +18,7 @@ La plupart des applis d'IA donnent directement la réponse, et on n'apprend rien
 
 https://github.com/user-attachments/assets/ea55525e-7c5a-45c4-8d06-8445b4fba874
 
-Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier. Le tuteur parle dans les lunettes (en darija) et signale chaque erreur de signe sans donner la réponse. Les écrans sont la vraie app en mode démo, calée sur la séance filmée (textes en anglais). [Télécharger (MP4, 30 Mo, meilleure qualité)](pitch/studylens-glasses-demo.mp4?raw=true).
+Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier. Le tuteur parle dans les lunettes (en darija) et signale chaque erreur de signe sans donner la réponse. Les écrans sont la vraie app en mode démo, calée sur la séance filmée (textes en anglais). [Télécharger (MP4, 30 Mo, meilleure qualité)](assets/studylens-glasses-demo.mp4?raw=true).
 
 > La vidéo est une simulation pour montrer l'idée. En vrai, seule la personne qui porte les lunettes entend la voix.
 
@@ -32,7 +32,7 @@ Chaque fonction, filmée dans la vraie app (vidéo en anglais, sans son). [Tél�
 
 https://github.com/user-attachments/assets/f1554ae6-8b91-4a3f-90b4-e85ec708f4e7
 
-Une **simulation** de l'app Android pendant que les lunettes lui envoient l'image. L'app qui se connecte aux vraies lunettes est sur la branche [`app-glasses-live`](https://github.com/studylens-team/studylens/tree/app-glasses-live), pas encore sur `main`. [Télécharger (MP4, 9 Mo)](pitch/studylens-phone-app.mp4?raw=true).
+Une **simulation** de l'app Android pendant que les lunettes lui envoient l'image. L'app qui se connecte aux vraies lunettes est sur la branche [`app-glasses-live`](https://github.com/studylens-team/studylens/tree/app-glasses-live), pas encore sur `main`. [Télécharger (MP4, 9 Mo)](assets/studylens-phone-app.mp4?raw=true).
 
 ## 🎬 Une séance, étape par étape
 
@@ -113,4 +113,4 @@ Développeurs : toutes les parties, le Harness fichier par fichier et l'histoire
 
 Conçu pour le **Codex Hackathon Berkane 2026** au Maroc, par **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi**, **Abdelhamid Hour** et **Taha Moussahil**.
 
-**Aussi :** [le pitch](pitch/studylens-pitch.html) (15 diapositives, en anglais ; télécharge le dossier `docs/pitch/` et ouvre-le dans un navigateur) · [routes et contrats du tuteur des lunettes](GLASSES_README.md)
+**Aussi :** [routes et contrats du tuteur des lunettes](GLASSES_README.md)
