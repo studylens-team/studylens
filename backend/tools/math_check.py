@@ -3,7 +3,7 @@
 This deliberately accepts only arithmetic expressions with numbers and
 symbols. Student input is parsed as data; no Python expression is evaluated.
 
-Written by Mouad's Codex agent (Slack DM, Dec 12 18:43), added to the repo by Adam's agent.
+Written by Mouad's Codex agent (Slack DM), added to the repo by Adam's agent.
 """
 
 from __future__ import annotations

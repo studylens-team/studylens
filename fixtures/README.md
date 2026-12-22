@@ -20,5 +20,5 @@ memory updates, and a new targeted exercise comes.
 | `demo/ask_response_check.json` | Harness, app, tests | full `/ask` reply for `mode=check` |
 | `demo/inputs/` | app, Harness | where the real sample photo and audio go (see its README) |
 
-The shapes of the tool outputs are a proposal to confirm at 9:00. The two `ask_response_*.json`
+The shapes of the tool outputs are a proposal. The two `ask_response_*.json`
 files follow `contracts/ask.json` (note: `detected.step` is a string there).

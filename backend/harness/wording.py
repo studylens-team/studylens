@@ -1,6 +1,6 @@
 """What the Harness says on /ask and POST /exercises, in English or French.
 
-English is the default (Adam, Dec 17; French from Dec 12 18:18): the language comes from the
+English is the default (Adam; earlier versions defaulted to French): the language comes from the
 student's settings (contracts/settings.json, default "English").
 Live mode keeps the English texts: the Realtime model says them again in its own words, in the
 language set for the session (backend/live.py).

@@ -111,7 +111,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     this.owner = WeakReference(owner)
     this.preview = WeakReference(preview)
     currentSource().start(owner, preview)
-    // Adam, Dec 12: no button to start. Live opens with the app: the tutor watches the page all
+    // Adam: no button to start. Live opens with the app: the tutor watches the page all
     // the time and speaks up by itself when it sees a mistake (server side: PR #43).
     if (!autoStarted) {
       autoStarted = true
@@ -406,7 +406,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onPhotoRequest(text: String) {
-      // Adam's stage script (Dec 13): the photo is taken by itself about 2 s later, so the student
+      // Adam's stage script: the photo is taken by itself about 2 s later, so the student
       // only holds still. The « Photo nette » button stays as the fallback.
       _state.update { it.copy(photoRequested = true, status = "Ne bouge pas, je prends une photo nette…") }
       autoPhotoJob?.cancel()

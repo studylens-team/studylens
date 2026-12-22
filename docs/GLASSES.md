@@ -5,11 +5,11 @@ It works like the phone camera: about one frame per second goes to `WS /live`, a
 takes a real photo with the glasses. The phone shows what the glasses see.
 
 **Status:** on `main`, in `glasses-android/` (the phone app). Meta Wearables Device Access Toolkit 1.1.1
-(the latest on Maven Central, Dec 2026). It builds (`./gradlew assembleDebug`). The session start follows Meta's
-CameraAccess sample (see "Start order" below). **Works on a real device** (Dec 13): Samsung Galaxy
+(the latest on Maven Central when it was added). It builds (`./gradlew assembleDebug`). The session start follows Meta's
+CameraAccess sample (see "Start order" below). **Works on a real device**: Samsung Galaxy
 Tab S9 FE+ (Android 16, Meta AI 302) with Ray-Ban Meta firmware `74410780093900100`: the stream starts
-about 1.5 s after tapping Lunettes. Earlier, on the Infinix, the session stopped with "Your glasses
-need an update" (see the table at the end); not retried there since.
+about 1.5 s after tapping Lunettes. On an Infinix phone, the session stopped with "Your glasses
+need an update" (see the table at the end); not retried there.
 
 ## What you need
 

@@ -5,12 +5,12 @@ on failure the reply is a short fallback and `error` says what failed.
 
 Modes:
 - hint: a hint on the student's work, no final answer. Up to 3 hints on the same exercise
-  (counted in memory); after the third, the next ask gets the solution (Mouad, Dec 12 10:48).
+  (counted in memory); after the third, the next ask gets the solution (Mouad).
 - check: finds the mistake, sorts it with the error grid and updates memory. A correct answer
   counts toward mastery (3 in a row).
 - exercise: a new exercise on the student's weakest concept.
 
-Error grid (Mouad, Dec 12 10:48), kept in memory per student and per concept:
+Error grid (Mouad), kept in memory per student and per concept:
 - inattention (a forgotten sign, a quick calculation slip): said briefly, to keep the rhythm.
 - method (wrong formula, skipped step): pause and re-explain the principle.
 - habit (the same mistake as in an earlier session): linked out loud, "same trap as yesterday".
@@ -177,7 +177,7 @@ def _with_course(student_id, transcript, page):
 
 
 class PageUnreadable(Exception):
-    """The camera image is too poor to read the sheet (Mouad, Dec 12 13:03: live mode works when the
+    """The camera image is too poor to read the sheet (Mouad: live mode works when the
     tutor can read the page; otherwise the student sends one clear, high-quality photo)."""
 
 

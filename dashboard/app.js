@@ -5,7 +5,7 @@
 // Also shows the error grid (GET /student/{id}/errors) and the rules parents and teachers set
 // (GET /settings/{id}, changed on the /settings page), and what the harness did on the latest turns,
 // tool by tool (GET /student/{id}/trace).
-// Dec 12 design: a progress ring (share of concepts mastered), activity by day (from the latest traced
+// Design: a progress ring (share of concepts mastered), activity by day (from the latest traced
 // turns) and the frequent mistakes (from the error grid). Real data only: a widget with no data is hidden.
 (function () {
   "use strict";
