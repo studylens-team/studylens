@@ -30,7 +30,7 @@ Every feature, recorded in the real app. No sound. [Download (MP4, 6 MB)](docs/a
 
 https://github.com/user-attachments/assets/f1554ae6-8b91-4a3f-90b4-e85ec708f4e7
 
-A **simulation** of the Android app while the glasses stream to it. The app that connects to real glasses is on the branch [`app-glasses-live`](https://github.com/studylens-team/studylens/tree/app-glasses-live), not yet on `main`. [Download (MP4, 9 MB)](docs/assets/studylens-phone-app.mp4?raw=true).
+A **simulation** of the Android app while the glasses stream to it. The app itself, with the real glasses connection and the phone's push-to-talk mode, is in [`glasses-android/`](glasses-android). How to connect the glasses: [docs/GLASSES.md](docs/GLASSES.md). [Download (MP4, 9 MB)](docs/assets/studylens-phone-app.mp4?raw=true).
 
 ## 🎬 How a session goes
 

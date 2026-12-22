@@ -24,7 +24,7 @@ Everything else is coded. These steps need a person, a key or the hardware:
 4. **Glasses (Adam):** accept the Meta developer terms, turn on Developer Mode in the Meta AI app (or put the
    app id and client token in `glasses-android/local.properties`, never in git), pair the glasses with the phone.
 5. **App:** in `glasses-android/local.properties`, `studylens.server_url=` the address the script printed (it can also be
-   typed in the app). Open `glasses-android/` in Android Studio on branch `app-glasses-live`, Build, Run on the phone,
+   typed in the app). Open `glasses-android/` in Android Studio, Build, Run on the phone,
    tap Glasses, approve in Meta AI, then Live. Details: `docs/GLASSES.md`.
 6. **Film:** the 2-minute video from the script in `PITCH.md` (shared files), with the captions on screen
    ("Hint 1 of 3", the error type, "Steps in after a silence", the sharp photo). Then a 1-minute backup cut.
