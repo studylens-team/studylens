@@ -13,7 +13,7 @@ student stops talking, the server adds the latest frame to their turn and then a
 answer, so the model sees the page as it was at the end of the question (one image per
 question, not one per second).
 
-The tutor also speaks first (Mouad, Dec 12 10:48): when nobody has spoken for a few seconds,
+The tutor also speaks first (Mouad): when nobody has spoken for a few seconds,
 the server checks the latest frame on its own, at most every 15 s and never while the student
 talks or the tutor answers. If the Harness finds a mistake not raised yet in this session, the
 tutor says it. A page that looks right changes nothing (no mastery points for silent checks).
@@ -25,7 +25,7 @@ Demo mode (USE_MOCKS=1, no key) plays the equation scenario in fixtures/demo/sce
 API's voice detection. It sends `reply_text` with no audio, and the app reads it aloud with the
 relay app's own voice, as it does for /ask in demo mode.
 
-A clear photo when the camera can't read the sheet (Mouad, Dec 12 13:03): live frames are often
+A clear photo when the camera can't read the sheet (Mouad): live frames are often
 too poor to read. When the Harness can't read the page (or, in real mode, the model can't read
 the frames), the tutor says so out loud and the server sends `photo_request`. The app then sends
 one full-resolution `photo`. For the next PHOTO_KEEP_S seconds the tools read that photo instead
@@ -101,7 +101,7 @@ PHOTO_UNASKED_NOTE = ("The student sent a clear photo of their page (the latest 
                       "check_work and tell them briefly what you see.")
 PHOTO_CAPTION = "Camera too blurry: the tutor asks for one sharp photo"
 # Before a check the student asked for, the app takes one sharp photo by itself (Adam's stage
-# script, Dec 13 07:07: "W daba, hadi s7i7a?" and the glasses take the photo after ~2 s). That
+# script: "W daba, hadi s7i7a?" and the glasses take the photo after ~2 s). That
 # photo is read for one check only, so a line written just after is read from the live frames.
 CHECK_PHOTO = "I'm taking a clear photo of your page to check it. Hold still for two seconds."
 CHECK_PHOTO_CAPTION = "Checking: the tutor takes one sharp photo of the page"
@@ -124,8 +124,8 @@ def _on(name: str) -> bool:
 
 def follow_student() -> bool:
     """TUTOR_FOLLOW_STUDENT (on by default): the set language is only the default, and the tutor
-    answers in the language the student speaks, Moroccan Darija included (Adam's stage script,
-    Dec 13 07:07). Set it to 0 to always speak the set language."""
+    answers in the language the student speaks, Moroccan Darija included (Adam's stage script).
+    Set it to 0 to always speak the set language."""
     return _on("TUTOR_FOLLOW_STUDENT")
 
 
@@ -578,7 +578,7 @@ class RealtimeLive(LiveSession):
 
     FRAME_INTERVAL_S = 1.0  # at most one frame per second while the student talks
     MAX_FRAMES = 3  # frames kept in the conversation; older ones are deleted
-    # The student may never talk (Adam, Dec 12 18:18: the tutor says the mistake as soon as it
+    # The student may never talk (Adam: the tutor says the mistake as soon as it
     # sees it): look at the page soon after a pause, and again every few seconds.
     QUIET_S = 2.5  # nobody talking for this long before the tutor may speak first
     PROACTIVE_INTERVAL_S = 8.0  # at most one check on its own per 8 s

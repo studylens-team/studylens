@@ -65,12 +65,11 @@ This code is written for StudyLens; it copies no files from the vision-claw-code
 
 ## Status
 
-- Built in Android Studio and run on a real phone (Infinix X6817, Android 12) on Dec 12 at 07:45,
-  against the laptop backend in demo mode: Hint, Check my work and Exercise all worked.
+- Built in Android Studio and run on a real phone (Infinix X6817, Android 12), against the laptop backend in demo mode: Hint, Check my work and Exercise all worked.
 - The Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`) is in the repo and
   downloads Gradle 8.9 on first use.
 - Under each reply the app shows how long it took, from releasing the button to the reply arriving.
-- Glasses: streaming worked on a real device on Dec 13 (Samsung Galaxy Tab S9 FE+, Ray-Ban Meta), see
+- Glasses: streaming worked on a real device (Samsung Galaxy Tab S9 FE+, Ray-Ban Meta), see
   `docs/GLASSES.md`.
 - Not tried yet: real mode (needs the OpenAI key).
 

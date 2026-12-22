@@ -8,7 +8,7 @@ import re
 
 from orchestrator import evidence
 
-# "1 of 3" in new progress details, "1 sur 3" in those written before Dec 15.
+# "1 of 3" in new progress details, "1 sur 3" in those written by earlier versions.
 PROGRESS = re.compile(r"(\d+) (?:sur|of) (\d+)")
 
 

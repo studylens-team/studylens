@@ -19,6 +19,6 @@ A proposal, not in `contracts/` yet (to be agreed in the Slack DM first):
 ```json
 { "student_id": "demo",
   "records": [ { "concept": "product rule", "mistake_type": "product rule forgotten",
-                 "count": 3, "last_seen": "2026-12-12T10:42:00Z", "mastered": false } ] }
+                 "count": 3, "last_seen": "2026-01-15T10:42:00Z", "mastered": false } ] }
 ```
 A concept shows as mastered only when every record for it is mastered.

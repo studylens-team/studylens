@@ -7,7 +7,7 @@ remembers it per student, and generates targeted exercises with the OpenAI Codex
 
 Demo subject: math, derivatives (high school / first-year level).
 
-## Stack (proposal, to revisit at 9:00 Dec 12)
+## Stack
 - Thin phone app -> Python FastAPI backend over REST, on a laptop on the same hotspot.
 - OpenAI vision, speech-to-text, text-to-speech; Codex via the API from `backend/tools/codex.py`.
 - SQLite for student memory. Dashboard is plain HTML + JS.

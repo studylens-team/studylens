@@ -1,6 +1,6 @@
 """Run each real tool once on the demo inputs and print what came back.
 
-For the morning, once there's an OpenAI key in .env:
+Once there's an OpenAI key in .env:
 
     python scripts/smoke_real.py
 
@@ -74,7 +74,7 @@ def step(name, fn, *args):
 EQUATION = "Exercise: solve 3(x - 4) + 2 = 5x - 6\n"
 
 # The sheet in each video shot, what the student says, and what the shot needs back
-# (script in PITCH.md, 17:01 version: shot 4 is a new sign mistake the tutor raises on its own).
+# (script in PITCH.md: shot 4 is a new sign mistake the tutor raises on its own).
 VIDEO_MOMENTS = [
     ("shot 3, wrong distribution", EQUATION + "Step 1: 3x - 4 + 2 = 5x - 6", "I'm stuck.",
      {"correct": False, "error_type": "method"}),

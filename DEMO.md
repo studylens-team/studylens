@@ -1,6 +1,6 @@
 # Démo StudyLens : la marche à suivre
 
-Pour le jour du pitch (13 décembre, 16h). Le live a été testé en mode démo, pas encore avec la vraie clé :
+Pour le jour du pitch. Le live a été testé en mode démo, pas encore avec la vraie clé :
 faites l'étape 2 avant de monter sur scène.
 
 ## 1. Lancer le serveur (portable)

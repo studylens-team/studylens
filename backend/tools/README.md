@@ -19,5 +19,5 @@ Wrappers around the OpenAI models, behind the same six functions as `mocks.py`:
 
 - The OpenAI SDK is imported only when a real call runs, so `USE_MOCKS=1` works without it. Real mode needs `openai` in `requirements.txt`.
 - Every call can raise; the harness catches it and returns its fallback reply with `error`.
-- Model defaults in `_openai.py` are placeholders to confirm at 9:00.
+- Model defaults are in `_openai.py`; env vars can change each one.
 - Tests use a fake client, no network: `python -m unittest discover -s tests -v`.

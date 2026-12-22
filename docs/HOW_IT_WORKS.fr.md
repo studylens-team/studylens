@@ -55,10 +55,10 @@ le sous-agent Maths répond avec les mêmes règles que dans les lunettes, et le
 Maîtrisé = réussi **seul** (lunettes) ou bonne réponse à la **première tentative officielle** d'un QCM.
 Après la solution ou retentative = pratique. Démo = jamais comptée. Cours envoyé = vu.
 
-## Du hackathon à aujourd'hui
+## Quelques détails
 
-| Quand | Quoi |
-|---|---|
-| **13 décembre 2026** | Présenté au jury du Codex Hackathon Berkane : le tuteur des lunettes et son app Android relais, fusionné avec l'espace d'étude StudyForge en une seule plateforme. |
-| **14 décembre 2026** | Amélioré après l'événement : version finale dans ce dépôt, CI sur chaque pull request, build web propre, nettoyage du code et nouveau README. |
-| **15 décembre 2026** | Renforcé : le chat de l'espace d'étude comprend l'anglais et plus de formats de date, refuse les examens déjà passés et les fichiers trop lourds, et répond en anglais ou en français, selon la langue du tuteur ; les cours déposés et les résumés de séance suivent la même langue. Toute l'application web, la page des réglages et le tableau de progrès sont en anglais. Le vérificateur d'étapes lit les notations d'une copie (⇔, « donc », −, x², étapes numérotées, « x = 2 ou x = −2 ») et le garde-fou ne prend plus les nombres de l'exercice pour la réponse de l'élève. Le mode auto comprend la darija en lettres latines (« 3awni », « wach s7i7a? »), et le garde-fou repère plus de façons de demander la réponse (« fais-le pour moi », « 7elha liya ») et de la donner (« tu devrais trouver 4 »). La CI vérifie aussi le code Python avec un linter. Plus de 800 tests automatiques, avec plus de 90 % de couverture, couvrent le tuteur, l'orchestrateur, l'espace d'étude et l'application web. |
+- Le chat de l'espace d'étude comprend l'anglais, le français et de nombreux formats de date, refuse les examens déjà passés et les fichiers trop lourds, et répond en anglais ou en français, selon la langue du tuteur ; les cours déposés et les résumés de séance suivent la même langue.
+- L'application web, la page des réglages et le tableau de progrès sont en anglais.
+- Le vérificateur d'étapes lit les notations d'une copie (⇔, « donc », −, x², étapes numérotées, « x = 2 ou x = −2 »), et le garde-fou ne prend pas les nombres de l'exercice pour la réponse de l'élève.
+- Le mode auto comprend la darija en lettres latines (« 3awni », « wach s7i7a? »), et le garde-fou repère de nombreuses façons de demander la réponse (« fais-le pour moi », « 7elha liya ») et de la donner (« tu devrais trouver 4 »).
+- Plus de 800 tests automatiques, avec plus de 90 % de couverture et un linter sur le code Python, couvrent le tuteur, l'orchestrateur, l'espace d'étude et l'application web.

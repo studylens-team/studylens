@@ -152,8 +152,8 @@ def next_check_attempt(session_id: str) -> int:
 
 
 def _seed_time(r: dict) -> str:
-    """A record's last_seen, or, with "days_ago", that many days before now (so a demo seeded
-    the morning of the pitch still says "yesterday")."""
+    """A record's last_seen, or, with "days_ago", that many days before now (so a seeded demo
+    still says "yesterday" whenever it runs)."""
     days = r.get("days_ago")
     if isinstance(days, (int, float)) and not isinstance(days, bool) and days >= 0:
         return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -283,8 +283,8 @@ def latest_course(student_id: str):
 # how many hints before the solution, whether the full solution is given at all, which subjects
 # the tutor helps with, and the language it speaks. Only the /settings page changes them; the
 # app has no call for it.
-# The tutor speaks English unless a parent or teacher sets another language on /settings (Adam,
-# Dec 17; French from Dec 12 18:18 until then). An empty language there means: answer in the student's own language. TUTOR_LANGUAGE in .env
+# The tutor speaks English unless a parent or teacher sets another language on /settings (Adam;
+# earlier versions defaulted to French). An empty language there means: answer in the student's own language. TUTOR_LANGUAGE in .env
 # changes the default for every student.
 def default_language(env=None) -> str:
     return str((env if env is not None else os.environ).get("TUTOR_LANGUAGE") or "").strip()[:40] or "English"
@@ -382,7 +382,7 @@ def get_traces(student_id: str, limit: int = 10) -> list:
         rows = con.execute("""SELECT session_id, at, route, mode, decision, reply, total_ms, steps
                               FROM traces WHERE student_id = ? ORDER BY rowid DESC LIMIT ?""",
                            (student_id, max(1, min(int(limit), 50)))).fetchall()
-    # Chat turns saved before Dec 17 name their route in French; show them as new ones are named.
+    # Chat turns saved by earlier versions name their route in French; show them as new ones are named.
     return [dict(r, route=_OLD_ROUTES.get(r["route"], r["route"]), steps=json.loads(r["steps"])) for r in rows]
 
 

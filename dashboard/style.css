@@ -1,4 +1,4 @@
-/* StudyLens design (Dec 12): navy, blue, rounded cards. Inter if installed, else the system font. */
+/* StudyLens design: navy, blue, rounded cards. Inter if installed, else the system font. */
 :root { color-scheme: dark; --bg:#050B18; --card:#0B1530; --card2:#111E40; --line:rgba(85,200,255,.16);
         --blue:#287BFF; --sky:#55C8FF; --text:#F5F8FF; --muted:#9FB0D0;
         --ok:#35C98A; --warn:#FFB84D; --err:#FF647C; --weak:#FF647C; }
