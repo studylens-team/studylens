@@ -10,11 +10,9 @@
 
 You work on paper, wearing Ray-Ban Meta glasses. When you're stuck, you ask out loud. StudyLens sees your page, hears your question and answers in your ear, but with a **hint, not the answer**. It remembers your mistakes, so your next exercises target exactly what went wrong.
 
-Most AI homework apps just give the answer, and you learn nothing. StudyLens makes you do the thinking.
-
 ## 🎥 See it in action
 
-### A real session with the glasses
+### The glasses in action
 
 https://github.com/user-attachments/assets/ea55525e-7c5a-45c4-8d06-8445b4fba874
 

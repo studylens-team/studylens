@@ -10,11 +10,9 @@
 
 Tu travailles sur papier, avec des lunettes Ray-Ban Meta. Quand tu bloques, tu poses ta question à voix haute. StudyLens voit ta feuille, entend ta question et te répond à l'oreille, mais avec un **indice, pas la réponse**. Il retient tes erreurs, pour que tes prochains exercices visent exactement ce qui n'allait pas.
 
-La plupart des applis d'IA donnent directement la réponse, et on n'apprend rien. Avec StudyLens, c'est toi qui réfléchis.
-
 ## 🎥 En vidéo
 
-### Une vraie séance avec les lunettes
+### Les lunettes en action
 
 https://github.com/user-attachments/assets/ea55525e-7c5a-45c4-8d06-8445b4fba874
 
