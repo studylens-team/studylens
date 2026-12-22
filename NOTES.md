@@ -781,5 +781,5 @@ Screenshots: `docs/screenshots/dec17/` retaken on the final code (1440x900 at 2x
 - No code change.
 
 ### Dec 22 — README player shows the 1:02 glasses demo
-- The README player now plays the current `docs/pitch/studylens-glasses-demo.mp4` (1:02, simulation line at the start). GitHub caps README attachments at 10 MB on this plan, so the player uses a 9.5 MB encode of it (1080p, same frames, sound copied as is), attached to PR #NUM. The download link still gives the 30 MB file.
+- The README player now plays the current `docs/pitch/studylens-glasses-demo.mp4` (1:02, simulation line at the start). GitHub caps README attachments at 10 MB on this plan, so the player uses a 9.5 MB encode of it (1080p, same frames, sound copied as is), attached to PR #169. The download link still gives the 30 MB file.
 - No code change.
