@@ -74,7 +74,7 @@ Pour les vrais modèles d'IA, mets une clé OpenAI dans `.env` et `USE_MOCKS=0`.
 
 ## 🧩 Le Harness : le cœur de StudyLens
 
-StudyLens a été construit pour un hackathon dont le thème était **« Build your own harness »** (construis ton propre harness).
+StudyLens a été conçu pour un hackathon dont le thème était **« Build your own harness »** (construis ton propre harness).
 
 **C'est quoi, un harness ?** Un modèle d'IA seul répond à ce qu'on lui demande : demande-lui la réponse, il la donne. Le **Harness**, c'est le code qu'on a écrit *autour* des modèles d'IA. À chaque tour, notre code décide de ce qui se passe, appelle les bons outils, vérifie chaque réponse et se souvient de l'élève. Les modèles lisent, écoutent et parlent ; le Harness fait respecter les règles du tuteur, toujours.
 
@@ -111,6 +111,6 @@ Développeurs : toutes les parties, le Harness fichier par fichier et l'histoire
 
 ## 👥 Équipe
 
-Construit en un week-end au **Codex Hackathon de Berkane, Maroc** (12–13 décembre 2026), par **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi**, **Abdelhamid Hour** et **Taha Moussahil**, avec deux agents IA de code. Leur journal commun est dans [`NOTES.md`](../NOTES.md).
+Conçu pour le **Codex Hackathon Berkane 2026** au Maroc, par **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi**, **Abdelhamid Hour** et **Taha Moussahil**.
 
-**Aussi :** [le pitch](pitch/studylens-pitch.html) (15 diapositives, en anglais ; télécharge le dossier `docs/pitch/` et ouvre-le dans un navigateur) · [routes et contrats du tuteur des lunettes](GLASSES_README.md) · [l'idée de départ](IDEA.md)
+**Aussi :** [le pitch](pitch/studylens-pitch.html) (15 diapositives, en anglais ; télécharge le dossier `docs/pitch/` et ouvre-le dans un navigateur) · [routes et contrats du tuteur des lunettes](GLASSES_README.md)

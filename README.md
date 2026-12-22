@@ -82,7 +82,7 @@ To use the real AI models, put an OpenAI key in `.env` and set `USE_MOCKS=0`.
 
 ## 🧩 The harness: the heart of StudyLens
 
-StudyLens was built for a hackathon whose theme was **"Build your own harness"**.
+StudyLens was made for a hackathon whose theme was **"Build your own harness"**.
 
 **What is a harness?** An AI model on its own just answers what it is asked: ask it for the answer and it gives it. The **harness** is the code we wrote *around* the AI models. On every turn, our code decides what happens, calls the right tools, checks every reply and remembers the student. The models do the reading, listening and talking; the harness makes sure the tutor's rules are always kept.
 
@@ -119,6 +119,6 @@ Developers: all the parts, the harness file by file, the tests and the project's
 
 ## 👥 Team
 
-Built in one weekend at the **Codex Hackathon in Berkane, Morocco** (December 12–13, 2026), by **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi**, **Abdelhamid Hour** and **Taha Moussahil**, with two AI coding agents. Their shared log is in [`NOTES.md`](NOTES.md).
+Made for the **Codex Hackathon Berkane 2026** in Morocco, by **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi**, **Abdelhamid Hour** and **Taha Moussahil**.
 
-**More:** [the pitch](docs/pitch/studylens-pitch.html) (15 slides; download the `docs/pitch/` folder and open it in a browser) · [the glasses tutor's routes and contracts](docs/GLASSES_README.md) · [the original idea](docs/IDEA.md)
+**More:** [the pitch](docs/pitch/studylens-pitch.html) (15 slides; download the `docs/pitch/` folder and open it in a browser) · [the glasses tutor's routes and contracts](docs/GLASSES_README.md)
