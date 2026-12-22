@@ -768,3 +768,9 @@ Screenshots: `docs/screenshots/dec17/` retaken on the final code (1440x900 at 2x
 - Deleted the branches whose work is fully merged into `main`. Kept the ones with work that is not on `main`: `app-glasses-live` (the Android app connected to the glasses), `app-live-draft` and `add-org-logo`.
 - Left as is: `CLAUDE.md` still names derivatives as the demo subject (the filmed demo uses a linear equation), and `docs/GLASSES_README.md` is the original glasses README, kept as history.
 - No code change.
+
+### Dec 22 — glasses demo video: simulation line
+- `docs/pitch/studylens-glasses-demo.mp4` now shows "Simulation: in real life, only the person wearing the glasses hears the voice." at the top left for the first 7 seconds (fades in and out). Same edit, captions, timing and sound; no music. Re-encoded at 1080p (26 MB -> 32 MB); the two READMEs give the new size.
+- Both READMEs and the pitch caption already carry the same note (PR #166).
+- The README player still uses the older 9.7 MB attachment from PR #163, without the line. Replacing it needs a new attachment uploaded on GitHub (steps above).
+- No code change.
