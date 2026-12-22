@@ -1,4 +1,4 @@
-# app/
+# glasses-android/
 
 StudyLens phone app (Android). It follows the "Start on Phone" mode of vision-claw-codex, changed
 to push-to-talk: hold the button and ask, release, and the app sends a photo of the page and the
@@ -16,7 +16,7 @@ recording to `POST /ask`, then speaks the tutor's reply.
 - Shows the reply, what was detected (concept, mistake, step) and the transcript.
 - Settings: the laptop's address and the student id, saved on the phone.
 - **Phone / Glasses switch:** frame sources sit behind one interface (`source/FrameSource.kt`).
-  Glasses are a stub for now, see below.
+  Glasses use the Meta Wearables toolkit, see below.
 
 ## Run it
 
@@ -25,7 +25,7 @@ recording to `POST /ask`, then speaks the tutor's reply.
    `uvicorn backend.main:app --host 0.0.0.0 --port 8000` (add `USE_MOCKS=1` for the demo data).
    The app's default student id is `s1`, the student the seed loads.
 2. Find the laptop's IP (`ipconfig` on Windows, `ip addr` on Linux, `ipconfig getifaddr en0` on Mac).
-3. Open the `app/` folder in Android Studio, let it sync Gradle, plug in the phone (Android 12 or
+3. Open the `glasses-android/` folder in Android Studio, let it sync Gradle, plug in the phone (Android 12 or
    newer, developer mode and USB debugging on) and press Run.
 4. Allow the camera and microphone. In **Settings**, enter `LAPTOP_IP:8000`. The line at the
    bottom of the dialog says whether the backend answered.
@@ -33,13 +33,33 @@ recording to `POST /ask`, then speaks the tutor's reply.
 Phone and laptop must be on the same Wi-Fi. Plain HTTP is allowed by
 `res/xml/network_security_config.xml`, so no certificate is needed.
 
-## Glasses later
+## Live mode
 
-`source/GlassesSource.kt` is the place for the Ray-Ban Meta glasses. The glasses toolkit (`mwdat`)
-comes with the Meta Wearables Developer Terms and needs a GitHub token in `local.properties`, so
-it isn't in this build. Accepting those terms is for Adam or Mouad. After that: add the toolkit's
-repository and token, add `mwdat-core` and `mwdat-camera`, and fill in `GlassesSource`. Nothing
-else in the app changes.
+A **Live** chip under the camera turns on the Gemini Live style mode from `contracts/live.json`
+(server side: PR #24). The mic stays open (`audio/PcmMic.kt`, PCM 16-bit 24 kHz from the
+voice-call source, which cancels echo), the app sends a frame about once a second, and the tutor
+answers when the student stops talking (`live/LiveClient.kt`, OkHttp WebSocket to `/live`). Its
+voice streams through `audio/PcmPlayer.kt`, which goes quiet at once on `speech_started`. In
+demo mode the server sends text only and the phone reads it aloud. Mode chips and the hold
+button are hidden while live is on; turning it off brings push-to-talk back.
+
+**Sharp photo (contracts/live.json `photo`):** live frames are small (960 px) and often too blurry
+to read. When the server sends `photo_request`, the **Sharp photo** button next to the Live chip
+turns orange; tapping it (any time) sends one 3000 px photo. The tutor reads it and live carries on.
+
+**Teacher's course (contracts/courses.json):** the **Course** button at the top opens a dialog: paste
+the course and tap **Send text**, or point the camera at the course page and tap **Photo of the
+course**. It posts to `POST /courses/upload`; the tutor follows the latest course in live mode.
+
+In demo mode the phone's own voice may be picked up by the mic, so use headphones.
+
+## Glasses
+
+`source/GlassesSource.kt` streams the Ray-Ban Meta glasses through the Meta Wearables Device Access
+Toolkit (`mwdat-core` and `mwdat-camera` 1.1.1, from Maven Central). In live mode it sends about one
+frame a second, takes the sharp photo with the glasses, and uses their mic when they stream it (the
+phone's mic otherwise). Setup (Meta developer terms, Developer Mode or ids in `local.properties`,
+registration in the Meta AI app) and troubleshooting: [`docs/GLASSES.md`](../docs/GLASSES.md).
 
 This code is written for StudyLens; it copies no files from the vision-claw-codex sample.
 
@@ -50,6 +70,8 @@ This code is written for StudyLens; it copies no files from the vision-claw-code
 - The Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`) is in the repo and
   downloads Gradle 8.9 on first use.
 - Under each reply the app shows how long it took, from releasing the button to the reply arriving.
-- Not tried yet: real mode (needs the OpenAI key) and the glasses (needs the Meta terms and toolkit token).
+- Glasses: streaming worked on a real device on Dec 13 (Samsung Galaxy Tab S9 FE+, Ray-Ban Meta), see
+  `docs/GLASSES.md`.
+- Not tried yet: real mode (needs the OpenAI key).
 
 Owner: Adam's side.

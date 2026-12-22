@@ -1,6 +1,7 @@
 package com.studylens.app.ui
 
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +57,7 @@ import com.studylens.app.source.SourceKind
 fun MainScreen(vm: MainViewModel) {
   val state by vm.state.collectAsState()
   var showSettings by remember { mutableStateOf(false) }
+  var showCourse by remember { mutableStateOf(false) }
 
   MaterialTheme(colorScheme = darkColorScheme()) {
     Surface(Modifier.fillMaxSize(), color = Color(0xFF101418)) {
@@ -63,24 +68,60 @@ fun MainScreen(vm: MainViewModel) {
             FilterChip(
               selected = state.source == kind,
               onClick = { vm.selectSource(kind) },
-              label = { Text(if (kind == SourceKind.PHONE) "Phone" else "Glasses") },
+              label = { Text(if (kind == SourceKind.PHONE) "Téléphone" else "Lunettes") },
               modifier = Modifier.padding(start = 6.dp),
             )
           }
-          TextButton(onClick = { showSettings = true }) { Text("Settings") }
+          TextButton(onClick = { showCourse = true }) { Text("Cours") }
+          TextButton(onClick = { showSettings = true }) { Text("Réglages") }
         }
 
-        CameraPreview(vm, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp)))
+        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp))) {
+          CameraPreview(vm, Modifier.fillMaxSize())
+          if (state.source == SourceKind.GLASSES) GlassesPreview(vm, Modifier.fillMaxSize())
+          state.caption?.let { caption ->
+            // For the demo video: the tutor's rule at work, over the camera view.
+            Text(
+              caption, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+              modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
+                .clip(RoundedCornerShape(8.dp)).background(Color(0xB8000000)).padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+          }
+        }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Mode.entries.forEach { mode ->
-            FilterChip(selected = state.mode == mode, onClick = { vm.selectMode(mode) }, label = { Text(mode.label) })
+        if (!state.live) {  // in live mode the tutor picks check, hint or exercise from what the student says
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Mode.entries.forEach { mode ->
+              FilterChip(selected = state.mode == mode, onClick = { vm.selectMode(mode) }, label = { Text(mode.label) })
+            }
           }
         }
 
         ReplyCard(state)
 
-        HoldToTalk(state, vm::onPressStart, vm::onPressEnd)
+        // Live mode toggle. Push-to-talk stays as the fallback when live is off.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+          FilterChip(selected = state.live, onClick = vm::toggleLive, label = { Text(if (state.live) "Live activé" else "Démarrer le Live") })
+          FilterChip(selected = state.recordingMode, onClick = vm::toggleRecordingMode, label = { Text("Mode enreg.") })
+          if (state.live) {
+            // The live camera is often too blurry to read; a sharp photo always works (contracts/live.json `photo`).
+            Button(
+              onClick = vm::sendSharpPhoto,
+              colors = if (state.photoRequested) ButtonDefaults.buttonColors(containerColor = Color(0xFFD97706))
+              else ButtonDefaults.buttonColors(),
+            ) { Text(if (state.photoRequested) "Photo nette demandée" else "Photo nette") }
+          }
+        }
+        if (state.live) Text("Le tuteur regarde ta feuille en continu et parle dès qu'il voit une erreur. Tu peux aussi lui parler.", fontSize = 13.sp, color = Color(0xFF9FB3C8))
+
+        if (!state.live) HoldToTalk(state, vm::onPressStart, vm::onPressEnd)
+      }
+    }
+
+    if (showCourse) {
+      CourseDialog(state, onDismiss = { showCourse = false }) { title, text, withPhoto ->
+        vm.sendCourse(title, text, withPhoto)
+        showCourse = false
       }
     }
 
@@ -107,6 +148,19 @@ private fun CameraPreview(vm: MainViewModel, modifier: Modifier) {
   )
 }
 
+/** The glasses don't feed the phone's preview: show their latest frame and their state instead. */
+@Composable
+private fun GlassesPreview(vm: MainViewModel, modifier: Modifier) {
+  val frame by vm.glassesPreview.collectAsState()
+  val status by vm.glassesStatus.collectAsState()
+  Box(modifier.background(Color.Black)) {
+    frame?.let {
+      Image(it.asImageBitmap(), contentDescription = "What the glasses see", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+    }
+    Text(status, fontSize = 12.sp, color = Color.White, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+  }
+}
+
 @Composable
 private fun ReplyCard(state: UiState) {
   Column(
@@ -118,13 +172,13 @@ private fun ReplyCard(state: UiState) {
     val reply = state.reply ?: return@Column
     Text(reply.replyText, fontSize = 18.sp)
     val detected = listOfNotNull(
-      reply.concept?.let { "Concept: $it" },
-      reply.mistake?.let { "Mistake: $it" },
-      reply.step?.let { "Step: $it" },
+      reply.concept?.let { "Notion : $it" },
+      reply.mistake?.let { "Erreur : $it" },
+      reply.step?.let { "Étape : $it" },
     )
     if (detected.isNotEmpty()) Text(detected.joinToString("  ·  "), color = Color(0xFFF2C14E), fontSize = 13.sp)
-    if (reply.transcript.isNotEmpty()) Text("You said: ${reply.transcript}", color = Color(0xFF9FB3C8), fontSize = 13.sp)
-    state.replyMs?.let { Text("Answered in %.1f s".format(it / 1000.0), color = Color(0xFF6B7C8F), fontSize = 12.sp) }
+    if (reply.transcript.isNotEmpty()) Text("Tu as dit : ${reply.transcript}", color = Color(0xFF9FB3C8), fontSize = 13.sp)
+    state.replyMs?.let { Text("Réponse en %.1f s".format(it / 1000.0), color = Color(0xFF6B7C8F), fontSize = 12.sp) }
   }
 }
 
@@ -133,9 +187,9 @@ private fun HoldToTalk(state: UiState, onStart: () -> Unit, onEnd: () -> Unit) {
   val start by rememberUpdatedState(onStart)
   val end by rememberUpdatedState(onEnd)
   val label = when {
-    state.recording -> "Release to send"
-    state.busy -> "Thinking…"
-    else -> "Hold to talk"
+    state.recording -> "Relâche pour envoyer"
+    state.busy -> "Je réfléchis…"
+    else -> "Maintiens pour parler"
   }
   val color = when {
     state.recording -> Color(0xFFE5484D)
@@ -187,6 +241,33 @@ private fun SettingsDialog(state: UiState, onDismiss: () -> Unit, onSave: (Strin
   )
 }
 
+/** The teacher's course (contracts/courses.json): paste it, or point the camera at the page. */
+@Composable
+private fun CourseDialog(state: UiState, onDismiss: () -> Unit, onSend: (String, String, Boolean) -> Unit) {
+  var title by remember { mutableStateOf("") }
+  var text by remember { mutableStateOf("") }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Teacher's course") },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("The tutor follows your teacher's method. Paste the course, or point the camera at the course page and take a photo.", fontSize = 13.sp)
+        OutlinedTextField(title, { title = it }, label = { Text("Title, e.g. Equations") }, singleLine = true)
+        OutlinedTextField(text, { text = it }, label = { Text("Course text (optional)") }, minLines = 3, maxLines = 6)
+      }
+    },
+    confirmButton = {
+      Button(onClick = { onSend(title, text, false) }, enabled = text.isNotBlank() && !state.sendingCourse) { Text("Send text") }
+    },
+    dismissButton = {
+      Row {
+        TextButton(onClick = { onSend(title, text, true) }, enabled = !state.sendingCourse) { Text("Photo of the course") }
+        TextButton(onClick = onDismiss) { Text("Cancel") }
+      }
+    },
+  )
+}
+
 @Composable
 fun PermissionScreen(onAsk: () -> Unit) {
   MaterialTheme(colorScheme = darkColorScheme()) {
@@ -196,9 +277,9 @@ fun PermissionScreen(onAsk: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        Text("StudyLens needs the camera to see your page and the microphone to hear your question.", textAlign = TextAlign.Center)
+        Text("StudyLens a besoin de la caméra pour voir ta feuille et du micro pour t'entendre.", textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onAsk) { Text("Allow camera and microphone") }
+        Button(onClick = onAsk) { Text("Autoriser la caméra et le micro") }
       }
     }
   }
