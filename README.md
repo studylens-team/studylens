@@ -18,7 +18,7 @@ Most AI homework apps just give the answer, and you learn nothing. StudyLens mak
 
 https://github.com/user-attachments/assets/ea55525e-7c5a-45c4-8d06-8445b4fba874
 
-A student solves 3(x − 1) + 2 = 3 + 5x on paper. The tutor speaks in the glasses (in Darija, Moroccan Arabic) and points out each sign mistake without giving the answer. The screens are the real app in demo mode, timed to the filmed session. [Download (MP4, 30 MB, better quality)](docs/pitch/studylens-glasses-demo.mp4?raw=true).
+A student solves 3(x − 1) + 2 = 3 + 5x on paper. The tutor speaks in the glasses (in Darija, Moroccan Arabic) and points out each sign mistake without giving the answer. The screens are the real app in demo mode, timed to the filmed session. [Download (MP4, 30 MB, better quality)](docs/assets/studylens-glasses-demo.mp4?raw=true).
 
 > The video is a simulation to show the idea. In real life, only the person wearing the glasses hears the voice.
 
@@ -32,7 +32,7 @@ Every feature, recorded in the real app. No sound. [Download (MP4, 6 MB)](docs/a
 
 https://github.com/user-attachments/assets/f1554ae6-8b91-4a3f-90b4-e85ec708f4e7
 
-A **simulation** of the Android app while the glasses stream to it. The app that connects to real glasses is on the branch [`app-glasses-live`](https://github.com/studylens-team/studylens/tree/app-glasses-live), not yet on `main`. [Download (MP4, 9 MB)](docs/pitch/studylens-phone-app.mp4?raw=true).
+A **simulation** of the Android app while the glasses stream to it. The app that connects to real glasses is on the branch [`app-glasses-live`](https://github.com/studylens-team/studylens/tree/app-glasses-live), not yet on `main`. [Download (MP4, 9 MB)](docs/assets/studylens-phone-app.mp4?raw=true).
 
 ## 🎬 How a session goes
 
@@ -121,4 +121,4 @@ Developers: all the parts, the harness file by file, the tests and the project's
 
 Made for the **Codex Hackathon Berkane 2026** in Morocco, by **Adam El Asri**, **Mouad Soughou**, **Abdeljalil Serrakhi**, **Abdelhamid Hour** and **Taha Moussahil**.
 
-**More:** [the pitch](docs/pitch/studylens-pitch.html) (15 slides; download the `docs/pitch/` folder and open it in a browser) · [the glasses tutor's routes and contracts](docs/GLASSES_README.md)
+**More:** [the glasses tutor's routes and contracts](docs/GLASSES_README.md)
