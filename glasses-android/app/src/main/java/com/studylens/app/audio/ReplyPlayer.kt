@@ -20,7 +20,7 @@ class ReplyPlayer(context: Context) {
     lateinit var engine: TextToSpeech
     engine = TextToSpeech(context.applicationContext) { status ->
       ttsReady = status == TextToSpeech.SUCCESS
-      if (ttsReady) engine.language = Locale.FRENCH  // the tutor speaks French by default (server, #43/#44)
+      if (ttsReady) engine.language = Locale.US  // English, like the tutor's default language (contracts/settings.json)
     }
     tts = engine
   }
