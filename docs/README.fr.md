@@ -18,7 +18,7 @@ La plupart des applis d'IA donnent directement la réponse, et on n'apprend rien
 
 https://github.com/user-attachments/assets/37ba77cb-8abd-4774-830c-b7f83a7de250
 
-Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier. Le tuteur parle dans les lunettes (en darija) et signale chaque erreur de signe sans donner la réponse. Les écrans sont la vraie app en mode démo, calée sur la séance filmée (textes en anglais). [Télécharger (MP4, 32 Mo, meilleure qualité)](pitch/studylens-glasses-demo.mp4?raw=true).
+Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier. Le tuteur parle dans les lunettes (en darija) et signale chaque erreur de signe sans donner la réponse. Les écrans sont la vraie app en mode démo, calée sur la séance filmée (textes en anglais). [Télécharger (MP4, 30 Mo, meilleure qualité)](pitch/studylens-glasses-demo.mp4?raw=true).
 
 > La vidéo est une simulation pour montrer l'idée. En vrai, seule la personne qui porte les lunettes entend la voix.
 

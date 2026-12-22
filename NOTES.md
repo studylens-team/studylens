@@ -774,3 +774,8 @@ Screenshots: `docs/screenshots/dec17/` retaken on the final code (1440x900 at 2x
 - Both READMEs and the pitch caption already carry the same note (PR #166).
 - The README player still uses the older 9.7 MB attachment from PR #163, without the line. Replacing it needs a new attachment uploaded on GitHub (steps above).
 - No code change.
+
+### Dec 22 — glasses demo video: a little faster
+- `docs/pitch/studylens-glasses-demo.mp4` now plays at 1.12x (1:09 -> 1:02) so viewers stay with it. Voices keep their pitch (time-stretched, not sped up like a tape); captions and sound still match the picture. Simulation line still shown for about 7 seconds. 1080p, no music, 30 MB; the two READMEs give the new size.
+- The README player still uses the older attachment from PR #163 (normal speed, no simulation line).
+- No code change.
