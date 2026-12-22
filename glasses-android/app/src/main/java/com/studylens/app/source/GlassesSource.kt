@@ -100,7 +100,7 @@ class GlassesSource : FrameSource {
   /** Live mode sets this to receive the glasses' mic (PCM 16-bit, 24 kHz, mono); null drops it. */
   @Volatile var audioSink: ((ByteArray) -> Unit)? = null
 
-  private val _status = MutableStateFlow("Lunettes : non connectées")
+  private val _status = MutableStateFlow("Glasses: not connected")
   /** Short text for the screen: connecting, streaming, or what went wrong. */
   val status: StateFlow<String> = _status
 
@@ -113,7 +113,7 @@ class GlassesSource : FrameSource {
 
   override fun start(owner: LifecycleOwner, preview: PreviewView) {
     if (session != null || startJob?.isActive == true) return
-    _status.value = "Lunettes : connexion…"
+    _status.value = "Glasses: connecting…"
     updatePageOpened = false
     blocked = false
     Log.i(TAG, "start: registration=${Wearables.registrationState.value}")
@@ -129,8 +129,8 @@ class GlassesSource : FrameSource {
       val device = withTimeoutOrNull(DEVICE_WAIT_MS) { selector.activeDeviceFlow().firstOrNull { it != null } }
       Log.i(TAG, "active device: ${device ?: "none after ${DEVICE_WAIT_MS} ms"}")
       if (device == null) {
-        _status.value = "Lunettes : aucune paire active. Allume-les, sors-les de l'étui, vérifie qu'elles sont " +
-          "connectées dans Meta AI (Bluetooth activé), puis touche Lunettes à nouveau."
+        _status.value = "Glasses: no active pair. Turn them on, take them out of the case, check they are " +
+          "connected in Meta AI (Bluetooth on), then tap Glasses again."
         return@launch
       }
       if (compatibility == DeviceCompatibility.DEVICE_UPDATE_REQUIRED) {
@@ -153,8 +153,8 @@ class GlassesSource : FrameSource {
               Log.i(TAG, "session state: $state")
               when (state) {
                 DeviceSessionState.STARTED -> if (camera == null) openCamera(created)
-                DeviceSessionState.STOPPED -> if (!blocked) _status.value = "Lunettes : déconnectées"
-                else -> if (!blocked) _status.value = "Lunettes : ${state.name.lowercase()}…"
+                DeviceSessionState.STOPPED -> if (!blocked) _status.value = "Glasses: disconnected"
+                else -> if (!blocked) _status.value = "Glasses: ${state.name.lowercase()}…"
               }
             }
           }
@@ -165,8 +165,8 @@ class GlassesSource : FrameSource {
           if (error == DeviceSessionError.DAT_APP_ON_THE_GLASSES_UPDATE_REQUIRED) {
             onSessionError(error)
           } else {
-            _status.value = "Lunettes : pas de session (${error.description}). Vérifie qu'elles sont allumées, " +
-              "connectées dans Meta AI, et que le mode développeur est activé."
+            _status.value = "Glasses: no session (${error.description}). Check they are on, " +
+              "connected in Meta AI, and that Developer Mode is on."
           }
         },
       )
@@ -180,22 +180,22 @@ class GlassesSource : FrameSource {
       // one older than it needs: not the firmware. The app lives under App Connections in Meta AI.
       // Logcat tag DAT:CORE:SessionChannel prints the app version the glasses reported.
       blocked = true
-      _status.value = "Lunettes : l'app du toolkit sur les lunettes doit être mise à jour. " +
-        "Meta AI > Connexions d'apps (App Connections) > mets à jour, puis touche Lunettes à nouveau."
+      _status.value = "Glasses: the toolkit's app on the glasses needs an update. " +
+        "Meta AI > App Connections > update, then tap Glasses again."
       if (!updatePageOpened) {
         updatePageOpened = true
         onGlassesAppUpdateRequired?.let { open -> scope.launch(Dispatchers.Main) { open() } }
       }
     } else {
-      _status.value = "Lunettes : ${error.description}"
+      _status.value = "Glasses: ${error.description}"
     }
   }
 
   private fun firmwareUpdateRequired() {
     Log.w(TAG, "glasses firmware older than this toolkit needs (compatibility=DEVICE_UPDATE_REQUIRED)")
     blocked = true
-    _status.value = "Lunettes : leur logiciel est trop ancien pour ce toolkit. Mets-les à jour dans Meta AI, " +
-      "redémarre-les, puis touche Lunettes à nouveau."
+    _status.value = "Glasses: their software is too old for this toolkit. Update them in Meta AI, " +
+      "restart them, then tap Glasses again."
     onFirmwareUpdateRequired?.let { open -> scope.launch(Dispatchers.Main) { open() } }
   }
 
@@ -240,8 +240,8 @@ class GlassesSource : FrameSource {
           onSuccess = { it },
           onFailure = { error2, _ ->
             Log.w(TAG, "addCamera failed: ${error2.description}")
-            _status.value = "Lunettes : caméra refusée (${error2.description}). " +
-              "Autorise la caméra pour StudyLens dans l'app Meta AI."
+            _status.value = "Glasses: camera refused (${error2.description}). " +
+              "Allow the camera for StudyLens in the Meta AI app."
             null
           },
         )
@@ -252,7 +252,7 @@ class GlassesSource : FrameSource {
     scope.launch {
       stream.errorStream.collect {
         Log.w(TAG, "stream error: ${it.description}")
-        _status.value = "Lunettes : erreur vidéo (${it.description})"
+        _status.value = "Glasses: video error (${it.description})"
       }
     }
     scope.launch {
@@ -274,12 +274,12 @@ class GlassesSource : FrameSource {
     scope.launch {
       stream.state.collect {
         Log.i(TAG, "stream state: $it")
-        _status.value = "Lunettes : ${it.name.lowercase()}"
+        _status.value = "Glasses: ${it.name.lowercase()}"
       }
     }
     stream.start().onFailure { error, _ ->
       Log.w(TAG, "stream start failed: ${error.description}")
-      _status.value = "Lunettes : la vidéo n'a pas démarré (${error.description})."
+      _status.value = "Glasses: the video didn't start (${error.description})."
     }
   }
 
@@ -298,7 +298,7 @@ class GlassesSource : FrameSource {
     session = null
     latest = null
     _preview.value = null
-    _status.value = "Lunettes : non connectées"
+    _status.value = "Glasses: not connected"
   }
 
   override suspend fun grabJpeg(maxSide: Int, quality: Int): ByteArray {
@@ -434,17 +434,17 @@ interface GlassesHost {
 /** Registration and camera permission before the glasses can stream. Null when ready, else what to do. */
 suspend fun prepareGlasses(host: GlassesHost): String? {
   if (!host.ready) {
-    return "Lunettes : autorise le Bluetooth (appareils à proximité) pour StudyLens dans les réglages Android, " +
-      "puis touche Lunettes à nouveau."
+    return "Glasses: allow Bluetooth (Nearby devices) for StudyLens in Android's settings, " +
+      "then tap Glasses again."
   }
   if (Wearables.registrationState.value != RegistrationState.REGISTERED) {
     host.startRegistration()
     withTimeoutOrNull(60_000) { Wearables.registrationState.first { it == RegistrationState.REGISTERED } }
-      ?: return "Lunettes : StudyLens n'est pas encore autorisé (état ${Wearables.registrationState.value}). " +
-        "Active le mode développeur dans Meta AI, autorise StudyLens, puis touche Lunettes à nouveau."
+      ?: return "Glasses: StudyLens isn't approved yet (state ${Wearables.registrationState.value}). " +
+        "Turn on Developer Mode in Meta AI, approve StudyLens, then tap Glasses again."
   }
   if (!granted(Permission.CAMERA) && !host.requestPermission(Permission.CAMERA)) {
-    return "Lunettes : autorise la caméra pour StudyLens dans l'app Meta AI, puis touche Lunettes à nouveau."
+    return "Glasses: allow the camera for StudyLens in the Meta AI app, then tap Glasses again."
   }
   // The mic is optional: without it the phone's mic is used.
   if (!granted(Permission.MICROPHONE)) runCatching { host.requestPermission(Permission.MICROPHONE) }
