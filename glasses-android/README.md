@@ -12,7 +12,7 @@ recording to `POST /ask`, then speaks the tutor's reply.
   `session_id` and `mode` to `/ask`.
 - Mode chips: Hint, Check my work, Exercise.
 - Plays `reply_audio_url`. When `/health` says `mocks: true`, the demo mp3 is silent, so the app
-  reads `reply_text` aloud with the phone's own voice. It does the same if the audio won't play.
+  reads `reply_text` aloud with the phone's own voice, in English. It does the same if the audio won't play.
 - Shows the reply, what was detected (concept, mistake, step) and the transcript.
 - Settings: the laptop's address and the student id, saved on the phone.
 - **Phone / Glasses switch:** frame sources sit behind one interface (`source/FrameSource.kt`).
