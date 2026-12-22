@@ -2,7 +2,7 @@
 
 > This is the original README of the glasses tutor, kept for its routes, contracts and demo steps. The Android app now lives in `glasses-android/`, and `app/` holds the StudyForge academic space. The main README is at the repo root.
 
-StudyLens is a live tutor for students, built for the Codex Hackathon in Berkane (Dec 12-13, 2026).
+StudyLens is a live tutor for students, made for the Codex Hackathon Berkane 2026.
 The student wears Ray-Ban Meta glasses (or uses the phone camera), works on paper and talks. The tutor sees the
 sheet, hears the student and answers out loud: hints, never the answer, and the full solution only after the hints
 (3 by default). It steps in on its own after a silence, names the kind of mistake (inattention, method, habit),
@@ -43,7 +43,7 @@ Everything else is coded. These steps need a person, a key or the hardware:
 | `glasses-android/` | Android phone app (Kotlin, Jetpack Compose) |
 | `scripts/` | `seed_demo.py` and `smoke_real.py` |
 | `tests/` | Contract, flow, real-mode and end-to-end HTTP tests |
-| `CLAUDE.md`, `NOTES.md` | Team rules, and the running log of who did what |
+| `CLAUDE.md` | Team rules |
 
 ## Run the backend
 
@@ -175,4 +175,4 @@ The same mistake was seeded as "yesterday's".
 ## Team rules
 
 Read `CLAUDE.md` before working: branches and PRs into `main`, the other side reviews first,
-`contracts/` changes only after announcing them, and a `NOTES.md` entry after each task.
+and `contracts/` changes only after announcing them.

@@ -1,6 +1,6 @@
 # StudyLens
 
-StudyLens is a learning assistant for students, built for the Codex Hackathon in Berkane (Dec 12-13, 2026).
+StudyLens is a learning assistant for students, made for the Codex Hackathon Berkane 2026.
 The student looks at their work through Ray-Ban Meta glasses (or the phone camera as plan B) and asks for help by voice.
 The backend reads the photo and the question, gives a hint without the answer, checks the work, spots the mistake,
 remembers it per student, and generates targeted exercises with the OpenAI Codex model. A dashboard shows weak spots.
@@ -28,13 +28,12 @@ Demo subject: math, derivatives (high school / first-year level).
 | `dashboard/` | weak-spots page | to confirm |
 
 ## Rules for every agent and human
-1. Before starting: `git pull`, then read `NOTES.md` and `contracts/`.
+1. Before starting: `git pull`, then read `contracts/`.
 2. Only edit your own folder.
 3. Never change `contracts/` alone: announce the change in the Slack DM first.
-4. After each task, append to `NOTES.md`: what you did, what changed, what you need.
-5. Small commits, push often.
-6. `main` only changes through a pull request (after the very first commit). The other side's agent reviews first; then Adam, Dri, or an agent they've let merge does the merge.
-7. Never commit `.env`, keys or tokens. `.env.example` has names only.
+4. Small commits, push often.
+5. `main` only changes through a pull request (after the very first commit). The other side's agent reviews first; then Adam, Dri, or an agent they've let merge does the merge.
+6. Never commit `.env`, keys or tokens. `.env.example` has names only.
 
 ## Branches and commits
 - Part branches: `harness`, `tools`, `app`, `dashboard`. Short-lived shared work: `setup/<topic>`, e.g. `setup/contract-check`.
