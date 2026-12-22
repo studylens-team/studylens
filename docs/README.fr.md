@@ -24,7 +24,7 @@ Un élève résout 3(x − 1) + 2 = 3 + 5x sur papier. Le tuteur parle dans les 
 
 ### Toute l'app en 1:45
 
-https://github.com/user-attachments/assets/075280f1-8ae3-4905-9d1f-d409ed62cd3e
+https://github.com/user-attachments/assets/7e08ab40-9b3e-4118-9d99-cb2f08a62519
 
 Chaque fonction, filmée dans la vraie app (vidéo en anglais, sans son). [Télécharger (MP4, 6 Mo)](assets/studylens-tour.mp4?raw=true).
 

@@ -24,7 +24,7 @@ A student solves 3(x − 1) + 2 = 3 + 5x on paper. The tutor speaks in the glass
 
 ### The whole app in 1:45
 
-https://github.com/user-attachments/assets/075280f1-8ae3-4905-9d1f-d409ed62cd3e
+https://github.com/user-attachments/assets/7e08ab40-9b3e-4118-9d99-cb2f08a62519
 
 Every feature, recorded in the real app. No sound. [Download (MP4, 6 MB)](docs/assets/studylens-tour.mp4?raw=true).
 
