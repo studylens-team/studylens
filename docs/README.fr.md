@@ -30,7 +30,7 @@ Chaque fonction, filmée dans la vraie app (vidéo en anglais, sans son). [Tél�
 
 https://github.com/user-attachments/assets/f1554ae6-8b91-4a3f-90b4-e85ec708f4e7
 
-Une **simulation** de l'app Android pendant que les lunettes lui envoient l'image. L'app qui se connecte aux vraies lunettes est sur la branche [`app-glasses-live`](https://github.com/studylens-team/studylens/tree/app-glasses-live), pas encore sur `main`. [Télécharger (MP4, 9 Mo)](assets/studylens-phone-app.mp4?raw=true).
+Une **simulation** de l'app Android pendant que les lunettes lui envoient l'image. L'app elle-même, avec la connexion aux vraies lunettes et le mode appui-pour-parler du téléphone, est dans [`glasses-android/`](../glasses-android). Pour connecter les lunettes : [GLASSES.md](GLASSES.md) (en anglais). [Télécharger (MP4, 9 Mo)](assets/studylens-phone-app.mp4?raw=true).
 
 ## 🎬 Une séance, étape par étape
 
