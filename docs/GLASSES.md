@@ -8,7 +8,7 @@ takes a real photo with the glasses. The phone shows what the glasses see.
 (the latest on Maven Central when it was added). It builds (`./gradlew assembleDebug`). The session start follows Meta's
 CameraAccess sample (see "Start order" below). **Works on a real device**: Samsung Galaxy
 Tab S9 FE+ (Android 16, Meta AI 302) with Ray-Ban Meta firmware `74410780093900100`: the stream starts
-about 1.5 s after tapping Lunettes. On an Infinix phone, the session stopped with "Your glasses
+about 1.5 s after tapping Glasses. On an Infinix phone, the session stopped with "Your glasses
 need an update" (see the table at the end); not retried there.
 
 ## What you need
@@ -62,13 +62,13 @@ need an update" (see the table at the end); not retried there.
 ## Start order (same as Meta's CameraAccess sample)
 
 1. Android grants Bluetooth (`BLUETOOTH_CONNECT`), then `Wearables.initialize`. If Bluetooth isn't
-   allowed yet, tapping Lunettes says so.
+   allowed yet, tapping Glasses says so.
 2. Registration with the Meta AI app, then the glasses' camera permission (`prepareGlasses`).
 3. Wait (up to 10 s) for an active pair of glasses from `AutoDeviceSelector`.
 4. If the glasses' metadata says `DEVICE_UPDATE_REQUIRED`, open Meta AI's firmware update and stop there.
 5. `createSession`, subscribe to its state and errors, then `start()`.
 6. Once the session is `STARTED`, `addCamera` and start the stream.
-7. Tapping Lunettes again waits for the old session to reach `STOPPED` before making a new one.
+7. Tapping Glasses again waits for the old session to reach `STOPPED` before making a new one.
 
 ## Toolkit versions and the glasses
 
@@ -122,13 +122,13 @@ phone (`contracts/live.json`).
 |---|---|
 | Gradle: Kotlin metadata or stdlib version error | The toolkit is built with Kotlin 2.2. Set `kotlin = "2.2.20"` in `gradle/libs.versions.toml`. |
 | Logcat `MetaWearablesConfig: Failed to read metadata from manifest: ...APPLICATION_ID` (and `CLIENT_TOKEN`) | Expected in Developer Mode: the ids are `0`, and the toolkit logs this line every time. It is not why the camera doesn't start. Read the status line on the glasses preview, or filter Logcat on `StudyLensGlasses`. |
-| "Lunettes : pas de session (...)" | The glasses are on, out of the case, connected in the Meta AI app, and Developer Mode is on for them. |
-| "Lunettes : StudyLens n'est pas encore autorisé" | Registration wasn't finished. Turn on Developer Mode in Meta AI, approve StudyLens, then tap Lunettes again. |
-| "Your glasses need an update. Go to App Connections page in Meta AI to update" / "l'app du toolkit sur les lunettes doit être mise à jour" | Not the firmware. In mwdat 1.1.1 this error means the glasses reported **no toolkit app** (not installed), an app that **failed to launch**, or one older than "1.0". The app opens Meta AI on App Connections by itself. There: install or update the toolkit's app (glasses charged above 10%, in range, Meta AI open), **reboot the glasses**, then tap Lunettes again. If it comes back, read the `DAT:CORE:SessionChannel` line in Logcat (see "Reading Logcat"). |
-| "Lunettes : aucune paire active" | The toolkit sees no glasses: Bluetooth on, glasses on and out of the case, connected in Meta AI. |
-| "Lunettes : leur logiciel est trop ancien pour ce toolkit" | The glasses' firmware is older than mwdat 1.1.1 needs (V130). Update them in Meta AI (the app opens that page) and reboot them. If no update is offered, see "Toolkit versions" above. |
-| "Lunettes : autorise le Bluetooth" | Allow "Nearby devices" for StudyLens in Android's settings, then tap Lunettes again. |
-| "Lunettes : caméra refusée" | Allow the camera for StudyLens in the Meta AI app. |
+| "Glasses: no session (...)" | The glasses are on, out of the case, connected in the Meta AI app, and Developer Mode is on for them. |
+| "Glasses: StudyLens isn't approved yet" | Registration wasn't finished. Turn on Developer Mode in Meta AI, approve StudyLens, then tap Glasses again. |
+| "Your glasses need an update. Go to App Connections page in Meta AI to update" / "Glasses: the toolkit's app on the glasses needs an update" | Not the firmware. In mwdat 1.1.1 this error means the glasses reported **no toolkit app** (not installed), an app that **failed to launch**, or one older than "1.0". The app opens Meta AI on App Connections by itself. There: install or update the toolkit's app (glasses charged above 10%, in range, Meta AI open), **reboot the glasses**, then tap Glasses again. If it comes back, read the `DAT:CORE:SessionChannel` line in Logcat (see "Reading Logcat"). |
+| "Glasses: no active pair" | The toolkit sees no glasses: Bluetooth on, glasses on and out of the case, connected in Meta AI. |
+| "Glasses: their software is too old for this toolkit" | The glasses' firmware is older than mwdat 1.1.1 needs (V130). Update them in Meta AI (the app opens that page) and reboot them. If no update is offered, see "Toolkit versions" above. |
+| "Glasses: allow Bluetooth" | Allow "Nearby devices" for StudyLens in Android's settings, then tap Glasses again. |
+| "Glasses: camera refused" | Allow the camera for StudyLens in the Meta AI app. |
 | The preview has wrong colours (blue faces) | In `frameToBitmap`, swap the V and U lines. The toolkit's decoder is set to I420, which this code assumes. |
 | No glasses audio | That's fine: the phone's mic is used. Use headphones. |
 | The glasses get warm or the stream stops | Lower `VideoQuality.HIGH` to `MEDIUM` in `GlassesSource.kt`. |

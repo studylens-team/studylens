@@ -68,12 +68,12 @@ fun MainScreen(vm: MainViewModel) {
             FilterChip(
               selected = state.source == kind,
               onClick = { vm.selectSource(kind) },
-              label = { Text(if (kind == SourceKind.PHONE) "Téléphone" else "Lunettes") },
+              label = { Text(if (kind == SourceKind.PHONE) "Phone" else "Glasses") },
               modifier = Modifier.padding(start = 6.dp),
             )
           }
-          TextButton(onClick = { showCourse = true }) { Text("Cours") }
-          TextButton(onClick = { showSettings = true }) { Text("Réglages") }
+          TextButton(onClick = { showCourse = true }) { Text("Course") }
+          TextButton(onClick = { showSettings = true }) { Text("Settings") }
         }
 
         Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp))) {
@@ -101,18 +101,18 @@ fun MainScreen(vm: MainViewModel) {
 
         // Live mode toggle. Push-to-talk stays as the fallback when live is off.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-          FilterChip(selected = state.live, onClick = vm::toggleLive, label = { Text(if (state.live) "Live activé" else "Démarrer le Live") })
-          FilterChip(selected = state.recordingMode, onClick = vm::toggleRecordingMode, label = { Text("Mode enreg.") })
+          FilterChip(selected = state.live, onClick = vm::toggleLive, label = { Text(if (state.live) "Live on" else "Start Live") })
+          FilterChip(selected = state.recordingMode, onClick = vm::toggleRecordingMode, label = { Text("Rec mode") })
           if (state.live) {
             // The live camera is often too blurry to read; a sharp photo always works (contracts/live.json `photo`).
             Button(
               onClick = vm::sendSharpPhoto,
               colors = if (state.photoRequested) ButtonDefaults.buttonColors(containerColor = Color(0xFFD97706))
               else ButtonDefaults.buttonColors(),
-            ) { Text(if (state.photoRequested) "Photo nette demandée" else "Photo nette") }
+            ) { Text(if (state.photoRequested) "Sharp photo requested" else "Sharp photo") }
           }
         }
-        if (state.live) Text("Le tuteur regarde ta feuille en continu et parle dès qu'il voit une erreur. Tu peux aussi lui parler.", fontSize = 13.sp, color = Color(0xFF9FB3C8))
+        if (state.live) Text("The tutor keeps watching your page and speaks up as soon as it sees a mistake. You can also talk to it.", fontSize = 13.sp, color = Color(0xFF9FB3C8))
 
         if (!state.live) HoldToTalk(state, vm::onPressStart, vm::onPressEnd)
       }
@@ -172,13 +172,13 @@ private fun ReplyCard(state: UiState) {
     val reply = state.reply ?: return@Column
     Text(reply.replyText, fontSize = 18.sp)
     val detected = listOfNotNull(
-      reply.concept?.let { "Notion : $it" },
-      reply.mistake?.let { "Erreur : $it" },
-      reply.step?.let { "Étape : $it" },
+      reply.concept?.let { "Concept: $it" },
+      reply.mistake?.let { "Mistake: $it" },
+      reply.step?.let { "Step: $it" },
     )
     if (detected.isNotEmpty()) Text(detected.joinToString("  ·  "), color = Color(0xFFF2C14E), fontSize = 13.sp)
-    if (reply.transcript.isNotEmpty()) Text("Tu as dit : ${reply.transcript}", color = Color(0xFF9FB3C8), fontSize = 13.sp)
-    state.replyMs?.let { Text("Réponse en %.1f s".format(it / 1000.0), color = Color(0xFF6B7C8F), fontSize = 12.sp) }
+    if (reply.transcript.isNotEmpty()) Text("You said: ${reply.transcript}", color = Color(0xFF9FB3C8), fontSize = 13.sp)
+    state.replyMs?.let { Text("Answered in %.1f s".format(it / 1000.0), color = Color(0xFF6B7C8F), fontSize = 12.sp) }
   }
 }
 
@@ -187,9 +187,9 @@ private fun HoldToTalk(state: UiState, onStart: () -> Unit, onEnd: () -> Unit) {
   val start by rememberUpdatedState(onStart)
   val end by rememberUpdatedState(onEnd)
   val label = when {
-    state.recording -> "Relâche pour envoyer"
-    state.busy -> "Je réfléchis…"
-    else -> "Maintiens pour parler"
+    state.recording -> "Release to send"
+    state.busy -> "Thinking…"
+    else -> "Hold to talk"
   }
   val color = when {
     state.recording -> Color(0xFFE5484D)
@@ -277,9 +277,9 @@ fun PermissionScreen(onAsk: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        Text("StudyLens a besoin de la caméra pour voir ta feuille et du micro pour t'entendre.", textAlign = TextAlign.Center)
+        Text("StudyLens needs the camera to see your page and the microphone to hear you.", textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onAsk) { Text("Autoriser la caméra et le micro") }
+        Button(onClick = onAsk) { Text("Allow camera and microphone") }
       }
     }
   }

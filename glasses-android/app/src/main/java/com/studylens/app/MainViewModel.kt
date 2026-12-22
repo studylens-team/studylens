@@ -32,9 +32,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class Mode(val wire: String, val label: String) {
-  HINT("hint", "Indice"),
-  CHECK("check", "Vérifier"),
-  EXERCISE("exercise", "Exercice"),
+  HINT("hint", "Hint"),
+  CHECK("check", "Check my work"),
+  EXERCISE("exercise", "Exercise"),
 }
 
 data class UiState(
@@ -45,7 +45,7 @@ data class UiState(
   val recording: Boolean = false,
   val busy: Boolean = false,
   val mocks: Boolean? = null,
-  val status: String = "Connexion au Live…",
+  val status: String = "Connecting to Live…",
   val reply: AskReply? = null,
   /** Time from releasing the button to the reply arriving, for the latency target. */
   val replyMs: Long? = null,
@@ -62,7 +62,7 @@ data class UiState(
 
 private const val MAX_RECONNECTS = 5
 private const val AUTO_PHOTO_DELAY_MS = 2000L  // photo_request -> sharp photo, while the student holds still
-private const val LIVE_STATUS = "Live : montre ta feuille. Le tuteur regarde et te dit s'il voit une erreur."
+private const val LIVE_STATUS = "Live: show your page. The tutor watches and tells you if it sees a mistake."
 
 /** Push-to-talk: press starts recording, release grabs a photo, stops recording and posts both. */
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -94,13 +94,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     glasses.onGlassesAppUpdateRequired = {
       val problem = glassesHost?.openGlassesAppUpdate()
       if (problem != null) {
-        _state.update { it.copy(status = "Lunettes : ouvre Meta AI > Connexions d'apps pour mettre à jour ($problem).") }
+        _state.update { it.copy(status = "Glasses: open Meta AI > App Connections to update ($problem).") }
       }
     }
     glasses.onFirmwareUpdateRequired = {
       val problem = glassesHost?.openFirmwareUpdate()
       if (problem != null) {
-        _state.update { it.copy(status = "Lunettes : mets-les à jour dans Meta AI ($problem).") }
+        _state.update { it.copy(status = "Glasses: update them in Meta AI ($problem).") }
       }
     }
   }
@@ -127,7 +127,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   fun selectSource(kind: SourceKind) {
     if (kind == _state.value.source) {
-      // Tapping Lunettes again retries the glasses (a stopped session can't restart by itself),
+      // Tapping Glasses again retries the glasses (a stopped session can't restart by itself),
       // e.g. after updating the glasses' app in Meta AI.
       if (kind == SourceKind.GLASSES) {
         glasses.stop()
@@ -139,14 +139,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     if (kind == SourceKind.GLASSES) {
       val host = glassesHost ?: return
-      _state.update { it.copy(status = "Connexion aux lunettes…") }
+      _state.update { it.copy(status = "Connecting to the glasses…") }
       viewModelScope.launch {
-        val problem = runCatching { prepareGlasses(host) }.getOrElse { "Lunettes : ${it.message}" }
+        val problem = runCatching { prepareGlasses(host) }.getOrElse { "Glasses: ${it.message}" }
         if (problem != null) {
           _state.update { it.copy(status = problem) }
         } else {
-          // Clear "Connexion aux lunettes…": the glasses' own state shows on the preview from here.
-          _state.update { it.copy(status = "Lunettes prêtes : regarde ta feuille.") }
+          // Clear "Connecting to the glasses…": the glasses' own state shows on the preview from here.
+          _state.update { it.copy(status = "Glasses ready: look at your page.") }
           switchSource(kind)
         }
       }
@@ -179,7 +179,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     _state.update {
       it.copy(recordingMode = settings.recordingMode,
-        status = if (settings.recordingMode) "Mode enregistrement : l'enregistreur d'écran entend le tuteur. Mets un casque." else it.status)
+        status = if (settings.recordingMode) "Rec mode: the screen recorder hears the tutor. Wear headphones." else it.status)
     }
   }
 
@@ -196,10 +196,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val mocks = AskClient(settings.baseUrl).healthMocks()
         _state.update {
           // While Live runs, its own status stays on screen.
-          it.copy(mocks = mocks, status = if (it.live) it.status else if (mocks) "Connecté (mode démo)." else "Connecté.")
+          it.copy(mocks = mocks, status = if (it.live) it.status else if (mocks) "Connected (demo mode)." else "Connected.")
         }
       } catch (e: Exception) {
-        _state.update { it.copy(mocks = null, status = "Impossible de joindre ${settings.baseUrl}. Vérifie l'adresse dans Réglages.") }
+        _state.update { it.copy(mocks = null, status = "Can't reach ${settings.baseUrl}. Check the address in Settings.") }
       }
     }
   }
@@ -209,15 +209,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     player.stop()
     try {
       recorder.start()
-      _state.update { it.copy(recording = true, status = "Je t'écoute…") }
+      _state.update { it.copy(recording = true, status = "Listening…") }
     } catch (e: Exception) {
-      _state.update { it.copy(status = "Impossible de démarrer le micro.") }
+      _state.update { it.copy(status = "Couldn't start the microphone.") }
     }
   }
 
   fun onPressEnd() {
     if (!recorder.isRecording) return
-    _state.update { it.copy(recording = false, busy = true, status = "Je regarde ta feuille…") }
+    _state.update { it.copy(recording = false, busy = true, status = "Looking at your page…") }
     val releasedAt = SystemClock.elapsedRealtime()
     viewModelScope.launch {
       // Take the photo right away, while the student still points at the page.
@@ -226,8 +226,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       // Exercise mode doesn't look at the page, so a failed photo needn't stop it.
       val jpeg = photo.await().getOrNull() ?: if (_state.value.mode == Mode.EXERCISE) ByteArray(0) else null
       when {
-        audio == null -> done("Maintiens le bouton un peu plus longtemps pendant que tu parles.")
-        jpeg == null -> done("Impossible de prendre la photo. Réessaie.")
+        audio == null -> done("Hold the button a little longer while you speak.")
+        jpeg == null -> done("Couldn't take the photo. Try again.")
         else -> send(jpeg, audio, releasedAt)
       }
     }
@@ -239,11 +239,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       val reply = AskClient(settings.baseUrl).ask(jpeg, audio, settings.studentId, sessionId, s.mode.wire)
       val ms = SystemClock.elapsedRealtime() - releasedAt
       _state.update {
-        it.copy(busy = false, reply = reply, replyMs = ms, status = if (reply.error != null) "Réponse de secours." else "")
+        it.copy(busy = false, reply = reply, replyMs = ms, status = if (reply.error != null) "Answered with a fallback." else "")
       }
       player.play(reply.replyAudioUrl, reply.replyText, preferVoice = s.mocks == true)
     } catch (e: Exception) {
-      done("Impossible de joindre le tuteur. Vérifie le Wi-Fi et l'adresse dans Réglages.")
+      done("Couldn't reach the tutor. Check the Wi-Fi and the address in Settings.")
     }
   }
 
@@ -270,7 +270,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     if (_state.value.live) {
       userStoppedLive = true
       stopLive()
-      _state.update { it.copy(status = "Live arrêté. Touche « Démarrer le Live » pour reprendre.") }
+      _state.update { it.copy(status = "Live stopped. Tap \"Start Live\" to resume.") }
     } else {
       userStoppedLive = false
       reconnectTries = 0
@@ -292,22 +292,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     liveClient = client
     pcmPlayer = PcmPlayer(settings.recordingMode)
     liveReply = AskReply("", "", null, null, null, null, false, null)
-    _state.update { it.copy(live = true, reply = null, replyMs = null, status = "Connexion au Live…") }
+    _state.update { it.copy(live = true, reply = null, replyMs = null, status = "Connecting to Live…") }
     client.connect()
   }
 
   /** Live mode: one sharp, full-resolution photo of the page (after photo_request, or any time). */
   fun sendSharpPhoto() {
     val client = liveClient ?: return
-    _state.update { it.copy(status = "Je prends une photo nette…") }
+    _state.update { it.copy(status = "Taking a sharp photo…") }
     viewModelScope.launch {
       val jpeg = runCatching { currentSource().grabJpeg(FrameSource.PHOTO_SIDE, FrameSource.PHOTO_QUALITY) }.getOrNull()
       if (jpeg == null) {
-        _state.update { it.copy(status = "Impossible de prendre la photo. Ne bouge pas et réessaie.") }
+        _state.update { it.copy(status = "Couldn't take the photo. Hold still and try again.") }
         return@launch
       }
       client.sendPhoto(jpeg)
-      _state.update { it.copy(photoRequested = false, status = "Photo envoyée. Le tuteur la lit.") }
+      _state.update { it.copy(photoRequested = false, status = "Photo sent. The tutor is reading it.") }
     }
   }
 
@@ -346,7 +346,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     pcmPlayer?.release()
     pcmPlayer = null
     player.stop()
-    _state.update { it.copy(live = false, photoRequested = false, caption = null, status = "Maintiens le bouton et pose ta question.") }
+    _state.update { it.copy(live = false, photoRequested = false, caption = null, status = "Hold the button and ask your question.") }
   }
 
   private val liveListener = object : LiveListener {
@@ -362,7 +362,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
           if (liveClient === client && !glasses.hasAudio) {
             glasses.audioSink = null
             startPhoneMic(client)
-            _state.update { it.copy(status = "Micro des lunettes indisponible : j'utilise celui du téléphone.") }
+            _state.update { it.copy(status = "Glasses mic not available: using the phone's mic.") }
           }
         }
       } else {
@@ -380,14 +380,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun startPhoneMic(client: LiveClient) {
       mic = PcmMic { pcm -> client.sendAudio(pcm) }.also { m ->
-        runCatching { m.start() }.onFailure { onError("Impossible d'ouvrir le micro.") }
+        runCatching { m.start() }.onFailure { onError("Couldn't open the microphone.") }
       }
     }
 
     override fun onSpeechStarted() {
       pcmPlayer?.interrupt()  // the student talks over the tutor: go quiet at once
       player.stop()
-      _state.update { it.copy(status = "Je t'écoute…") }
+      _state.update { it.copy(status = "Listening…") }
     }
 
     override fun onTranscript(text: String) = showLive(liveReply.copy(transcript = text, replyText = ""))
@@ -407,8 +407,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onPhotoRequest(text: String) {
       // Adam's stage script: the photo is taken by itself about 2 s later, so the student
-      // only holds still. The « Photo nette » button stays as the fallback.
-      _state.update { it.copy(photoRequested = true, status = "Ne bouge pas, je prends une photo nette…") }
+      // only holds still. The "Sharp photo" button stays as the fallback.
+      _state.update { it.copy(photoRequested = true, status = "Hold still, taking a sharp photo…") }
       autoPhotoJob?.cancel()
       autoPhotoJob = viewModelScope.launch {
         delay(AUTO_PHOTO_DELAY_MS)
@@ -434,11 +434,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (userStoppedLive) return@launch
         if (reconnectTries < MAX_RECONNECTS) {  // the Wi-Fi or the laptop dropped: come back by ourselves
           reconnectTries += 1
-          _state.update { it.copy(status = "Connexion perdue, je me reconnecte… ($reconnectTries/$MAX_RECONNECTS)") }
+          _state.update { it.copy(status = "Connection lost, reconnecting… ($reconnectTries/$MAX_RECONNECTS)") }
           delay(2000)
           if (!userStoppedLive && !_state.value.live) startLive()
         } else {
-          _state.update { it.copy(status = "Live arrêté : vérifie le Wi-Fi et l'adresse, puis touche « Démarrer le Live ».") }
+          _state.update { it.copy(status = "Live stopped: check the Wi-Fi and the address, then tap \"Start Live\".") }
         }
       }
     }

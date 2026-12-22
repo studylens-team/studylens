@@ -75,6 +75,6 @@ avant, sans attendre qu'il demande.
   Rien à relancer.
 - **Wi-Fi de la salle instable :** mettez `USE_MOCKS=1` dans `.env`, relancez le serveur, et faites la démo en
   mode démo depuis le partage de connexion d'un téléphone (ou en local sur le portable avec la page de test).
-- **Le live ne marche pas du tout :** les boutons de l'app (Indice, Vérifier, Exercice) passent par `POST /ask`
+- **Le live ne marche pas du tout :** les boutons de l'app (Hint, Check my work, Exercise) passent par `POST /ask`
   et marchent aussi en mode démo.
 - **La mémoire d'hier a disparu :** relancez `python scripts/seed_demo.py`.
