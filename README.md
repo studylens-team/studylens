@@ -20,6 +20,8 @@ https://github.com/user-attachments/assets/37ba77cb-8abd-4774-830c-b7f83a7de250
 
 A student solves 3(x − 1) + 2 = 3 + 5x on paper. The tutor speaks in the glasses (in Darija, Moroccan Arabic) and points out each sign mistake without giving the answer. The screens are the real app in demo mode, timed to the filmed session. [Download (MP4, 26 MB, better quality)](docs/pitch/studylens-glasses-demo.mp4?raw=true).
 
+> The video is a simulation to show the idea. In real life, only the person wearing the glasses hears the voice.
+
 ### The whole app in 1:45
 
 https://github.com/user-attachments/assets/075280f1-8ae3-4905-9d1f-d409ed62cd3e
