@@ -16,7 +16,7 @@ Most AI homework apps just give the answer, and you learn nothing. StudyLens mak
 
 ### A real session with the glasses
 
-https://github.com/user-attachments/assets/37ba77cb-8abd-4774-830c-b7f83a7de250
+https://github.com/user-attachments/assets/ea55525e-7c5a-45c4-8d06-8445b4fba874
 
 A student solves 3(x − 1) + 2 = 3 + 5x on paper. The tutor speaks in the glasses (in Darija, Moroccan Arabic) and points out each sign mistake without giving the answer. The screens are the real app in demo mode, timed to the filmed session. [Download (MP4, 30 MB, better quality)](docs/pitch/studylens-glasses-demo.mp4?raw=true).
 
