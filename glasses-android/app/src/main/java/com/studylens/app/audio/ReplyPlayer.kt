@@ -20,7 +20,7 @@ class ReplyPlayer(context: Context) {
     lateinit var engine: TextToSpeech
     engine = TextToSpeech(context.applicationContext) { status ->
       ttsReady = status == TextToSpeech.SUCCESS
-      if (ttsReady) engine.language = Locale.US
+      if (ttsReady) engine.language = Locale.FRENCH  // the tutor speaks French by default (server, #43/#44)
     }
     tts = engine
   }
@@ -70,6 +70,9 @@ class ReplyPlayer(context: Context) {
     stop()
     tts.shutdown()
   }
+
+  /** Live demo mode: read a reply aloud with the phone's voice (no audio comes from the server). */
+  fun say(text: String) = speak(text)
 
   private fun speak(text: String) {
     if (ttsReady && text.isNotBlank()) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reply")

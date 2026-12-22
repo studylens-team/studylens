@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.jetbrains.kotlin.android)
@@ -14,6 +16,20 @@ android {
     targetSdk = 34
     versionCode = 1
     versionName = "0.1"
+
+    // Glasses (Meta Wearables toolkit): ids from the Wearables Developer Center, read from
+    // glasses-android/local.properties (never committed). Left out, both are "0": Developer Mode, which works
+    // once Developer Mode is on in the Meta AI app. See docs/GLASSES.md.
+    val local = Properties().apply {
+      val file = rootProject.file("local.properties")
+      if (file.exists()) file.inputStream().use { load(it) }
+    }
+    manifestPlaceholders["mwdatApplicationId"] = local.getProperty("mwdat.application_id", "0")
+    manifestPlaceholders["mwdatClientToken"] = local.getProperty("mwdat.client_token", "0")
+    // The laptop's address for the app, also from local.properties: studylens.server_url, as
+    // printed by scripts/start_demo.py. It can still be changed in the app's Settings.
+    val serverUrl = local.getProperty("studylens.server_url", "http://192.168.1.10:8000").trim().replace("\"", "")
+    buildConfigField("String", "DEFAULT_SERVER_URL", "\"$serverUrl\"")
   }
 
   buildTypes {
@@ -28,7 +44,10 @@ android {
     targetCompatibility = JavaVersion.VERSION_17
   }
   kotlinOptions { jvmTarget = "17" }
-  buildFeatures { compose = true }
+  buildFeatures {
+    compose = true
+    buildConfig = true
+  }
 }
 
 dependencies {
@@ -44,4 +63,6 @@ dependencies {
   implementation(libs.camerax.lifecycle)
   implementation(libs.camerax.view)
   implementation(libs.okhttp)
+  implementation(libs.mwdat.core)
+  implementation(libs.mwdat.camera)
 }

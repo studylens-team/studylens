@@ -11,8 +11,7 @@ dependencyResolutionManagement {
   repositories {
     google()
     mavenCentral()
-    // Glasses later: the Meta Wearables toolkit (mwdat) comes from GitHub Packages and needs
-    // a token in local.properties. Add that repository when the glasses source is wired in.
+    // The Meta Wearables toolkit (mwdat, for the glasses) is on Maven Central: no extra repository.
   }
 }
 
